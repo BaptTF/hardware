@@ -29,6 +29,11 @@ _autosave-*
 *.FCBak
 *.FCStd1
 
+# Site web (SvelteKit)
+site/node_modules/
+site/.svelte-kit/
+site/build/
+
 # Python / OS / editors
 __pycache__/
 .venv/

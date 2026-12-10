@@ -17,11 +17,13 @@ Statuses: `idea`, `design`, `prototype`, `deployed`, `archived`.
 
 | Path | Content |
 |---|---|
+| `site/` | Static SvelteKit site published at `https://hardware.bapttf.com` (shopping checklists, step-by-step tutorials, wiring diagrams, terrain & solar charts, YAML viewer) |
 | `projects/<name>/README.md` | Device sheet: overview, status, BOM, pinout/wiring, build/flash instructions, calibration/manual steps |
 | `projects/<name>/firmware/` | Firmware source and configs (ESPHome, PlatformIO, Arduino, Rust, etc.) |
 | `projects/<name>/hardware/` | Schematics, KiCad files, Gerbers, datasheets |
 | `projects/<name>/enclosure/` | CAD sources (STEP, FreeCAD, OpenSCAD) and print files (STL, 3MF) |
 | `projects/<name>/assets/` | Photos and wiring diagrams |
+| `Dockerfile` / `.github/workflows/ci-cd.yml` | Builds and pushes `ghcr.io/bapttf/hardware` (`latest` + `sha-*`), deployed via `BaptTF/vps-infra` |
 
 Subdirectories are optional: each project only includes what it uses.
 
