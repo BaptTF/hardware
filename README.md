@@ -8,7 +8,8 @@ No secret values live here. Wi-Fi credentials, API/OTA keys, and Home Assistant 
 
 | Project | Status | Platform | Integration | Doc |
 |---|---|---|---|---|
-| _None yet_ | | | | |
+| [multicapteur-esp32](projects/multicapteur-esp32/) | design | ESP32 + ESPHome | Home Assistant, proxy Bluetooth | [README](projects/multicapteur-esp32/README.md) |
+| [niveau-bassin](projects/niveau-bassin/) | idea | ESP32 + LoRa 868 MHz | Home Assistant (EYG) | [README](projects/niveau-bassin/README.md) |
 
 Statuses: `idea`, `design`, `prototype`, `deployed`, `archived`.
 
