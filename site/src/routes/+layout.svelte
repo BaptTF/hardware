@@ -35,7 +35,7 @@
 							<path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4" stroke-linecap="round" />
 						</svg>
 					</span>
-					<span>hardware.bapttf.com</span>
+					<span>Hardware Journey</span>
 				</a>
 
 				<nav class="hidden items-center gap-1 text-xs sm:flex">

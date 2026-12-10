@@ -60,7 +60,7 @@
 </script>
 
 <svelte:head>
-	<title>Hardware — Projets & Guides DIY</title>
+	<title>Hardware Journey — Projets & Guides DIY</title>
 </svelte:head>
 
 <div class="space-y-8">
@@ -71,7 +71,7 @@
 					Documentation & guides de montage
 				</span>
 				<h1 class="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl dark:text-white">
-					Projets Hardware & Domotique DIY
+					Hardware Journey
 				</h1>
 				<p class="text-sm leading-relaxed text-stone-600 dark:text-slate-300">
 					Centralisation des listes d’achats, schémas de câblage, firmwares ESPHome, études terrain et tutoriels pas-à-pas pour construire et déployer chaque appareil.

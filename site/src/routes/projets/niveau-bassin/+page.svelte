@@ -6,6 +6,7 @@
 		BASSIN_OPEN_QUESTIONS,
 		BASSIN_SCENARIOS,
 		BASSIN_TUTORIAL,
+		computeBassinScenarioTotal,
 		type BassinScenarioId
 	} from '$lib/data/projects';
 	import { checklist } from '$lib/stores/checklist.svelte';
@@ -23,12 +24,7 @@
 		BASSIN_BOM.filter((item) => (item.qtyByScenario[selectedScenario] ?? 0) > 0)
 	);
 
-	const bomTotal = $derived(
-		visibleBom.reduce((acc, item) => {
-			const qty = item.qtyByScenario[selectedScenario] ?? 0;
-			return acc + item.unitPrice * qty + (item.shipping ?? 0);
-		}, 0)
-	);
+	const bomTotal = $derived(computeBassinScenarioTotal(selectedScenario));
 
 	const bomIds = $derived(visibleBom.map((i) => i.id));
 	const bomChecked = $derived(checklist.countChecked(bomIds));
@@ -60,7 +56,7 @@
 </script>
 
 <svelte:head>
-	<title>Niveau Bassin LoRa — hardware.bapttf.com</title>
+	<title>Niveau Bassin LoRa — Hardware Journey</title>
 </svelte:head>
 
 <div class="space-y-8">
@@ -198,7 +194,9 @@
 								</span>
 							{/if}
 						</div>
-						<div class="mt-1 font-mono text-lg font-bold text-stone-900 dark:text-white">~{sc.budget} €</div>
+						<div class="mt-1 font-mono text-lg font-bold text-stone-900 dark:text-white">
+							~{Math.round(computeBassinScenarioTotal(sc.id))} €
+						</div>
 						<p class="mt-1 text-[11px] leading-snug text-stone-600 dark:text-slate-300">{sc.summary}</p>
 					</div>
 				</button>
@@ -290,18 +288,24 @@
 							</td>
 							<td class="py-3 pr-3 text-center align-top font-mono font-semibold">{qty}</td>
 							<td class="py-3 pr-3 align-top font-mono font-semibold text-stone-900 dark:text-slate-100">
-								{fmtEur(item.unitPrice * qty + (item.shipping ?? 0))}
-								{#if item.shipping}
-									<div class="text-[10px] font-normal text-stone-500">dont {fmtEur(item.shipping)} port</div>
+								{#if item.unitPrice !== null}
+									{fmtEur(item.unitPrice * qty + (item.shipping ?? 0))}
+									{#if item.shipping}
+										<div class="text-[10px] font-normal text-stone-500">dont {fmtEur(item.shipping)} port</div>
+									{/if}
+								{:else}
+									<span class="font-normal text-stone-400">À prévoir</span>
 								{/if}
 							</td>
 							<td class="py-3 align-top">
 								<span
 									class="inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium {item.status === 'verified'
 										? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
-										: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300'}"
+										: item.status === 'accessory'
+											? 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/15 dark:text-sky-300'
+											: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300'}"
 								>
-									{item.status === 'verified' ? 'Vérifié' : 'À vérifier'}
+									{item.status === 'verified' ? 'Vérifié' : item.status === 'accessory' ? 'Accessoire' : 'À vérifier'}
 								</span>
 							</td>
 						</tr>
@@ -413,6 +417,9 @@
 						</div>
 					</div>
 				</div>
+				<p class="mt-3 text-[11px] text-amber-700 dark:text-amber-300/90">
+					<strong>Impact d’une fuite en deep sleep :</strong> à 1 mA de fuite (~24 mAh/j), l’autonomie tombe à ~{Math.max(1, Math.round(((totalMah * 0.65) / (24 + cyclesPerDay * 0.033)) / 30.4))} mois → la mesure au multimètre (µA) à l’étape 4 est indispensable.
+				</p>
 			</div>
 		</div>
 	</section>

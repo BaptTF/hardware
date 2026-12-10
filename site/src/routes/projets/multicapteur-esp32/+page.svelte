@@ -60,7 +60,7 @@
 </script>
 
 <svelte:head>
-	<title>Multicapteur ESP32 — hardware.bapttf.com</title>
+	<title>Multicapteur ESP32 — Hardware Journey</title>
 </svelte:head>
 
 <div class="space-y-8">
@@ -117,7 +117,8 @@
 				<li><strong>ESP32-WROOM-32 DevKit V1 (38 broches)</strong> : assez de GPIO pour I2C + 2 UART + I2S sans toucher aux broches de boot (0, 2, 5, 12, 15), flash (6–11) ni entrées seules (34–39).</li>
 				<li><strong>Framework esp-idf</strong> : recommandé par ESPHome pour <code class="font-mono">bluetooth_proxy</code> (moins de RAM qu’Arduino).</li>
 				<li><strong>Stabilité BLE + audio</strong> : surveiller <code class="font-mono">Heap libre</code> et l’uptime. Scan passif activé, <code class="font-mono">connection_slots: 3</code> (~1 Ko/slot), pas de <code class="font-mono">web_server</code>.</li>
-				<li><strong>Plan B si manque de RAM</strong> : passer sur ESP32-S3 (N8R2/N16R8, PSRAM) — attention broches 35–37 réservées en PSRAM octal.</li>
+				<li><strong>Plan B si manque de RAM</strong> : passer sur ESP32-S3 (N8R2/N16R8, PSRAM) — attention broches 35–37 réservées en PSRAM octal (et GPIO16/17 sur ESP32-WROVER).</li>
+				<li><strong>Découplage 3,3 V & I2C</strong> : ajouter un condensateur 100–470 µF sur 3V3/GND (pics Wi-Fi + SCD41 ~200 mA) et garder les fils I2C ≤ 15 cm (pull-up multiples en parallèle).</li>
 			</ul>
 		</div>
 

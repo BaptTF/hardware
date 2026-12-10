@@ -41,7 +41,7 @@ export const PROJECTS: ProjectSummary[] = [
 		platform: 'ESP32-S3 + LoRa 868 MHz (SX1262)',
 		integration: 'Home Assistant (homeassistant, Pi 4)',
 		location: 'Alpes du Sud · 209 m, +26,7 m',
-		budgetSummary: '~106 € (sans solaire) · ~138 € (solaire + A02YYUW)',
+		budgetSummary: '~130 € (sans solaire) · ~143 € (solaire + A02YYUW)',
 		description:
 			'Mesure autonome du niveau d’eau du bassin en amont de la maison (209 m, pente +26,7 m, zone boisée) via LoRa P2P 868 MHz et sonde ultrasons étanche IP67 A02YYUW, relayée vers Home Assistant par un récepteur ESPHome.',
 		highlights: [
@@ -96,14 +96,16 @@ export const MULTICAPTEUR_BOM: BomItem[] = [
 	{
 		id: 'mc-ld2410c',
 		name: 'HLK-LD2410C (radar mmWave 24 GHz)',
-		role: 'Présence statique & mouvement (UART 256000 bauds)',
+		role: 'Présence statique & mouvement (UART 256000 bauds, broches 2,54 mm)',
 		url: 'https://www.aliexpress.com/item/1005007198006311.html',
 		price: 1.73,
 		priceNote: 'barré 7,70 $ · alternative 4,99 $ (1005008754208019)',
 		qty: 1,
 		status: 'verified',
 		statusLabel: 'Vérifié (prix client existant incertain)',
-		category: 'base'
+		category: 'base',
+		warning:
+			'Prendre la variante HLK-LD2410C (broches 2,54 mm compatibles Dupont), pas le LD2410B (1,27 mm nécessitant un câble spécial).'
 	},
 	{
 		id: 'mc-bme280',
@@ -149,16 +151,17 @@ export const MULTICAPTEUR_BOM: BomItem[] = [
 		role: 'PM1.0 / PM2.5 / PM10 (UART 9600, 5 V, logique 3,3 V)',
 		url: 'https://www.aliexpress.com/item/32944660534.html',
 		price: 20.58,
-		priceNote: 'liste seulement · inclut généralement le câble adaptateur',
+		priceNote: 'liste seulement · vérifier que le câble adaptateur 1,25 mm est inclus',
 		qty: 1,
 		status: 'optional',
 		statusLabel: 'Option · Non vérifié',
 		category: 'pms',
-		warning: 'Prévoir intervalle ≥ 120 s + fil TX pour couper le ventilateur (laser ~8000 h).'
+		warning:
+			'Connecteur 1,25 mm 8 broches : vérifier câble inclus et repérer les broches 1/2/4/5 par position (les couleurs de fils varient). Intervalle ≥ 120 s + TX pour couper le ventilateur (laser ~8000 h).'
 	},
 	{
 		id: 'mc-psu',
-		name: 'Chargeur USB 5 V certifié CSA/UL (≥ 2 A) + câble USB-C',
+		name: 'Chargeur USB 5 V certifié CSA/UL (≥ 2 A) + câble USB-C data',
 		role: 'Alimentation sûre (conso estimée 0,45–0,5 A / ~2,5 W)',
 		price: null,
 		priceNote: 'À acheter localement ou réutiliser un bloc certifié',
@@ -170,14 +173,16 @@ export const MULTICAPTEUR_BOM: BomItem[] = [
 	},
 	{
 		id: 'mc-dupont-box',
-		name: 'Câbles Dupont + boîtier ventilé (ou impression 3D)',
-		role: 'Câblage + séparation thermique 5–10 cm pour BME280/SCD41',
+		name: 'Assortiment Dupont (M-M + M-F + F-F), condensateur 100–470 µF & boîtier',
+		role: 'Câblage breadboard/protoboard + découplage rail 3,3 V + séparation thermique 5–10 cm',
 		price: null,
-		priceNote: 'Voir page Outillage (Dupont + Fab Lab BAnQ pour impression 3D)',
+		priceNote: 'Voir page Outillage (un pack F-F seul ne suffit pas sur breadboard)',
 		qty: 1,
 		status: 'optional',
 		statusLabel: 'Accessoire',
-		category: 'accessory'
+		category: 'accessory',
+		warning:
+			'Prévoir un condensateur électrolytique 100–470 µF (≥ 6,3 V) sur 3V3/GND pour absorber les pics simultanés Wi-Fi + SCD41 (~200 mA).'
 	}
 ];
 
@@ -374,11 +379,11 @@ export const MULTICAPTEUR_TUTORIAL: TutorialStep[] = [
 		duration: '15–20 min',
 		summary: 'Câbler les bus dans un ordre propre pour isoler facilement une éventuelle erreur.',
 		details: [
-			'Alimenter les rails de la breadboard : un rail en 3,3 V + GND (pour BME280, SCD41, BH1750, INMP441) et un rail 5 V (VIN de l’ESP32) pour LD2410C (et PMS5003 si présent).',
-			'Relier le bus I2C partagé : GPIO21 → SDA et GPIO22 → SCL des trois capteurs (BME280, SCD41, BH1750).',
-			'Relier l’INMP441 : WS → GPIO25, SCK → GPIO32, SD → GPIO33, et **L/R → GND** (indispensable pour le canal gauche).',
+			'Alimenter les rails de la breadboard : un rail en 3,3 V + GND (pour BME280, SCD41, BH1750, INMP441, idéalement avec un condensateur 100–470 µF sur 3V3/GND) et un rail 5 V (VIN de l’ESP32) pour LD2410C (et PMS5003 si présent).',
+			'Relier le bus I2C partagé : GPIO21 → SDA et GPIO22 → SCL des trois capteurs (BME280, SCD41, BH1750). Garder les fils I2C courts (≤ 15 cm) car chaque carte possède ses propres résistances pull-up.',
+			'Relier l’INMP441 : WS → GPIO25, SCK → GPIO32, SD → GPIO33, et L/R → GND (indispensable pour le canal gauche).',
 			'Relier le LD2410C en croisant TX/RX : LD2410C TX → GPIO16 (RX2), LD2410C RX → GPIO17 (TX2), VCC → 5V, GND → GND.',
-			'Option PMS5003 : broche 1 → 5V, broche 2 → GND, broche 4 (RX) → GPIO14, broche 5 (TX) → GPIO27. Laisser SET et RESET non connectés.'
+			'Option PMS5003 : broche 1 → 5V, broche 2 → GND, broche 4 (RX) → GPIO14, broche 5 (TX) → GPIO27 (vérifier la position des broches sur le connecteur 1,25 mm, pas les couleurs de fils). Laisser SET et RESET non connectés.'
 		],
 		warning:
 			'Vérifier deux fois la tension : seul LD2410C (et PMS5003) prend du 5 V. Envoyer du 5 V sur SCD41, BME280, BH1750 ou INMP441 les détruit.'
@@ -390,6 +395,7 @@ export const MULTICAPTEUR_TUTORIAL: TutorialStep[] = [
 		duration: '5 min',
 		summary: 'Générer une clé API chiffrée unique et renseigner le Wi-Fi local sans rien commiter.',
 		details: [
+			'Prérequis poste : ESPHome ≥ 2026.11 (ex. `uvx esphome` ou `nix-shell -p esphome` sous NixOS) et accès série `/dev/ttyUSB0` (groupe `dialout`).',
 			'Copier `firmware/secrets.yaml.example` vers `firmware/secrets.yaml` (déjà ignoré par `.gitignore`).',
 			'Générer une clé API 32 octets en Base64 avec OpenSSL et la coller dans `api_key`.',
 			'Option PMS5003 : décommenter les blocs `uart_pms` et `pmsx003` dans `firmware/multicapteur.yaml`.'
@@ -437,7 +443,7 @@ openssl rand -base64 32
 			'Température : laisser tourner 1 h en boîtier, comparer avec un thermomètre fiable et ajuster `scd_temp_offset` (défaut `4.0` °C).',
 			'CO2 (SCD41) : ASC est activée par défaut (requiert un apport d’air extérieur ~420 ppm au moins une fois par semaine). Sinon passer `automatic_self_calibration: false` et forcer une calibration à l’air frais.',
 			'Niveau sonore (INMP441) : `spl_offset: 120.0` donne des dB SPL non pondérés approximatifs. Comparer avec un sonomètre (ou appli calibrée) dans une pièce calme puis bruyante et ajuster l’offset.',
-			'LD2410C : si le radar détecte à travers une cloison, ajuster `max_move_distance` / `max_still_distance` ou les seuils d’énergie par porte.',
+			'LD2410C : ajuster les seuils d’énergie par porte via l’app HLKRadarTool (ou `max_move_distance` / `max_still_distance` dans ESPHome) si le radar détecte à travers une cloison ; couper ensuite le BLE propre du LD2410C si inutile.',
 			'Stabilité : si le heap descend trop bas ou si l’ESP32 redémarre, réduire `connection_slots` (3 → 1 ou 2) ou basculer sur un ESP32-S3 (N8R2/N16R8).'
 		]
 	},
@@ -462,7 +468,6 @@ export interface BassinScenario {
 	id: BassinScenarioId;
 	name: string;
 	badge?: string;
-	budget: number;
 	summary: string;
 	pros: string[];
 	cons: string[];
@@ -473,12 +478,11 @@ export const BASSIN_SCENARIOS: BassinScenario[] = [
 		id: 'C',
 		name: 'Scénario C — Sans solaire (2×18650)',
 		badge: 'Recommandé simple',
-		budget: 106,
-		summary: 'LoRa P2P 868 MHz + A02YYUW IP67 + 2×18650 (pas de panneau ni chargeur MPPT).',
+		summary: 'LoRa P2P 868 MHz + A02YYUW IP67 + pack 18650 (pas de panneau ni chargeur MPPT).',
 		pros: [
 			'Zéro risque de charge Li-ion sous 0 °C en hiver à 736 m',
-			'Autonomie > 1 an à 1 mesure / 15 min (~4,4 mAh/j)',
-			'Montage plus simple, moins de presse-étoupes et budget le plus bas'
+			'Autonomie > 1 an à 1 mesure / 15 min (~4,1 mAh/j) sur 2×18650 en parallèle',
+			'A02YYUW alimentable directement sur la broche commutée Vext (3,3 V) de la Heltec V3'
 		],
 		cons: ['Recharge manuelle des accus 1 fois par an']
 	},
@@ -486,7 +490,6 @@ export const BASSIN_SCENARIOS: BassinScenario[] = [
 		id: 'A2',
 		name: 'Scénario A2 — Solaire + A02YYUW',
 		badge: 'Recommandé solaire',
-		budget: 138,
 		summary: 'LoRa P2P 868 MHz + A02YYUW IP67 + panneau 5 W 6 V + CN3791 + 18650.',
 		pros: [
 			'Autonome toute l’année (PVGIS : 4,0 kWh/m²/j min. en décembre)',
@@ -500,24 +503,22 @@ export const BASSIN_SCENARIOS: BassinScenario[] = [
 	{
 		id: 'A1',
 		name: 'Scénario A1 — Solaire + JSN-SR04T',
-		budget: 115,
-		summary: 'LoRa P2P 868 MHz + JSN-SR04T économique + solaire + 18650.',
+		summary: 'LoRa P2P 868 MHz + JSN-SR04T économique + boost 5 V + solaire + 18650.',
 		pros: ['Capteur très bon marché (~3 €)'],
 		cons: [
 			'Zone aveugle ~20–25 cm',
-			'Qualité variable selon les lots, conso supérieure (~30 mA)',
+			'Qualité variable selon les lots, nécessite 5 V (~30 mA)',
 			'Même contrainte de charge < 0 °C que A2'
 		]
 	},
 	{
 		id: 'B',
 		name: 'Scénario B — Sonde de pression immergée',
-		budget: 162,
-		summary: 'LoRa P2P 868 MHz + sonde pression 5 V (0,5–4,5 V) + ADS1115 + solaire.',
+		summary: 'LoRa P2P 868 MHz + sonde pression 5 V (0,5–4,5 V) + ADS1115 + boost 5 V + solaire.',
 		pros: ['Précision ~±0,5 % PE, insensible à la mousse/condensation de surface'],
 		cons: [
 			'Risque d’endommagement de la membrane par le gel',
-			'Encrassement algues / dérive, plus cher (~162 €)'
+			'Encrassement algues / dérive, scénario le plus coûteux'
 		]
 	}
 ];
@@ -527,10 +528,10 @@ export interface BassinBomItem {
 	name: string;
 	role: string;
 	url?: string;
-	unitPrice: number;
+	unitPrice: number | null;
 	shipping?: number;
 	qtyByScenario: Partial<Record<BassinScenarioId, number>>;
-	status: 'verified' | 'unverified';
+	status: 'verified' | 'unverified' | 'accessory';
 	notes?: string;
 }
 
@@ -543,22 +544,22 @@ export const BASSIN_BOM: BassinBomItem[] = [
 		unitPrice: 26.99,
 		qtyByScenario: { C: 2, A2: 2, A1: 2, B: 2 },
 		status: 'verified',
-		notes: 'Livraison gratuite. Alternative Heltec IOT Store (18,69 € + 4,04 € port) : bien vérifier variante SX1262.'
+		notes: 'Bien choisir la bande 863–928 MHz (EU868), pas 433 MHz. Alternative Heltec IOT Store (~41,42 € les 2 port inclus) : vérifier variante SX1262.'
 	},
 	{
 		id: 'nb-a02yyuw',
 		name: 'DFRobot A02YYUW (ultrasons IP67 UART)',
-		role: 'Mesure sans contact 3–450 cm (zone aveugle 3 cm, −15 à +60 °C)',
+		role: 'Mesure sans contact 3–450 cm (zone aveugle 3 cm, −15 à +60 °C, 3,3–5 V)',
 		url: 'https://fr.aliexpress.com/item/4000312560051.html',
 		unitPrice: 25.99,
 		qtyByScenario: { C: 1, A2: 1 },
 		status: 'verified',
-		notes: 'Couper l’alimentation entre deux mesures (veille 5 mA).'
+		notes: 'Compatible 3,3 V : peut être alimenté directement via la broche commutée Vext (GPIO36) de la Heltec V3 pour couper les 5 mA de veille.'
 	},
 	{
 		id: 'nb-jsn',
 		name: 'JSN-SR04T (ultrasons étanche éco)',
-		role: 'Alternative économique (zone aveugle ~20–25 cm)',
+		role: 'Alternative économique (zone aveugle ~20–25 cm, 5 V)',
 		url: 'https://fr.aliexpress.com/item/1005006320348756.html',
 		unitPrice: 2.99,
 		qtyByScenario: { A1: 1 },
@@ -614,13 +615,13 @@ export const BASSIN_BOM: BassinBomItem[] = [
 	},
 	{
 		id: 'nb-18650',
-		name: 'Accu LiitoKala 18650 3400 mAh',
-		role: 'Stockage énergie (1× avec solaire, 2× en parallèle sans solaire)',
+		name: 'Accus LiitoKala 18650 3400 mAh (lot)',
+		role: 'Stockage énergie (1 cellule avec solaire, 2 cellules en parallèle pour scénario C)',
 		url: 'https://fr.aliexpress.com/item/1005010576713983.html',
 		unitPrice: 13.99,
-		qtyByScenario: { C: 2, A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
 		status: 'verified',
-		notes: 'Alternative LiFePO4 32700 6000 mAh à 9,99 € (1005011856456378, délai long).'
+		notes: 'Vérifier le nombre de cellules incluses dans le lot à 13,99 € au panier. Alternative LiFePO4 32700 6000 mAh à 9,99 € (1005011856456378).'
 	},
 	{
 		id: 'nb-box-ip65',
@@ -658,8 +659,34 @@ export const BASSIN_BOM: BassinBomItem[] = [
 		unitPrice: 1.58,
 		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
 		status: 'unverified'
+	},
+	{
+		id: 'nb-holder-jst',
+		name: 'Support 18650 (1S ou 2S parallèle) + câble JST-SH 1,25 mm',
+		role: 'Raccordement propre des accus sur la prise batterie Heltec V3',
+		unitPrice: null,
+		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
+		status: 'accessory',
+		notes: 'Un câble JST-SH 1,25 mm est souvent fourni avec la Heltec V3 : toujours vérifier la polarité (+ / −) au multimètre avant branchement.'
+	},
+	{
+		id: 'nb-psu-rx',
+		name: 'Chargeur USB-C 5 V dédié (récepteur maison) + sachet dessiccant',
+		role: 'Alim indépendante du Pi 4 homeassistant + protection condensation coffret IP65',
+		unitPrice: null,
+		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
+		status: 'accessory',
+		notes: 'Ajouter un tube/mât ~5 m si le test terrain LoRa montre une marge trop faible à 2 m.'
 	}
 ];
+
+export function computeBassinScenarioTotal(scenario: BassinScenarioId): number {
+	return BASSIN_BOM.reduce((acc, item) => {
+		const qty = item.qtyByScenario[scenario] ?? 0;
+		if (qty === 0 || item.unitPrice === null) return acc;
+		return acc + item.unitPrice * qty + (item.shipping ?? 0);
+	}, 0);
+}
 
 export const BASSIN_OPEN_QUESTIONS = [
 	{
@@ -728,14 +755,15 @@ export const BASSIN_TUTORIAL: TutorialStep[] = [
 	{
 		id: 'nb-step-3',
 		number: 3,
-		title: 'Câblage du nœud bassin (deep sleep optimisé)',
+		title: 'Câblage & firmware du nœud bassin (deep sleep optimisé)',
 		duration: '1–2 h',
-		summary: 'Monter l’émetteur dans le coffret IP65 en minimisant toute fuite de courant.',
+		summary: 'Monter l’émetteur dans le coffret IP65 avec firmware léger (PlatformIO/Arduino + RadioLib) pour un réveil < 1 s.',
 		details: [
-			'Câbler l’A02YYUW sur un UART de l’Heltec Stick Lite V3, avec son alimentation commutée par un MOSFET canal P (ou le rail `Vext` de l’Heltec) pour couper les 5 mA de veille.',
-			'Ajouter un pont diviseur haute impédance (ex. 2×1 MΩ + capa 100 nF) si lecture tension batterie non intégrée sur l’ADC.',
-			'Passer les câbles par les presse-étoupes orientés vers le bas (boucle d’égouttement) et ajouter un sachet dessiccant dans le coffret IP65.',
-			'Scénario C : connecter les 2×18650 (en parallèle protégées ou avec BMS 1S) après équilibrage à tension identique.'
+			'Câbler l’A02YYUW (3,3–5 V) directement sur la broche commutée `Vext` (3,3 V, GPIO36 actif bas) de la Heltec Stick Lite V3 : pas besoin de MOSFET externe ni de boost 5 V.',
+			'Firmware émetteur : privilégier Arduino/PlatformIO + `RadioLib` (SX1262) sans Wi-Fi (réveil → lecture médiane 3 mesures A02YYUW → paquet LoRa 12 octets + CRC8 → sleep en < 1 s).',
+			'Avant le deep sleep : couper `Vext`, passer le SX1262 en veille et mettre les GPIO UART en `INPUT` (haute impédance) pour éviter toute fuite par les diodes de protection du capteur.',
+			'Lire la tension batterie via le pont diviseur interne de la Heltec V3 (activé uniquement pendant la mesure), passer les câbles par les presse-étoupes orientés vers le bas et glisser un sachet dessiccant dans le coffret IP65.',
+			'Scénario C : connecter les 2×18650 en parallèle (cellules équilibrées à tension identique avant assemblage) sur le port JST-SH 1,25 mm en vérifiant la polarité au multimètre.'
 		],
 		warning:
 			'Avec le scénario A2 (solaire), ne jamais charger une cellule Li-ion sous 0 °C : ajouter un thermostat/NTC de coupure ou préférer le scénario C sans solaire.'
@@ -854,14 +882,15 @@ export const TOOLING_ITEMS: ToolItem[] = [
 	},
 	{
 		id: 'tool-dupont',
-		name: 'Câbles Dupont (F-F / assortiment)',
+		name: 'Câbles Dupont (assortiment M-M + M-F + F-F)',
 		category: 'essential',
-		aliName: 'Dupont F-F 40 pièces',
+		aliName: 'Dupont F-F 40 pièces (compléter avec M-M / M-F)',
 		aliUrl: 'https://www.aliexpress.com/item/32825115359.html',
 		aliPrice: 1.59,
-		amzName: 'Dupont ELEGOO 20 cm',
+		amzName: 'Dupont ELEGOO 20 cm (M-M / M-F / F-F)',
 		amzUrl: 'https://www.amazon.ca/dp/B0H6F428L1',
-		amzPrice: 6.99
+		amzPrice: 6.99,
+		notes: 'Attention : le lien AliExpress ne contient que du F-F. Prendre un assortiment M-M + M-F + F-F pour câbler sur breadboard (et une plaque proto 5×7 cm pour la version définitive).'
 	},
 	{
 		id: 'tool-breadboard',

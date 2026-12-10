@@ -33,7 +33,7 @@ Prix vérifiés sur les pages produits.
 | **Kit essentiel (fer 60 W)** | | **79,44 $** (91,34 $ TTC Québec) |
 | Pinecil | [B096X6SG13](https://www.amazon.ca/dp/B096X6SG13) | 65,64 $ + 5,18 $ de livraison |
 | Chargeur UGREEN 65 W | [B0GDCPBYHF](https://www.amazon.ca/dp/B0GDCPBYHF) | 29,99 $ |
-| **Panier Pinecil** | | **160,58 $** |
+| **Panier Pinecil** | | **165,76 $** (160,58 $ hors 5,18 $ port) |
 | Options (tresse 5,99 $, gaine 8,15 $, lunettes 3M 15,99 $, nettoyeur de panne en laiton 12,95 $) | | 43,08 $ |
 
 Livraison : gratuite dès 35 $ pour un retrait en casier ou comptoir ; livraison gratuite à domicile au H2K 4C4 non confirmée (visible seulement au paiement). Certains articles annoncés dès le 13 décembre.
@@ -42,6 +42,7 @@ Livraison : gratuite dès 35 $ pour un retrait en casier ou comptoir ; livraison
 - AliExpress est nettement moins cher : 31,77 $ contre 79,44 $ pour le kit essentiel 60 W (~2,5 fois), et 118,55 $ contre 160,58 $ avec le Pinecil.
 - Amazon.ca vaut le coup seulement si le matériel doit arriver avant Noël.
 - Le kit 60 W suffit pour souder des broches de barrette.
+- Câbles Dupont : le lien AliExpress ne contient que du F-F ; compléter avec un assortiment M-M + M-F + F-F pour prototyper sur breadboard (et une plaque proto 5×7 cm pour l'assemblage final).
 
 ## Atelier
 Soudure et impression 3D au **Fab Lab gratuit de la BAnQ (Montréal)** : pas d’outillage à acheter.

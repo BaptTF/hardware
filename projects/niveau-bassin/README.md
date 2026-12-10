@@ -38,7 +38,7 @@ Duty cycle UE (ETSI, à vérifier selon sous-bande retenue) : `868,0–868,6 MHz
 
 | Capteur | Portée / Zone aveugle | Alim / Conso | Verdict | Notes |
 |---|---|---|---|---|
-| **A02YYUW DFRobot (ultrasons IP67 UART)** | 3–450 cm / 3 cm | 3,3–5 V, 8 mA actif, 5 mA veille (à couper via MOSFET/GPIO) | **Recommandé** | Sans contact, −15 à 60 °C, étanche IP67 |
+| **A02YYUW DFRobot (ultrasons IP67 UART)** | 3–450 cm / 3 cm | 3,3–5 V, 8 mA actif, 5 mA veille (commutable via `Vext` GPIO36 de la Heltec V3) | **Recommandé** | Sans contact, −15 à 60 °C, étanche IP67, zéro MOSFET/boost externe nécessaire |
 | JSN-SR04T / AJ-SR04M | ~20–25 cm zone aveugle | 5 V, ~30 mA (non vérifié) | Économique | Qualité variable selon lots |
 | Sonde de pression immergée (0,5–4,5 V / 4–20 mA) | 1–2 m (±0,5 % PE) | 5 V (variante) ou 9–24 V | Alternatif | Risque de gel de la membrane, algues, dérive ; utile si bassin profond hors gel |
 | Radar 24/60 GHz | — | 12–24 V | Non | Gourmand, surdimensionné |
@@ -81,12 +81,16 @@ Attention froid : ne jamais charger une cellule Li-ion sous 0 °C (probable en h
 
 ## 6. Scénarios de budget
 
-| Scénario | Architecture | Budget estimé |
+| Scénario | Architecture | Budget BOM (RCmall) |
 |---|---|---|
-| **A1** | LoRa P2P + JSN-SR04T + solaire + 18650 | ~115 € |
-| **A2 (recommandé solaire)** | LoRa P2P + A02YYUW + solaire + 18650 | ~138 € |
-| **B** | LoRa P2P + sonde de pression 5 V + solaire | ~162 € |
-| **C (recommandé simple / hors gel charge)** | LoRa P2P + A02YYUW + 2×18650 sans solaire (> 1 an @ 15 min) | ~106 € |
+| **A1** | LoRa P2P + JSN-SR04T + boost 5 V + solaire + 18650 | ~121 € |
+| **A2 (recommandé solaire)** | LoRa P2P + A02YYUW + solaire + 18650 | ~143 € |
+| **B** | LoRa P2P + sonde pression 5 V + ADS1115 + boost 5 V + solaire | ~167 € |
+| **C (recommandé simple / hors gel charge)** | LoRa P2P + A02YYUW + lot 18650 sans solaire (> 1 an @ 15 min) | ~130 € |
+
+Accessoires à ajouter hors liens ci-dessus : porte-batterie 18650 (1S ou 2S parallèle) + connecteur JST-SH 1,25 mm (vérifier polarité sur Heltec V3), chargeur USB-C 5 V dédié au récepteur maison, sachet dessiccant et éventuel mât ~5 m. L'alternative Heltec IOT Store baisse chaque scénario d'environ 12–13 €.
+
+Architecture firmware recommandée : **PlatformIO/Arduino + `RadioLib`** côté émetteur bassin (réveil < 1 s sans init Wi-Fi, coupure `Vext` + UART en `INPUT` avant deep sleep) et **ESPHome `sx126x`** côté récepteur maison (`<WIFI_SSID>` → `homeassistant`).
 
 ## 7. Recommandation et risques
 
