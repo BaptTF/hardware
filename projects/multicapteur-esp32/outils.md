@@ -1,25 +1,25 @@
 # Outils de soudure – comparaison AliExpress / Amazon.ca
 
-Relevés du 2026-12-10, prix en $ CA, hors taxes sauf mention.
+Prix en $ CA, hors taxes sauf mention.
 
-## AliExpress (surtout prix « nouveau client », livraison gratuite du 17 au 28 déc., taxes exclues)
-| Outil | Article | Prix |
-|---|---|---|
-| Fer 60 W en kit | [1005013002614318](https://www.aliexpress.com/item/1005013002614318.html) | 6,01 $ |
-| Pinecil V2 + chargeur 65 W US | [1005013526506905](https://www.aliexpress.com/item/1005013526506905.html) | 92,79 $ |
-| Étain 63/37 0,8 mm 50 g | [1005013454943688](https://www.aliexpress.com/item/1005013454943688.html) | 2,47 $ |
-| Pince coupante PLATO 170 | [1005004257411917](https://www.aliexpress.com/item/1005004257411917.html) | 1,59 $ |
-| Multimètre ANENG AN101 | [1005008406364310](https://www.aliexpress.com/item/1005008406364310.html) | 18,38 $ |
-| Dupont F-F 40 pièces | [32825115359](https://www.aliexpress.com/item/32825115359.html) | 1,59 $ |
-| Breadboard 830 points | [1005007345339483](https://www.aliexpress.com/item/1005007345339483.html) | 1,73 $ |
-| **Kit essentiel avec fer 60 W** | | **31,77 $** |
-| **Kit essentiel avec Pinecil** | | **118,55 $** |
-| Option : tresse à dessouder | [1005005398523384](https://www.aliexpress.com/item/1005005398523384.html) | 1,59 $ |
-| Option : gaine thermorétractable | [1005008146302901](https://www.aliexpress.com/item/1005008146302901.html) | 1,59 $ |
-| Option : lunettes 3M | [32859402908](https://www.aliexpress.com/item/32859402908.html) | 8,42 $ |
-| Option : support de fer | [1005006089045811](https://www.aliexpress.com/item/1005006089045811.html) | 1,59 $ |
+## AliExpress (vrais prix panier Choice port gratuit, hors remise Welcome Deal)
+| Outil | Article | Variante vérifiée | Prix panier |
+|---|---|---|---:|
+| Fer 60 W 7-in-1 (110 V US) | [1005013002614318](https://www.aliexpress.com/item/1005013002614318.html) | `7 in 1 blue US` *(inclut 5 pannes, support+éponge, tresse, pince brucelle)* | 12,18 $ |
+| Pinecil V2 + chargeur 65 W US | [1005013526506905](https://www.aliexpress.com/item/1005013526506905.html) | Pinecil V2 + 65 W US | 92,79 $ |
+| Étain 63/37 0,8 mm 50 g (2 % flux) | [4000175878135](https://www.aliexpress.com/item/4000175878135.html) | `0.8mm` | 6,35 $ |
+| Pince coupante PLATO 170 | [1005004257411917](https://www.aliexpress.com/item/1005004257411917.html) | `1 PCS` | 4,91 $ |
+| Multimètre ANENG XL830L | [1005006904499965](https://www.aliexpress.com/item/1005006904499965.html) | `xl830l-1` *(V, Ω, continuité, DC µA/mA/10 A)* | 11,48 $ |
+| Dupont 120 pcs 20 cm (M-M + M-F + F-F) | [1005011922899824](https://www.aliexpress.com/item/1005011922899824.html) | `20cm 3kinds 120pin` | 9,08 $ |
+| Breadboard 830 points | [1005007345339483](https://www.aliexpress.com/item/1005007345339483.html) | `1pc 830point` | 6,53 $ |
+| **Kit essentiel avec fer 60 W 7-in-1** | | | **50,53 $** |
+| **Kit essentiel avec Pinecil V2** | | | **131,14 $** |
+| Option : gaine thermorétractable 127 pcs | [1005008146302901](https://www.aliexpress.com/item/1005008146302901.html) | `Red black -127pcs/Mixed-size` | 4,43 $ |
+| Option : tresse à dessouder *(déjà dans le kit 7-in-1)* | [1005005398523384](https://www.aliexpress.com/item/1005005398523384.html) | `2.0mm 1.5m` | 6,19 $ |
+| Option : support de fer + laiton *(support déjà dans le kit 7-in-1)* | [1005006089045811](https://www.aliexpress.com/item/1005006089045811.html) | `Black` | 8,45 $ |
+| Option : lunettes 3M | [32859402908](https://www.aliexpress.com/item/32859402908.html) | — | 8,42 $ |
 
-Prix vérifiés sur les pages produits.
+Prix panier Choice vérifiés (livraison gratuite). Kit 60 W + gaine thermorétractable = **54,96 $ CA**.
 
 ## Amazon.ca (hors taxes)
 | Outil | ASIN | Prix |
@@ -36,13 +36,12 @@ Prix vérifiés sur les pages produits.
 | **Panier Pinecil** | | **165,76 $** (160,58 $ hors 5,18 $ port) |
 | Options (tresse 5,99 $, gaine 8,15 $, lunettes 3M 15,99 $, nettoyeur de panne en laiton 12,95 $) | | 43,08 $ |
 
-Livraison : gratuite dès 35 $ pour un retrait en casier ou comptoir ; livraison gratuite à domicile au H2K 4C4 non confirmée (visible seulement au paiement). Certains articles annoncés dès le 13 décembre.
+Livraison : gratuite dès 35 $ en casier/comptoir.
 
 ## Comparaison
-- AliExpress est nettement moins cher : 31,77 $ contre 79,44 $ pour le kit essentiel 60 W (~2,5 fois), et 118,55 $ contre 160,58 $ avec le Pinecil.
-- Amazon.ca vaut le coup seulement si le matériel doit arriver avant Noël.
-- Le kit 60 W suffit pour souder des broches de barrette.
-- Câbles Dupont : le lien AliExpress ne contient que du F-F ; compléter avec un assortiment M-M + M-F + F-F pour prototyper sur breadboard (et une plaque proto 5×7 cm pour l'assemblage final).
+- AliExpress reste ~36 % moins cher à panier réel vérifié : **50,53 $** contre **79,44 $** HT (91,34 $ TTC Québec) pour le kit essentiel 60 W, et **131,14 $** contre **165,76 $** HT avec le Pinecil.
+- Le kit 60 W `7 in 1 blue US` inclut déjà le support + éponge et de la tresse à dessouder ; bien sélectionner la variante **110 V US** (pas 220 V EU).
+- Le multimètre ANENG XL830L couvre aussi les mesures DC mA/µA/10 A (utile pour valider le deep sleep de `niveau-bassin`).
 
 ## Atelier
 Soudure et impression 3D au **Fab Lab gratuit de la BAnQ (Montréal)** : pas d’outillage à acheter.

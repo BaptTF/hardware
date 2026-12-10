@@ -23,7 +23,7 @@ export const PROJECTS: ProjectSummary[] = [
 		platform: 'ESP32-WROOM-32 DevKit V1 · ESPHome (esp-idf)',
 		integration: 'Home Assistant + Proxy Bluetooth actif',
 		location: 'Intérieur (1 unité par pièce)',
-		budgetSummary: '~34,5 $ CA (base) · ~55 $ CA (+ PMS5003)',
+		budgetSummary: '~58,8 $ CA (base · 50,3 $ Welcome Deal) · ~79 $ CA (+ PMS5003)',
 		description:
 			'Capteur d’ambiance complet sur secteur 5 V USB : présence mmWave (LD2410C), température/humidité/pression (BME280), CO2 (SCD41), luminosité (BH1750), niveau sonore (INMP441), particules fines en option (PMS5003) et proxy BLE actif.',
 		highlights: [
@@ -70,14 +70,14 @@ export interface BomItem {
 export const MULTICAPTEUR_BOM: BomItem[] = [
 	{
 		id: 'mc-esp32',
-		name: 'ESP32 DevKit V1 38 broches (CP2102, USB-C)',
-		role: 'Microcontrôleur Wi-Fi + BLE (WROOM-32)',
-		url: 'https://www.aliexpress.com/item/1005012308410901.html',
-		price: 5.94,
-		priceNote: '1 pc TYPE-C (liste 6,99 $, barré 24,65 $)',
+		name: 'ESP32-WROOM-32D DevKitC 38 broches (CP2102, USB-C)',
+		role: 'Microcontrôleur Wi-Fi + BLE (variante 32D Type-C/1pcs)',
+		url: 'https://www.aliexpress.com/item/1005007820190456.html',
+		price: 7.02,
+		priceNote: 'vrai prix panier Choice (20k+ vendus, 4,8★)',
 		qty: 1,
 		status: 'verified',
-		statusLabel: 'Vérifié page produit',
+		statusLabel: 'Vérifié panier Choice',
 		category: 'base'
 	},
 	{
@@ -85,11 +85,11 @@ export const MULTICAPTEUR_BOM: BomItem[] = [
 		name: 'Sensirion SCD41 (variante « SCD41 module »)',
 		role: 'CO2 photoacoustique + T/H (I2C 0x62, mode low_power_periodic)',
 		url: 'https://www.aliexpress.com/item/1005004251901089.html',
-		price: 19.67,
-		priceNote: 'barré 27,94 $ · SCD41 chip 17,51 $ · SCD40 15,17 $',
+		price: 27.18,
+		priceNote: 'prix panier standard (18,66 $ si Welcome Deal appliqué ici)',
 		qty: 1,
 		status: 'verified',
-		statusLabel: 'Vérifié (remise nouveau client)',
+		statusLabel: 'Vérifié panier Choice',
 		category: 'base',
 		warning: 'Bien sélectionner la variante « SCD41 module » (pas SCD40 ni puce nue).'
 	},
@@ -98,51 +98,51 @@ export const MULTICAPTEUR_BOM: BomItem[] = [
 		name: 'HLK-LD2410C (radar mmWave 24 GHz)',
 		role: 'Présence statique & mouvement (UART 256000 bauds, broches 2,54 mm)',
 		url: 'https://www.aliexpress.com/item/1005007198006311.html',
-		price: 1.73,
-		priceNote: 'barré 7,70 $ · alternative 4,99 $ (1005008754208019)',
+		price: 7.53,
+		priceNote: 'vrai prix panier Choice (variante HLK-LD2410C)',
 		qty: 1,
 		status: 'verified',
-		statusLabel: 'Vérifié (prix client existant incertain)',
+		statusLabel: 'Vérifié panier Choice',
 		category: 'base',
 		warning:
 			'Prendre la variante HLK-LD2410C (broches 2,54 mm compatibles Dupont), pas le LD2410B (1,27 mm nécessitant un câble spécial).'
 	},
 	{
 		id: 'mc-bme280',
-		name: 'Module BME280 (3,3 V, I2C)',
+		name: 'Module GY-BME280-3.3V (I2C)',
 		role: 'Température, humidité et pression (compense le SCD41)',
-		url: 'https://www.aliexpress.com/item/1005006982994037.html',
-		price: 3.99,
-		priceNote: 'liste seulement',
+		url: 'https://www.aliexpress.com/item/1005007046158154.html',
+		price: 10.58,
+		priceNote: 'vrai prix panier Choice (fiche dédiée BME280, 4,7★)',
 		qty: 1,
-		status: 'unverified',
-		statusLabel: 'Non vérifié (attention BMP280)',
+		status: 'verified',
+		statusLabel: 'Vérifié panier Choice',
 		category: 'base',
 		warning:
-			'Beaucoup de clones vendus « BME280 » sont des BMP280 sans humidité. Contrôler l’ID puce dans les logs ESPHome : 0x60 = BME280, 0x58 = BMP280.'
+			'Sélectionner GY-BME280-3.3V (pas 5 V). Contrôler quand même l’ID puce dans les logs ESPHome : 0x60 = BME280, 0x58 = BMP280.'
 	},
 	{
 		id: 'mc-bh1750',
 		name: 'BH1750 (module GY-302)',
 		role: 'Luminosité en lux (I2C 0x23)',
 		url: 'https://www.aliexpress.com/item/1005010446317363.html',
-		price: 1.44,
-		priceNote: 'liste seulement',
+		price: 2.79,
+		priceNote: 'vrai prix panier Choice (GY-302 1PCS)',
 		qty: 1,
-		status: 'unverified',
-		statusLabel: 'Non vérifié',
+		status: 'verified',
+		statusLabel: 'Vérifié panier Choice',
 		category: 'base'
 	},
 	{
 		id: 'mc-inmp441',
 		name: 'Microphone MEMS I2S INMP441',
 		role: 'Niveau sonore RMS / crête (dB SPL approx.)',
-		url: 'https://www.aliexpress.com/item/1005007395298977.html',
-		price: 1.73,
-		priceNote: 'liste seulement',
+		url: 'https://www.aliexpress.com/item/1005009706170677.html',
+		price: 3.69,
+		priceNote: 'vrai prix panier Choice (1k+ vendus, 4,9★)',
 		qty: 1,
-		status: 'unverified',
-		statusLabel: 'Non vérifié',
+		status: 'verified',
+		statusLabel: 'Vérifié panier Choice',
 		category: 'base'
 	},
 	{
@@ -823,15 +823,15 @@ export interface ToolItem {
 export const TOOLING_ITEMS: ToolItem[] = [
 	{
 		id: 'tool-iron60',
-		name: 'Fer à souder 60 W (kit)',
+		name: 'Fer à souder 60 W 7-in-1 (110 V US)',
 		category: 'iron60',
-		aliName: 'Fer 60 W en kit',
+		aliName: 'Kit 7 in 1 blue US (fer, 5 pannes, support+éponge, tresse, pince)',
 		aliUrl: 'https://www.aliexpress.com/item/1005013002614318.html',
-		aliPrice: 6.01,
+		aliPrice: 12.18,
 		amzName: 'Fer FEITA 60 W',
 		amzUrl: 'https://www.amazon.ca/dp/B07BJ1YXRL',
 		amzPrice: 14.49,
-		notes: 'Suffit largement pour souder des barrettes de broches.'
+		notes: 'Bien choisir la variante 7 in 1 blue US (110 V). Inclut déjà le support métallique + éponge et la tresse à dessouder.'
 	},
 	{
 		id: 'tool-pinecil',
@@ -848,11 +848,11 @@ export const TOOLING_ITEMS: ToolItem[] = [
 	},
 	{
 		id: 'tool-solder',
-		name: 'Étain 63/37 0,8 mm (50 g)',
+		name: 'Étain 63/37 0,8 mm (50 g, 2 % flux)',
 		category: 'essential',
-		aliName: 'Étain 63/37 0,8 mm 50 g',
-		aliUrl: 'https://www.aliexpress.com/item/1005013454943688.html',
-		aliPrice: 2.47,
+		aliName: 'Étain 63/37 0,8 mm 50 g (CF-10)',
+		aliUrl: 'https://www.aliexpress.com/item/4000175878135.html',
+		aliPrice: 6.35,
 		amzName: 'Étain TOWOT',
 		amzUrl: 'https://www.amazon.ca/dp/B09KM1W7MW',
 		amzPrice: 12.99
@@ -861,69 +861,70 @@ export const TOOLING_ITEMS: ToolItem[] = [
 		id: 'tool-cutter',
 		name: 'Pince coupante de précision',
 		category: 'essential',
-		aliName: 'Pince coupante PLATO 170',
+		aliName: 'Pince coupante PLATO 170 (1 PCS)',
 		aliUrl: 'https://www.aliexpress.com/item/1005004257411917.html',
-		aliPrice: 1.59,
+		aliPrice: 4.91,
 		amzName: 'Pince coupante BOENFU',
 		amzUrl: 'https://www.amazon.ca/dp/B07FPBMQRZ',
 		amzPrice: 10.99
 	},
 	{
 		id: 'tool-multimeter',
-		name: 'Multimètre numérique',
+		name: 'Multimètre numérique (V, Ω, continuité, µA/mA/10 A)',
 		category: 'essential',
-		aliName: 'ANENG AN101',
-		aliUrl: 'https://www.aliexpress.com/item/1005008406364310.html',
-		aliPrice: 18.38,
+		aliName: 'ANENG XL830L (ANENG Official Store, 4,9★)',
+		aliUrl: 'https://www.aliexpress.com/item/1005006904499965.html',
+		aliPrice: 11.48,
 		amzName: 'KAIWEETS KM100',
 		amzUrl: 'https://www.amazon.ca/dp/B08CX9W7G3',
 		amzPrice: 20.99,
-		notes: 'Indispensable pour tester continuité, tensions 3,3 V/5 V et courant deep sleep.'
+		notes: 'Indispensable pour tester continuité, tensions 3,3 V/5 V et courant deep sleep (µA/mA sur XL830L).'
 	},
 	{
 		id: 'tool-dupont',
-		name: 'Câbles Dupont (assortiment M-M + M-F + F-F)',
+		name: 'Câbles Dupont 120 pcs 20 cm (M-M + M-F + F-F)',
 		category: 'essential',
-		aliName: 'Dupont F-F 40 pièces (compléter avec M-M / M-F)',
-		aliUrl: 'https://www.aliexpress.com/item/32825115359.html',
-		aliPrice: 1.59,
+		aliName: 'Combo 20cm 3kinds 120pin (M-M + M-F + F-F)',
+		aliUrl: 'https://www.aliexpress.com/item/1005011922899824.html',
+		aliPrice: 9.08,
 		amzName: 'Dupont ELEGOO 20 cm (M-M / M-F / F-F)',
 		amzUrl: 'https://www.amazon.ca/dp/B0H6F428L1',
 		amzPrice: 6.99,
-		notes: 'Attention : le lien AliExpress ne contient que du F-F. Prendre un assortiment M-M + M-F + F-F pour câbler sur breadboard (et une plaque proto 5×7 cm pour la version définitive).'
+		notes: '40× M-M + 40× M-F + 40× F-F pour prototyper sur breadboard.'
 	},
 	{
 		id: 'tool-breadboard',
 		name: 'Breadboard 830 points',
 		category: 'essential',
-		aliName: 'Breadboard 830 points (×1)',
+		aliName: 'Breadboard 830 points (1pc 830point)',
 		aliUrl: 'https://www.aliexpress.com/item/1005007345339483.html',
-		aliPrice: 1.73,
+		aliPrice: 6.53,
 		amzName: 'Breadboard ELEGOO ×3',
 		amzUrl: 'https://www.amazon.ca/dp/B01EV6LJ7G',
 		amzPrice: 12.99
 	},
 	{
-		id: 'tool-wick',
-		name: 'Tresse à dessouder',
-		category: 'option',
-		aliName: 'Tresse à dessouder',
-		aliUrl: 'https://www.aliexpress.com/item/1005005398523384.html',
-		aliPrice: 1.59,
-		amzName: 'Tresse à dessouder (option)',
-		amzUrl: 'https://www.amazon.ca/s?k=tresse+a+dessouder',
-		amzPrice: 5.99
-	},
-	{
 		id: 'tool-shrink',
-		name: 'Gaine thermorétractable',
+		name: 'Gaine thermorétractable 127 pcs',
 		category: 'option',
-		aliName: 'Gaine thermorétractable',
+		aliName: 'Gaine thermorétractable 127 pcs (tailles mixtes)',
 		aliUrl: 'https://www.aliexpress.com/item/1005008146302901.html',
-		aliPrice: 1.59,
+		aliPrice: 4.43,
 		amzName: 'Gaine thermorétractable (option)',
 		amzUrl: 'https://www.amazon.ca/s?k=gaine+thermoretractable',
 		amzPrice: 8.15
+	},
+	{
+		id: 'tool-wick',
+		name: 'Tresse à dessouder supplémentaire',
+		category: 'option',
+		aliName: 'Tresse 2.0mm 1.5m (déjà incluse dans le kit 7-in-1)',
+		aliUrl: 'https://www.aliexpress.com/item/1005005398523384.html',
+		aliPrice: 6.19,
+		amzName: 'Tresse à dessouder (option)',
+		amzUrl: 'https://www.amazon.ca/s?k=tresse+a+dessouder',
+		amzPrice: 5.99,
+		notes: 'Inutile avec le kit 60 W 7-in-1 (déjà fournie) ; utile avec le Pinecil.'
 	},
 	{
 		id: 'tool-glasses',
@@ -938,13 +939,14 @@ export const TOOLING_ITEMS: ToolItem[] = [
 	},
 	{
 		id: 'tool-stand',
-		name: 'Support de fer / nettoyeur laiton',
+		name: 'Support de fer + nettoyeur laiton',
 		category: 'option',
-		aliName: 'Support de fer',
+		aliName: 'Support Black + laiton (support simple déjà dans kit 7-in-1)',
 		aliUrl: 'https://www.aliexpress.com/item/1005006089045811.html',
-		aliPrice: 1.59,
+		aliPrice: 8.45,
 		amzName: 'Nettoyeur de panne en laiton (option)',
 		amzUrl: 'https://www.amazon.ca/s?k=nettoyeur+panne+laiton',
-		amzPrice: 12.95
+		amzPrice: 12.95,
+		notes: 'Un support métallique + éponge est déjà inclus dans le kit 60 W 7-in-1.'
 	}
 ];

@@ -141,7 +141,7 @@
 			<div>
 				<h2 class="text-lg font-bold text-stone-900 dark:text-white">Quoi acheter (BOM interactive)</h2>
 				<p class="mt-0.5 text-xs text-stone-500 dark:text-slate-400">
-					Prix AliExpress en $ CA (visiteur anonyme : le prix réel au panier peut être plus élevé sans remise nouveau client).
+					Vrais prix panier AliExpress Choice en $ CA (port gratuit, hors Welcome Deal unique de −8,52 $ sur le SCD41).
 				</p>
 			</div>
 

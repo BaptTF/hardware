@@ -67,23 +67,19 @@ Chargeur USB 5 V certifié (CSA/UL) + câble. **Jamais de 120 V exposé.** Un mo
 Estimation (valeurs de datasheet, non remesurées) : ESP32 WiFi+BLE ≈ 0,25 A (pointes plus hautes), LD2410C ≈ 0,08 A, PMS5003 ≈ 0,1 A, autres ≈ 0,02 A
 → ≈ 0,45-0,5 A à 5 V (≈ 2,5 W). Prendre un chargeur ≥ 1 A (2 A conseillé).
 
-## 5. Pièces AliExpress (prix en $ CA)
-Méthode : pages de recherche AliExpress (curl, cookie CAD) puis rendu anonyme d'une page produit (Chrome headless sans session).
-Les prix affichés à un visiteur anonyme incluent souvent la remise « nouveau client » ; le prix réel au panier de Baptiste peut être plus élevé (jusqu'au prix barré). Rate-limit : la plupart des pages produit n'ont pas pu être rouvertes.
+## 5. Pièces AliExpress (vrais prix panier en $ CA, Choice port gratuit)
+Prix réels vérifiés au panier (compte connecté Canada/CAD, livraison Choice gratuite). La remise « nouveau client » (Welcome Deal) ne s'applique qu'à un seul article par commande (ex. SCD41 : 27,18 $ → 18,66 $).
 
-| Pièce | Lien | Prix | Statut |
-|---|---|---|---|
-| SCD41 (variante « SCD41 module ») | https://www.aliexpress.com/item/1005004251901089.html | 19,67 $ affiché (barré 27,94 $) ; « SCD41 chip » 17,51 $ ; SCD40 module 15,17 $ | **vérifié page produit** (variante), remise nouveau client incluse |
-| ESP32 DevKit 38 br. CP2102 TYPE-C (8K+ vendus) | https://www.aliexpress.com/item/1005012308410901.html | 5,94 $ (1 pc, TYPE-C) ; liste 6,99 $ | **vérifié page produit** (barré 24,65 $) |
-| LD2410C | https://www.aliexpress.com/item/1005007198006311.html | variante « HLK-LD2410C » 1,73 $ affiché (barré 7,70 $) | **vérifié page produit** ; prix client existant incertain |
-| LD2410C (autre) | https://www.aliexpress.com/item/1005008754208019.html | 4,99 $ | liste seulement, variante non vérifiée |
-| BME280 | https://www.aliexpress.com/item/1005006982994037.html | 3,99 $ | liste seulement, **non vérifié** (variante/BMP280 ?) |
-| BH1750 GY-302 | https://www.aliexpress.com/item/1005010446317363.html | 1,44 $ | liste seulement, **non vérifié** |
-| INMP441 | https://www.aliexpress.com/item/1005007395298977.html | 1,73 $ | liste seulement, **non vérifié** |
-| PMS5003 (option) | https://www.aliexpress.com/item/32944660534.html | 20,58 $ | liste seulement, **non vérifié** |
-| HLK-PM01 (non recommandé) | https://www.aliexpress.com/item/1005007038304937.html | 5,19 $ | liste seulement, non vérifié |
-| Câbles Dupont, chargeur USB, boîtier | — | — | **non vérifié** |
+| Pièce | Lien | Variante vérifiée | Prix panier ($ CA) | Statut |
+|---|---|---|---|---|
+| ESP32-WROOM-32D 38 br. CP2102 Type-C | https://www.aliexpress.com/item/1005007820190456.html | `32D Type-C/1pcs` | 7,02 $ | **vérifié panier Choice** (20k+ vendus, 4,8★) |
+| SCD41 | https://www.aliexpress.com/item/1005004251901089.html | `SCD41 module` | 27,18 $ *(18,66 $ Welcome Deal)* | **vérifié panier Choice** |
+| HLK-LD2410C (2,54 mm) | https://www.aliexpress.com/item/1005007198006311.html | `HLK-LD2410C` | 7,53 $ | **vérifié panier Choice** |
+| BME280 3,3 V | https://www.aliexpress.com/item/1005007046158154.html | `GY-BME280-3.3V` | 10,58 $ | **vérifié panier Choice** (fiche dédiée BME280, 4,7★) |
+| BH1750 GY-302 | https://www.aliexpress.com/item/1005010446317363.html | `GY-302 1PCS` | 2,79 $ | **vérifié panier Choice** |
+| INMP441 | https://www.aliexpress.com/item/1005009706170677.html | `1pcsINMP441` | 3,69 $ | **vérifié panier Choice** (1k+ vendus, 4,9★) |
+| PMS5003 (option) | https://www.aliexpress.com/item/32944660534.html | PMS5003 + câble | ~20,58 $ | liste seulement, **non vérifié** |
+| Câbles Dupont, condensateur 100–470 µF, chargeur USB 5 V 2 A, boîtier | — | — | — | voir [`outils.md`](outils.md) |
 
-Total indicatif par unité, base (ESP32 + LD2410C + BME280 + SCD41 module + BH1750 + INMP441) :
-5,94 + 1,73 + 3,99 + 19,67 + 1,44 + 1,73 ≈ **34,5 $** (prix « visiteur anonyme », partiellement non vérifiés ; hors câbles, chargeur, boîtier, livraison/taxes).
-Complète avec PMS5003 (20,58 $ non vérifié) ≈ **55 $**. Le repère du 2026-12-08 (26-31 $ base, 42-63 $ complète) est cohérent sur la complète, plus bas sur la base.
+Total réel panier par unité, base (6/6 capteurs + ESP32, port Choice gratuit) : **58,79 $ CA** (**50,27 $ CA** avec le Welcome Deal sur le SCD41).
+Complète avec PMS5003 (option ~20,58 $ non vérifié) ≈ **79 $ CA**.
