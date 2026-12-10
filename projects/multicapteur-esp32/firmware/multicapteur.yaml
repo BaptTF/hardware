@@ -1,0 +1,213 @@
+# Multicapteur de pièce — ESP32 DevKit V1 (WROOM-32, 38 broches), ESPHome >= 2026.11, framework esp-idf
+# Capteurs : LD2410C (présence), BME280, SCD41, BH1750, INMP441 (niveau sonore), PMS5003 (option)
+# + proxy Bluetooth actif pour Home Assistant.
+# Une unité par pièce : copier ce fichier et ne changer que `room` / `friendly_room` (ou utiliser
+# `esphome run multicapteur.yaml --substitution room=chambre` ... voir README).
+
+substitutions:
+  room: salon                    # identifiant court, minuscules, sans accents ni espaces
+  friendly_room: "Salon"         # nom affiché dans Home Assistant
+  device_name: multicapteur-${room}
+  # Calibration niveau sonore : dB SPL ≈ dBFS + offset.
+  # INMP441 : sensibilité -26 dBFS @ 94 dB SPL  =>  94 - (-26) = 120. Affiner avec un sonomètre.
+  spl_offset: "120.0"
+  # Correction température SCD41 (auto-échauffement) — à ajuster contre un thermomètre de référence
+  scd_temp_offset: "4.0"
+
+esphome:
+  name: ${device_name}
+  friendly_name: Multicapteur ${friendly_room}
+
+esp32:
+  board: esp32dev
+  variant: esp32
+  framework:
+    type: esp-idf              # recommandé pour bluetooth_proxy (moins de RAM qu'Arduino)
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption:            # réutilise la clé de l'API (recommandé ; plus léger que `password`)
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # IP/DNS fixes optionnels : décommenter si besoin
+  # manual_ip:
+  #   static_ip: 192.168.1.50
+  #   gateway: 192.168.1.1
+  #   subnet: 255.255.255.0
+
+# ---------- Bluetooth : proxy actif pour Home Assistant ----------
+esp32_ble_tracker:
+  # scan passif = moins de charge CPU/RAM ; HA bascule en actif au besoin
+  scan_parameters:
+    active: false
+
+bluetooth_proxy:
+  active: true
+  connection_slots: 3          # ~1 Ko RAM par slot ; ne pas dépasser 5
+
+# ---------- Bus ----------
+i2c:
+  sda: GPIO21
+  scl: GPIO22
+  frequency: 100kHz            # prudent avec 4 périphériques + câbles longs
+  scan: true
+
+uart:
+  - id: uart_ld2410
+    tx_pin: GPIO17
+    rx_pin: GPIO16
+    baud_rate: 256000
+    stop_bits: 1
+    parity: NONE
+  # PMS5003 (option) — décommenter avec le bloc `pmsx003` plus bas
+  # - id: uart_pms
+  #   tx_pin: GPIO14            # ESP TX -> PMS RX (broche 4, 3.3 V) ; requis pour update_interval > 30 s
+  #   rx_pin: GPIO27            # ESP RX <- PMS TX (broche 5, 3.3 V)
+  #   baud_rate: 9600
+
+# ---------- Radar mmWave HLK-LD2410C ----------
+ld2410:
+  uart_id: uart_ld2410
+  # max_move_distance: 6m
+  # max_still_distance: 6m
+
+binary_sensor:
+  - platform: ld2410
+    has_target:
+      name: "Présence"
+    has_moving_target:
+      name: "Mouvement"
+    has_still_target:
+      name: "Présence statique"
+
+# ---------- I2S : micro INMP441 -> niveau sonore ----------
+i2s_audio:
+  i2s_lrclk_pin: GPIO25        # WS
+  i2s_bclk_pin: GPIO32         # SCK
+
+microphone:
+  - platform: i2s_audio
+    id: mic_inmp441
+    adc_type: external
+    i2s_din_pin: GPIO33        # SD
+    channel: left              # broche L/R de l'INMP441 reliée à GND
+    sample_rate: 16000
+    bits_per_sample: 32bit     # INMP441 : 24 bits dans une trame 32 bits
+    correct_dc_offset: true
+
+sensor:
+  # ---- LD2410 : distances et énergies ----
+  - platform: ld2410
+    moving_distance:
+      name: "Distance mouvement"
+    still_distance:
+      name: "Distance statique"
+    moving_energy:
+      name: "Énergie mouvement"
+    still_energy:
+      name: "Énergie statique"
+    detection_distance:
+      name: "Distance détection"
+
+  # ---- BME280 : température / humidité / pression (loin de la chaleur de l'ESP32) ----
+  - platform: bme280_i2c
+    address: 0x76              # 0x77 si SDO relié à 3V3
+    update_interval: 30s
+    iir_filter: 4x
+    temperature:
+      name: "Température"
+      id: bme_temp
+      oversampling: 4x
+    pressure:
+      name: "Pression"
+      id: bme_pressure
+      oversampling: 4x
+    humidity:
+      name: "Humidité"
+      id: bme_hum
+      oversampling: 4x
+
+  # ---- SCD41 : CO2 (compensé avec la pression du BME280) ----
+  - platform: scd4x
+    address: 0x62
+    update_interval: 30s
+    measurement_mode: low_power_periodic   # SCD41 uniquement (mesure /30 s, moins d'auto-échauffement)
+    automatic_self_calibration: true       # nécessite un air frais (~400 ppm) régulier ; sinon false + calibration manuelle
+    ambient_pressure_compensation_source: bme_pressure
+    temperature_offset: ${scd_temp_offset}°C
+    co2:
+      name: "CO2"
+    temperature:
+      name: "Température SCD41"
+    humidity:
+      name: "Humidité SCD41"
+
+  # ---- BH1750 : luminosité ----
+  - platform: bh1750
+    name: "Luminosité"
+    address: 0x23              # 0x5C si ADDR relié à 3V3
+    update_interval: 30s
+
+  # ---- Niveau sonore (relatif dBFS -> dB SPL approx. par offset) ----
+  - platform: sound_level
+    microphone: mic_inmp441
+    passive: false             # démarre le micro automatiquement
+    measurement_duration: 1000ms
+    rms:
+      name: "Niveau sonore moyen"
+      unit_of_measurement: "dB"
+      filters:
+        - offset: ${spl_offset}
+        - sliding_window_moving_average:
+            window_size: 30
+            send_every: 30     # ~1 valeur / 30 s
+    peak:
+      name: "Niveau sonore crête"
+      unit_of_measurement: "dB"
+      filters:
+        - offset: ${spl_offset}
+        - max:
+            window_size: 30
+            send_every: 30
+
+  # ---- PMS5003 (option) : décommenter ----
+  # - platform: pmsx003
+  #   type: PMSX003              # PMS5003 = type PMSX003 (PMS5003T/S/ST = variantes)
+  #   uart_id: uart_pms
+  #   update_interval: 120s     # >30 s + tx_pin => ventilateur coupé entre mesures ; >=120 s prolonge la vie du laser
+  #   pm_1_0:
+  #     name: "PM1.0"
+  #   pm_2_5:
+  #     name: "PM2.5"
+  #   pm_10_0:
+  #     name: "PM10"
+
+  # ---- Diagnostics ----
+  - platform: wifi_signal
+    name: "Signal WiFi"
+    update_interval: 60s
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 60s
+  - platform: debug
+    free:
+      name: "Heap libre"
+    block:
+      name: "Plus gros bloc heap"
+
+debug:
+  update_interval: 60s
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "Adresse IP"
