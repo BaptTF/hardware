@@ -21,8 +21,9 @@ Non testé sur matériel réel : tas libre en fonctionnement (voir capteurs « H
 - **Niveau sonore** : composant `sound_level` (rms/peak) → dBFS relatifs. `spl_offset: 120` (INMP441 : −26 dBFS @ 94 dB SPL) donne des dB SPL **approximatifs**,
   non pondérés A, plancher ≈ 33 dB (SNR 61 dBA). À calibrer avec un sonomètre. Lissage 30 s dans le YAML.
 - **BME280** : beaucoup de modules « BME280 » bon marché sont des BMP280 (sans humidité). Vérifier l'ID de puce dans les logs (0x60 = BME280, 0x58 = BMP280).
-- **PMS5003** (type ESPHome `PMSX003`) : 5 V, logique 3,3 V ; ≥ 120 s entre mesures + `tx_pin` pour couper le ventilateur (durée de vie du laser ≈ 8000 h).
-- **LD2410C** : UART 256000 bauds, 8N1, parité NONE.
+- **PMS5003** (type ESPHome `PMSX003`) : 5 V, logique 3,3 V ; ≥ 120 s entre mesures + `tx_pin` pour couper le ventilateur (durée de vie du laser ≈ 8000 h). Connecteur 1,25 mm 8 broches : vérifier câble adaptateur inclus et repérer les broches par position (couleurs variables).
+- **LD2410C** : UART 256000 bauds, 8N1, parité NONE. Bien prendre la variante **LD2410C** (pas 2,54 mm compatible Dupont, contrairement au LD2410B en 1,27 mm).
+- **Découplage 3,3 V & I2C** : prévoir un condensateur 100–470 µF (≥ 6,3 V) sur 3V3/GND (pics simultanés Wi-Fi + SCD41 ~200 mA sur le régulateur AMS1117) et garder les fils I2C ≤ 15 cm (pull-up multiples en parallèle).
 
 ## 3. Câblage (DevKit V1)
 | Module | Broche module | ESP32 | Tension |

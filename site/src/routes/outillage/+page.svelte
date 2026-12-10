@@ -28,7 +28,7 @@
 </script>
 
 <svelte:head>
-	<title>Outillage & Atelier — hardware.bapttf.com</title>
+	<title>Outillage & Atelier — Hardware Journey</title>
 </svelte:head>
 
 <div class="space-y-6">

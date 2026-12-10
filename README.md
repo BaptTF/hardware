@@ -17,7 +17,7 @@ Statuses: `idea`, `design`, `prototype`, `deployed`, `archived`.
 
 | Path | Content |
 |---|---|
-| `site/` | Static SvelteKit site published at `https://hardware.bapttf.com` (shopping checklists, step-by-step tutorials, wiring diagrams, terrain & solar charts, YAML viewer) |
+| `site/` | Static SvelteKit site **Hardware Journey** published at `https://hardware.bapttf.com` (shopping checklists, step-by-step tutorials, wiring diagrams, terrain & solar charts, YAML viewer) |
 | `projects/<name>/README.md` | Device sheet: overview, status, BOM, pinout/wiring, build/flash instructions, calibration/manual steps |
 | `projects/<name>/firmware/` | Firmware source and configs (ESPHome, PlatformIO, Arduino, Rust, etc.) |
 | `projects/<name>/hardware/` | Schematics, KiCad files, Gerbers, datasheets |
