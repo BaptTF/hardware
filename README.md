@@ -1,0 +1,32 @@
+# hardware
+
+Private monorepo centralizing personal hardware builds, DIY home automation devices, firmware, schematics, enclosures, and bills of materials.
+
+No secret values live here. Wi-Fi credentials, API/OTA keys, and Home Assistant tokens stay in local ignored files (`secrets.yaml`, `.env`) or Infisical, with `*.example` templates committed instead.
+
+## Projects
+
+| Project | Status | Platform | Integration | Doc |
+|---|---|---|---|---|
+| _None yet_ | | | | |
+
+Statuses: `idea`, `design`, `prototype`, `deployed`, `archived`.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `projects/<name>/README.md` | Device sheet: overview, status, BOM, pinout/wiring, build/flash instructions, calibration/manual steps |
+| `projects/<name>/firmware/` | Firmware source and configs (ESPHome, PlatformIO, Arduino, Rust, etc.) |
+| `projects/<name>/hardware/` | Schematics, KiCad files, Gerbers, datasheets |
+| `projects/<name>/enclosure/` | CAD sources (STEP, FreeCAD, OpenSCAD) and print files (STL, 3MF) |
+| `projects/<name>/assets/` | Photos and wiring diagrams |
+
+Subdirectories are optional: each project only includes what it uses.
+
+## Conventions
+
+- One self-contained directory per project under `projects/<name>/`, listed in the Projects table above.
+- Document current state only (tables over prose, no dated logs). Manual steps (flashing quirks, soldering mods, calibration, pairing) belong in the project's `README.md`.
+- Tailnet hosts and ACLs stay documented in `BaptTF/infra-private` (`devices/`, `tailscale/README.md`); link there instead of repeating them.
+- Commits follow Conventional Commits (`feat(<project>): …`, `fix(<project>): …`, `docs(<project>): …`, `chore: …`). See [`AGENTS.md`](AGENTS.md).

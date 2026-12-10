@@ -1,0 +1,37 @@
+# Secrets
+secrets.yaml
+.env
+.env.*
+!.env.example
+!secrets.yaml.example
+*.key
+*.pem
+
+# Firmware / embedded build caches
+.esphome/
+.pio/
+build/
+target/
+*.bin
+*.elf
+*.hex
+*.uf2
+
+# KiCad temporary and backup files
+*-backups/
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.lck
+fp-info-cache
+_autosave-*
+
+# CAD / 3D printing backups
+*.FCBak
+*.FCStd1
+
+# Python / OS / editors
+__pycache__/
+.venv/
+.DS_Store
+*.swp
+*~

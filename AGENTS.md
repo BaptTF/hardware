@@ -1,0 +1,56 @@
+# AGENTS.md
+
+Monorepo for personal hardware, electronics, and DIY home automation projects (custom devices, ESPHome/microcontroller firmware, wiring, PCBs, 3D-printed enclosures, and BOMs).
+
+Read `README.md` and the target project's `README.md` before changing anything.
+
+## Repo layout
+
+- `README.md` -- project index, conventions, and repo-level notes
+- `projects/<name>/` -- one self-contained directory per hardware project
+
+Inside `projects/<name>/`, create only the subdirectories the project actually uses:
+
+- `README.md` -- current state of the device: purpose, status, BOM, wiring/pinout, flashing/build instructions, manual steps, and integration notes
+- `firmware/` -- ESPHome configs, PlatformIO/Arduino/Rust/C code
+- `hardware/` -- schematics, KiCad projects, Gerber exports, datasheets
+- `enclosure/` -- CAD sources (FreeCAD, OpenSCAD, STEP) and printable STLs/3MFs
+- `assets/` -- photos, wiring diagrams
+
+## Adding a new project
+
+1. Create `projects/<name>/` with a `README.md` covering: summary, status, BOM (table with part, qty, specs/link), wiring/pinout (table), build/flash steps, and integration (e.g. Home Assistant, MQTT, Zigbee, Matter).
+2. Add a row to the Projects table in the root `README.md`.
+3. Provide `*.example` templates for any local secret files (`secrets.yaml.example`, `.env.example`) instead of real credentials.
+
+## Commit conventions
+
+This repo uses **Conventional Commits**: `type(scope): description`
+
+- **type**: `feat` (new project, feature, hardware revision), `fix` (bug or wiring/pinout fix), `docs` (documentation, BOM, diagrams), `chore` (maintenance, cleanup, tooling), `refactor`, `build`
+- **scope**: the project directory name under `projects/` (e.g., `desk-sensor`, `water-valve`). Omit scope for repo-wide changes
+- **description**: lowercase, imperative mood, concise
+
+Examples:
+```
+feat(plant-monitor): add initial ESPHome config and wiring
+fix(plant-monitor): swap I2C SDA/SCL pins for ESP32-C3 board
+docs(plant-monitor): add BOM and calibration procedure
+chore: add KiCad backup patterns to .gitignore
+```
+
+## Manual operations policy
+
+Any manual step performed outside code or config (soldering notes, jumper/resistor mods, bootloader mode, sensor calibration, Home Assistant pairing/adoption, 3D print settings that matter for fit) **must** be documented in the project's `README.md` for reproducibility.
+
+## Writing documentation
+
+- Describe the current state: what is built, wired, configured, and what to know to reproduce or operate it. Not a log: no dated narrative ("renamed on…", "was…"), no list of steps already done, no backup files. Git history keeps that.
+- Keep it short: one fact per line, tables over prose, link to another doc instead of repeating it.
+- No rationale that does not help build or operate the device (e.g. why a project has its name).
+- If a device connects to the tailnet, link to `BaptTF/infra-private` (`devices/`, `tailscale/README.md`) instead of restating tailnet grants or machine sheets here.
+
+## Never
+
+- Commit secrets: Wi-Fi passwords, API keys, OTA/MQTT passwords, Home Assistant tokens, encryption keys. Keep them in ignored local files (`secrets.yaml`, `.env`) or Infisical, and commit `*.example` files with placeholders.
+- Commit build artifacts, firmware binaries, or tool caches (`.esphome/`, `.pio/`, `build/`, `target/`, KiCad backups).
