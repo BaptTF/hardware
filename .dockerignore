@@ -1,0 +1,10 @@
+.git
+.github
+site/node_modules
+site/.svelte-kit
+site/build
+**/.esphome
+**/.pio
+**/secrets.yaml
+**/.env
+**/.env.*
