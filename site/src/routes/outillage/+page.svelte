@@ -39,7 +39,7 @@
 				Outillage de soudure & Atelier
 			</h1>
 			<p class="mt-1 text-sm text-stone-600 dark:text-slate-400">
-				Comparatif AliExpress (prix « nouveau client », port gratuit) vs Amazon.ca (livraison rapide) en dollars canadiens.
+				Comparatif AliExpress (vrais prix panier Choice port gratuit, hors Welcome Deal) vs Amazon.ca (livraison rapide) en dollars canadiens.
 			</p>
 		</div>
 	</div>

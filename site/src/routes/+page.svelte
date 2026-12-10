@@ -168,7 +168,7 @@
 			<div>
 				<h2 class="text-base font-bold text-stone-900 dark:text-white">Outillage soudure & atelier Fab Lab</h2>
 				<p class="mt-1 text-xs text-stone-600 dark:text-slate-400">
-					Comparatif AliExpress (~31,77 $ CA) vs Amazon.ca (~79,44 $ CA HT) pour le kit 60 W ou Pinecil V2, plus l’option gratuite Fab Lab BAnQ (Montréal).
+					Comparatif AliExpress (~50,53 $ CA panier réel Choice) vs Amazon.ca (~79,44 $ CA HT) pour le kit 60 W ou Pinecil V2, plus l’option gratuite Fab Lab BAnQ (Montréal).
 				</p>
 			</div>
 			<a
