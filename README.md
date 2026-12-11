@@ -13,6 +13,8 @@ No secret values live here. Wi-Fi credentials, API/OTA keys, and Home Assistant 
 
 Statuses: `idea`, `design`, `prototype`, `deployed`, `archived`.
 
+Priorité : `multicapteur-esp32` d'abord ; `niveau-bassin` ensuite.
+
 ## Layout
 
 | Path | Content |
