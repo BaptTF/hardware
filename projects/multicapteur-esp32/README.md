@@ -1,6 +1,6 @@
 # Multicapteur ESP32 par pièce (ESPHome + Home Assistant)
 
-Fichiers : [`firmware/multicapteur.yaml`](firmware/multicapteur.yaml) (config ESPHome), [`firmware/secrets.yaml.example`](firmware/secrets.yaml.example) (valeurs **factices** : copier en `firmware/secrets.yaml` et remplacer), [`outils.md`](outils.md) (outillage, prix, atelier).
+Fichiers : [`firmware/multicapteur.yaml`](firmware/multicapteur.yaml) (config ESPHome), [`firmware/secrets.yaml.example`](firmware/secrets.yaml.example) (valeurs **factices** : copier en `firmware/secrets.yaml` et remplacer), [`outils.md`](outils.md) (outillage, prix, atelier). Achats : [5. Achats](#5-achats--panier-aliexpress-du-multicapteur).
 Validé avec ESPHome 2026.11.2 : `esphome config` OK (avec et sans PMS5003) ; `esphome compile` OK
 (esp32dev, esp-idf, PMS5003 inclus : RAM statique 56,5 %, flash 67,8 % ; sans PMS5003 : 56,2 % / 67,7 %).
 Non testé sur matériel réel : tas libre en fonctionnement (voir capteurs « Heap libre » du YAML).
@@ -69,19 +69,28 @@ Estimation (valeurs de datasheet, non remesurées) : ESP32 WiFi+BLE ≈ 0,25 A (
 - Alimentation utilisée : **alimentation 5 V 2 A déjà possédée**.
 - Câble : **USB-A → USB-C à acheter chez Dollarama** (câble data nécessaire pour le premier flash).
 
-## 5. Pièces AliExpress (vrais prix panier en $ CA, Choice port gratuit)
-Prix réels vérifiés au panier (compte connecté Canada/CAD, livraison Choice gratuite). La remise « nouveau client » (Welcome Deal) ne s'applique qu'à un seul article par commande (ex. SCD41 : 27,18 $ → 18,66 $).
+## 5. Achats : panier AliExpress du multicapteur
+Prix au panier relevés le 2026-12-10, CAD, livraison Montréal, quantité 1 ligne par article, livraison gratuite.
+Les fiches affichent des prix « nouveau client » plus bas, limités à 1 par client (lot de 2 ESP32 : 4,68 $ ; lot de 5 INMP441 : 5,93 $ ; lot de 5 BH1750 : 1,63 $). Le panier affiche le prix normal.
 
-| Pièce | Lien | Variante vérifiée | Prix panier ($ CA) | Statut |
-|---|---|---|---|---|
-| ESP32-WROOM-32D 38 br. CP2102 Type-C | https://www.aliexpress.com/item/1005007820190456.html | `32D Type-C/1pcs` | 7,02 $ | **vérifié panier Choice** (20k+ vendus, 4,8★) |
-| SCD41 | https://www.aliexpress.com/item/1005004251901089.html | `SCD41 module` | 27,18 $ *(18,66 $ Welcome Deal)* | **vérifié panier Choice** |
-| HLK-LD2410C (2,54 mm) | https://www.aliexpress.com/item/1005007198006311.html | `HLK-LD2410C` | 7,53 $ | **vérifié panier Choice** |
-| BME280 3,3 V | https://www.aliexpress.com/item/1005007046158154.html | `GY-BME280-3.3V` | 10,58 $ | **vérifié panier Choice** (fiche dédiée BME280, 4,7★) |
-| BH1750 GY-302 | https://www.aliexpress.com/item/1005010446317363.html | `GY-302 1PCS` | 2,79 $ | **vérifié panier Choice** |
-| INMP441 | https://www.aliexpress.com/item/1005009706170677.html | `1pcsINMP441` | 3,69 $ | **vérifié panier Choice** (1k+ vendus, 4,9★) |
-| PMS5003 (option) | https://www.aliexpress.com/item/32944660534.html | PMS5003 + câble | ~20,58 $ | liste seulement, **non vérifié** |
-| Câbles Dupont, condensateur 100–470 µF, chargeur USB 5 V 2 A, boîtier | — | — | — | voir [`outils.md`](outils.md) |
+| Article | Lien | Variante | Prix panier ($ CA) | Note |
+|---|---|---|---:|---|
+| ESP32-32D DevKitC | [1005007820190456](https://www.aliexpress.com/item/1005007820190456.html) | `32D Type-C/2pcs` (lot de 2) | 14,38 $ | lot pour les unités suivantes |
+| BME280 3,3 V | [1005007046158154](https://www.aliexpress.com/item/1005007046158154.html) | `GY-BME280-3.3V` | 10,68 $ | la fiche mélange BME et BMP ; à réception, ID de puce 0x60 attendu (0x58 = BMP280) |
+| HLK-LD2410C | [1005007198006311](https://www.aliexpress.com/item/1005007198006311.html) | `HLK-LD2410C` | 7,59 $ | boutique officielle Hi-Link |
+| SCD41 module | [1005004251901089](https://www.aliexpress.com/item/1005004251901089.html) | `SCD41 module` | 27,38 $ | boutique Advanced Tech ; alternative : [1005004221881046](https://www.aliexpress.com/item/1005004221881046.html), 26,18 $, 4,9★ |
+| INMP441 | [1005009706170677](https://www.aliexpress.com/item/1005009706170677.html) | `5pcs` | 14,38 $ | lot pour les unités suivantes |
+| BH1750 GY-302 | [1005010446317363](https://www.aliexpress.com/item/1005010446317363.html) | `5PCS` | 10,08 $ | lot pour les unités suivantes |
+| Breadboard 830 points | [1005007345339483](https://www.aliexpress.com/item/1005007345339483.html) | `1pc 830point` | 6,59 $ | |
+| Kit 120 condensateurs | [32698239033](https://www.aliexpress.com/item/32698239033.html) | — | 5,79 $ | optionnel |
+| Gaine thermorétractable 127 pcs | [1005008146302901](https://www.aliexpress.com/item/1005008146302901.html) | — | 4,44 $ | |
+| Câbles Dupont 120 fils 20 cm | [1005011922899824](https://www.aliexpress.com/item/1005011922899824.html) | `20cm 3kinds 120pin` | 9,18 $ | |
+| Pince coupante PLATO 170 | [1005004257411917](https://www.aliexpress.com/item/1005004257411917.html) | `1 PCS` | non confirmé | |
 
-Total réel panier par unité, base (6/6 capteurs + ESP32, port Choice gratuit) : **58,79 $ CA** (**50,27 $ CA** avec le Welcome Deal sur le SCD41).
-Complète avec PMS5003 (option ~20,58 $ non vérifié) ≈ **79 $ CA**.
+Total estimé du panier : environ **99 $ CA**, livraison gratuite.
+
+Hors AliExpress :
+- Alimentation 5 V 2 A déjà possédée ; câble USB-A → USB-C chez Dollarama (voir [4. Alimentation](#4-alimentation)).
+- Soudure et outils : Fab Lab BAnQ (voir [`outils.md`](outils.md)).
+- Pas d'achat d'outillage sur Amazon.ca pour l'instant : Pinecil, multimètre et chargeur non retenus.
+- PMS5003 (option) : [32944660534](https://www.aliexpress.com/item/32944660534.html), ~20,58 $, **non vérifié**.
