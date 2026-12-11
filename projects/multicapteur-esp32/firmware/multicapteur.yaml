@@ -1,8 +1,8 @@
 # Multicapteur de pièce — ESP32 DevKit V1 (WROOM-32, 38 broches), ESPHome >= 2026.11, framework esp-idf
-# Capteurs : LD2410C (présence), BME280, SCD41, BH1750, INMP441 (niveau sonore), PMS5003 (option)
+# Capteurs : LD2410C (présence), BME280, SCD41, BH1750, INMP441 (niveau sonore) ; PMS5003 en option via pms5003.yaml
 # + proxy Bluetooth actif pour Home Assistant.
-# Une unité par pièce : copier ce fichier et ne changer que `room` / `friendly_room` (ou utiliser
-# `esphome run multicapteur.yaml --substitution room=chambre` ... voir README).
+# Une unité par pièce : ne pas flasher ce fichier directement, créer `<piece>.yaml` qui fixe
+# `room` / `friendly_room` et l'inclut via `packages:` (voir README, section 6).
 
 substitutions:
   room: salon                    # identifiant court, minuscules, sans accents ni espaces
@@ -13,6 +13,7 @@ substitutions:
   spl_offset: "120.0"
   # Correction température SCD41 (auto-échauffement) — à ajuster contre un thermomètre de référence
   scd_temp_offset: "4.0"
+  bme280_address: "0x76"         # "0x77" si SDO relié à 3V3 (à surcharger dans le fichier de la pièce)
 
 esphome:
   name: ${device_name}
@@ -68,11 +69,6 @@ uart:
     baud_rate: 256000
     stop_bits: 1
     parity: NONE
-  # PMS5003 (option) — décommenter avec le bloc `pmsx003` plus bas
-  # - id: uart_pms
-  #   tx_pin: GPIO14            # ESP TX -> PMS RX (broche 4, 3.3 V) ; requis pour update_interval > 30 s
-  #   rx_pin: GPIO27            # ESP RX <- PMS TX (broche 5, 3.3 V)
-  #   baud_rate: 9600
 
 # ---------- Radar mmWave HLK-LD2410C ----------
 ld2410:
@@ -120,7 +116,7 @@ sensor:
 
   # ---- BME280 : température / humidité / pression (loin de la chaleur de l'ESP32) ----
   - platform: bme280_i2c
-    address: 0x76              # 0x77 si SDO relié à 3V3
+    address: ${bme280_address}
     update_interval: 30s
     iir_filter: 4x
     temperature:
@@ -178,18 +174,6 @@ sensor:
         - max:
             window_size: 30
             send_every: 30
-
-  # ---- PMS5003 (option) : décommenter ----
-  # - platform: pmsx003
-  #   type: PMSX003              # PMS5003 = type PMSX003 (PMS5003T/S/ST = variantes)
-  #   uart_id: uart_pms
-  #   update_interval: 120s     # >30 s + tx_pin => ventilateur coupé entre mesures ; >=120 s prolonge la vie du laser
-  #   pm_1_0:
-  #     name: "PM1.0"
-  #   pm_2_5:
-  #     name: "PM2.5"
-  #   pm_10_0:
-  #     name: "PM10"
 
   # ---- Diagnostics ----
   - platform: wifi_signal
