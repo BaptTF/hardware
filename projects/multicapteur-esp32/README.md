@@ -66,6 +66,8 @@ BH1750 face à la lumière ; INMP441 trou de micro dégagé ; LD2410C face à la
 Chargeur USB 5 V certifié (CSA/UL) + câble. **Jamais de 120 V exposé.** Un module HLK-PM01 (3 W / 600 mA) n'est envisageable que bien encapsulé et monté par une personne compétente ; il est trop juste ici.
 Estimation (valeurs de datasheet, non remesurées) : ESP32 WiFi+BLE ≈ 0,25 A (pointes plus hautes), LD2410C ≈ 0,08 A, PMS5003 ≈ 0,1 A, autres ≈ 0,02 A
 → ≈ 0,45-0,5 A à 5 V (≈ 2,5 W). Prendre un chargeur ≥ 1 A (2 A conseillé).
+- Alimentation utilisée : **alimentation 5 V 2 A déjà possédée**.
+- Câble : **USB-A → USB-C à acheter chez Dollarama** (câble data nécessaire pour le premier flash).
 
 ## 5. Pièces AliExpress (vrais prix panier en $ CA, Choice port gratuit)
 Prix réels vérifiés au panier (compte connecté Canada/CAD, livraison Choice gratuite). La remise « nouveau client » (Welcome Deal) ne s'applique qu'à un seul article par commande (ex. SCD41 : 27,18 $ → 18,66 $).
