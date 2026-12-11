@@ -71,23 +71,24 @@ Estimation (valeurs de datasheet, non remesurées) : ESP32 WiFi+BLE ≈ 0,25 A (
 
 ## 5. Achats : panier AliExpress du multicapteur
 Prix au panier relevés le 2026-12-10, CAD, livraison Montréal, quantité 1 ligne par article, livraison gratuite.
-Les fiches affichent des prix « nouveau client » plus bas, limités à 1 par client (lot de 2 ESP32 : 4,68 $ ; lot de 5 INMP441 : 5,93 $ ; lot de 5 BH1750 : 1,63 $). Le panier affiche le prix normal.
+Le prix « nouveau client » ne s'applique qu'à un article par panier, et AliExpress fait varier les prix affichés selon les rechargements.
 
 | Article | Lien | Variante | Prix panier ($ CA) | Note |
 |---|---|---|---:|---|
-| ESP32-32D DevKitC | [1005007820190456](https://www.aliexpress.com/item/1005007820190456.html) | `32D Type-C/2pcs` (lot de 2) | 14,38 $ | lot pour les unités suivantes |
+| ESP32-32D DevKitC | [1005007820190456](https://www.aliexpress.com/item/1005007820190456.html) | `32D Type-C` (à l'unité) | 7,05 $ | |
 | BME280 3,3 V | [1005007046158154](https://www.aliexpress.com/item/1005007046158154.html) | `GY-BME280-3.3V` | 10,68 $ | la fiche mélange BME et BMP ; à réception, ID de puce 0x60 attendu (0x58 = BMP280) |
 | HLK-LD2410C | [1005007198006311](https://www.aliexpress.com/item/1005007198006311.html) | `HLK-LD2410C` | 7,59 $ | boutique officielle Hi-Link |
 | SCD41 module | [1005004251901089](https://www.aliexpress.com/item/1005004251901089.html) | `SCD41 module` | 27,38 $ | boutique Advanced Tech ; alternative : [1005004221881046](https://www.aliexpress.com/item/1005004221881046.html), 26,18 $, 4,9★ |
-| INMP441 | [1005009706170677](https://www.aliexpress.com/item/1005009706170677.html) | `5pcs` | 14,38 $ | lot pour les unités suivantes |
-| BH1750 GY-302 | [1005010446317363](https://www.aliexpress.com/item/1005010446317363.html) | `5PCS` | 10,08 $ | lot pour les unités suivantes |
+| INMP441 | [1005009706170677](https://www.aliexpress.com/item/1005009706170677.html) | à l'unité | 3,70 $ | |
+| BH1750 GY-302 | [1005010446317363](https://www.aliexpress.com/item/1005010446317363.html) | à l'unité | 2,80 $ | |
 | Breadboard 830 points | [1005007345339483](https://www.aliexpress.com/item/1005007345339483.html) | `1pc 830point` | 6,59 $ | |
 | Kit 120 condensateurs | [32698239033](https://www.aliexpress.com/item/32698239033.html) | — | 5,79 $ | optionnel |
 | Gaine thermorétractable 127 pcs | [1005008146302901](https://www.aliexpress.com/item/1005008146302901.html) | — | 4,44 $ | |
 | Câbles Dupont 120 fils 20 cm | [1005011922899824](https://www.aliexpress.com/item/1005011922899824.html) | `20cm 3kinds 120pin` | 9,18 $ | |
-| Pince coupante PLATO 170 | [1005004257411917](https://www.aliexpress.com/item/1005004257411917.html) | `1 PCS` | non confirmé | |
+| Pince coupante PLATO 170 | [1005004257411917](https://www.aliexpress.com/item/1005004257411917.html) | `1 PCS` | 4,99 $ | |
+| Soudure 63/37 0,8 mm | [4000175878135](https://www.aliexpress.com/item/4000175878135.html) | `0.8mm` | 6,39 $ | non retenue, décochée (Fab Lab) |
 
-Total estimé du panier : environ **99 $ CA**, livraison gratuite.
+Total estimé du panier : environ **66 $ CA** sans le BME280, environ **76 $ CA** avec, livraison gratuite (à confirmer au paiement).
 
 Hors AliExpress :
 - Alimentation 5 V 2 A déjà possédée ; câble USB-A → USB-C chez Dollarama (voir [4. Alimentation](#4-alimentation)).
