@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CodeBlock from '$lib/components/CodeBlock.svelte';
+	import RichText from '$lib/components/RichText.svelte';
 	import WiringDiagram from '$lib/components/WiringDiagram.svelte';
 	import {
 		MULTICAPTEUR_BOM,
@@ -8,6 +9,7 @@
 	} from '$lib/data/projects';
 	import { checklist } from '$lib/stores/checklist.svelte';
 	import multicapteurYaml from '../../../../../projects/multicapteur-esp32/firmware/multicapteur.yaml?raw';
+	import pmsYaml from '../../../../../projects/multicapteur-esp32/firmware/pms5003.yaml?raw';
 	import secretsExample from '../../../../../projects/multicapteur-esp32/firmware/secrets.yaml.example?raw';
 
 	let includePms = $state(false);
@@ -126,7 +128,7 @@
 			<h2 class="text-sm font-bold text-stone-900 dark:text-white">Points d’attention capteurs & sécurité</h2>
 			<ul class="mt-3 space-y-2 text-xs leading-relaxed text-stone-600 dark:text-slate-300">
 				<li><strong>SCD41 &gt; SCD40</strong> : mode <code class="font-mono">low_power_periodic</code> (moins d’auto-échauffement) et pression compensée automatiquement depuis le BME280.</li>
-				<li><strong>Piège BME280 / BMP280</strong> : vérifier l’ID puce dans les logs (<code class="font-mono">0x60</code> = BME280 avec humidité, <code class="font-mono">0x58</code> = BMP280 sans humidité).</li>
+				<li><strong>Piège BME280 / BMP280</strong> : si <code class="font-mono">0x76</code> est détecté mais que ESPHome logue <code class="font-mono">Wrong chip ID or no response</code>, c’est un BMP280 (sans humidité) : passer en <code class="font-mono">bmp280_i2c</code>.</li>
 				<li><strong>Niveau sonore INMP441</strong> : <code class="font-mono">spl_offset: 120</code> donne des dB SPL approximatifs non pondérés A (plancher ≈ 33 dB, lissage 30 s). À calibrer au sonomètre.</li>
 				<li class="rounded-lg border border-red-200 bg-red-50/70 p-2 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
 					<strong>Alimentation 5 V uniquement :</strong> chargeur USB 5 V certifié CSA/UL ≥ 1 A (2 A conseillé, conso ~0,45–0,5 A / 2,5 W). <strong>Jamais de 120 V exposé</strong> ni de module HLK-PM01 (600 mA trop juste).
@@ -327,7 +329,7 @@
 					Tutoriel complet étape par étape ({stepsChecked}/{MULTICAPTEUR_TUTORIAL.length})
 				</h2>
 				<p class="text-xs text-stone-500 dark:text-slate-400">
-					De la réception des composants jusqu’à la mise en boîtier et la calibration dans Home Assistant.
+					De la réception des colis à l’installation : flasher la carte seule, puis ajouter et vérifier les capteurs un par un.
 				</p>
 			</div>
 			{#if stepsChecked > 0}
@@ -341,9 +343,18 @@
 			{/if}
 		</div>
 
+		<div class="mb-5 rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-xs leading-relaxed text-sky-950 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-100">
+			<strong>Règles d’or :</strong> débrancher l’USB avant de toucher au câblage · un seul capteur à la fois, vérifié avant de passer au suivant · 5 V uniquement pour le LD2410C et le PMS5003, tout le reste en 3,3 V. · les commandes utilisent <code class="font-mono">salon.yaml</code> : pour une autre pièce, utiliser son fichier (<code class="font-mono">chambre.yaml</code>…).
+		</div>
+
 		<ol class="space-y-4">
-			{#each MULTICAPTEUR_TUTORIAL as step (step.id)}
+			{#each MULTICAPTEUR_TUTORIAL as step, i (step.id)}
 				{@const done = checklist.isChecked(step.id)}
+				{#if step.phase && step.phase !== MULTICAPTEUR_TUTORIAL[i - 1]?.phase}
+					<li class="list-none pt-2 first:pt-0">
+						<h3 class="text-xs font-bold tracking-wide text-sky-700 uppercase dark:text-sky-300">{step.phase}</h3>
+					</li>
+				{/if}
 				<li
 					class="rounded-xl border p-4 transition {done
 						? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-500/5'
@@ -367,21 +378,51 @@
 									{step.duration}
 								</span>
 							</div>
-							<p class="text-xs text-stone-600 dark:text-slate-300">{step.summary}</p>
-							<ul class="space-y-1.5 text-xs leading-relaxed text-stone-700 dark:text-slate-300">
+							<p class="text-xs text-stone-600 dark:text-slate-300"><RichText text={step.summary} /></p>
+							{#if step.needs}
+								<div class="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+									<div class="mb-1 font-semibold text-stone-900 dark:text-white">Il te faut</div>
+									<ul class="list-disc space-y-0.5 pl-4">
+										{#each step.needs as n}
+											<li><RichText text={n} /></li>
+										{/each}
+									</ul>
+								</div>
+							{/if}
+							<ol class="list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-stone-700 marker:font-mono marker:text-stone-400 dark:text-slate-300">
 								{#each step.details as d}
-									<li class="flex items-start gap-2">
-										<span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-stone-400 dark:bg-slate-500"></span>
-										<span>{d}</span>
-									</li>
+									<li><RichText text={d} /></li>
 								{/each}
-							</ul>
+							</ol>
 							{#if step.command}
-								<CodeBlock code={step.command} maxHeight="max-h-48" />
+								<CodeBlock code={step.command} maxHeight="max-h-72" />
+							{/if}
+							{#if step.check}
+								<div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
+									<div class="mb-1 font-semibold">C’est bon si…</div>
+									<ul class="list-disc space-y-0.5 pl-4">
+										{#each step.check as c}
+											<li><RichText text={c} /></li>
+										{/each}
+									</ul>
+								</div>
+							{/if}
+							{#if step.troubleshooting}
+								<details class="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+									<summary class="cursor-pointer font-semibold text-stone-900 dark:text-white">Si ça ne marche pas</summary>
+									<dl class="mt-2 space-y-1.5">
+										{#each step.troubleshooting as t}
+											<div>
+												<dt class="font-medium text-stone-900 dark:text-slate-100"><RichText text={t.problem} /></dt>
+												<dd class="text-stone-600 dark:text-slate-400"><RichText text={t.fix} /></dd>
+											</div>
+										{/each}
+									</dl>
+								</details>
 							{/if}
 							{#if step.warning}
 								<div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-									<strong>Attention :</strong> {step.warning}
+									<strong>Attention :</strong> <RichText text={step.warning} />
 								</div>
 							{/if}
 						</div>
@@ -412,6 +453,13 @@
 			filename="projects/multicapteur-esp32/firmware/multicapteur.yaml"
 			downloadName="multicapteur.yaml"
 			maxHeight="max-h-[34rem]"
+		/>
+
+		<CodeBlock
+			code={pmsYaml}
+			filename="projects/multicapteur-esp32/firmware/pms5003.yaml"
+			downloadName="pms5003.yaml"
+			maxHeight="max-h-72"
 		/>
 	</section>
 </div>

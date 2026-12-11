@@ -1,6 +1,6 @@
 # Multicapteur ESP32 par pièce (ESPHome + Home Assistant)
 
-Fichiers : [`firmware/multicapteur.yaml`](firmware/multicapteur.yaml) (config ESPHome), [`firmware/secrets.yaml.example`](firmware/secrets.yaml.example) (valeurs **factices** : copier en `firmware/secrets.yaml` et remplacer), [`outils.md`](outils.md) (outillage, prix, atelier). Achats : [5. Achats](#5-achats--panier-aliexpress-du-multicapteur).
+Fichiers : [`firmware/multicapteur.yaml`](firmware/multicapteur.yaml) (config ESPHome commune), [`firmware/pms5003.yaml`](firmware/pms5003.yaml) (option PMS5003), [`firmware/secrets.yaml.example`](firmware/secrets.yaml.example) (valeurs **factices** : copier en `firmware/secrets.yaml` et remplacer), [`outils.md`](outils.md) (outillage, prix, atelier). Achats : [5. Achats](#5-achats--panier-aliexpress-du-multicapteur). Montage : [6. Montage pas à pas](#6-montage-pas-à-pas) (version détaillée avec cases à cocher : https://hardware.bapttf.com/projets/multicapteur-esp32#tutoriel).
 Validé avec ESPHome 2026.11.2 : `esphome config` OK (avec et sans PMS5003) ; `esphome compile` OK
 (esp32dev, esp-idf, PMS5003 inclus : RAM statique 56,5 %, flash 67,8 % ; sans PMS5003 : 56,2 % / 67,7 %).
 Non testé sur matériel réel : tas libre en fonctionnement (voir capteurs « Heap libre » du YAML).
@@ -20,7 +20,7 @@ Non testé sur matériel réel : tas libre en fonctionnement (voir capteurs « H
   Pression ambiante compensée depuis le BME280 (`ambient_pressure_compensation_source`).
 - **Niveau sonore** : composant `sound_level` (rms/peak) → dBFS relatifs. `spl_offset: 120` (INMP441 : −26 dBFS @ 94 dB SPL) donne des dB SPL **approximatifs**,
   non pondérés A, plancher ≈ 33 dB (SNR 61 dBA). À calibrer avec un sonomètre. Lissage 30 s dans le YAML.
-- **BME280** : beaucoup de modules « BME280 » bon marché sont des BMP280 (sans humidité). Vérifier l'ID de puce dans les logs (0x60 = BME280, 0x58 = BMP280).
+- **BME280** : beaucoup de modules « BME280 » bon marché sont des BMP280 (sans humidité). Si `0x76` est détecté mais que ESPHome logue `Wrong chip ID or no response`, c'est un BMP280 : passer en `bmp280_i2c` sans bloc `humidity`.
 - **PMS5003** (type ESPHome `PMSX003`) : 5 V, logique 3,3 V ; ≥ 120 s entre mesures + `tx_pin` pour couper le ventilateur (durée de vie du laser ≈ 8000 h). Connecteur 1,25 mm 8 broches : vérifier câble adaptateur inclus et repérer les broches par position (couleurs variables).
 - **LD2410C** : UART 256000 bauds, 8N1, parité NONE. Bien prendre la variante **LD2410C** (pas 2,54 mm compatible Dupont, contrairement au LD2410B en 1,27 mm).
 - **Découplage 3,3 V & I2C** : prévoir un condensateur 100–470 µF (≥ 6,3 V) sur 3V3/GND (pics simultanés Wi-Fi + SCD41 ~200 mA sur le régulateur AMS1117) et garder les fils I2C ≤ 15 cm (pull-up multiples en parallèle).
@@ -95,3 +95,68 @@ Hors AliExpress :
 - Soudure et outils : Fab Lab BAnQ (voir [`outils.md`](outils.md)).
 - Pas d'achat d'outillage sur Amazon.ca pour l'instant : Pinecil, multimètre et chargeur non retenus.
 - PMS5003 (option) : [32944660534](https://www.aliexpress.com/item/32944660534.html), ~20,58 $, **non vérifié**.
+
+## 6. Montage pas à pas
+Règles : USB débranché avant de toucher au câblage ; un capteur à la fois, vérifié avant le suivant ; 5 V uniquement pour LD2410C et PMS5003.
+Câbler d'après les inscriptions de la carte (`3V3`, `5V`/`VIN`, `G21`/`IO21`/`D21`…), pas d'après une position sur un schéma.
+
+### Fichier par pièce
+Ne pas flasher `multicapteur.yaml` directement (partagé par toutes les pièces) : chaque unité a son fichier `firmware/<piece>.yaml` (premier flash en USB, ensuite OTA avec la même commande). Les réglages propres à une pièce vont dans ce fichier.
+```yaml
+# firmware/salon.yaml
+substitutions:
+  room: salon
+  friendly_room: "Salon"
+  # réglages de calibration propres à la pièce (optionnels) :
+  # scd_temp_offset: "3.5"
+  # spl_offset: "118.0"
+  # bme280_address: "0x77"   # si SDO relié à 3V3
+
+packages:
+  multicapteur: !include multicapteur.yaml
+  # pms5003: !include pms5003.yaml   # seulement si la pièce a un PMS5003
+```
+```bash
+cd projects/multicapteur-esp32/firmware
+cp -n secrets.yaml.example secrets.yaml   # wifi_ssid, wifi_password (2,4 GHz), api_key = openssl rand -base64 32
+esphome config salon.yaml              # attendu : name: multicapteur-salon, Configuration is valid!
+esphome run salon.yaml                 # flash (USB la 1re fois, OTA ensuite) puis logs
+esphome logs salon.yaml                # logs seuls
+```
+Prérequis poste : ESPHome ≥ 2026.11 (`uv tool install esphome` ou `nix-shell -p esphome`), utilisateur dans le groupe `dialout` (Linux).
+
+### Étapes
+| # | Étape | Câblage / action | C'est bon si |
+|---|---|---|---|
+| 1 | Contrôle des pièces | variantes BME280 3.3V, LD2410C, SCD41 module ; photos des inscriptions | |
+| 2 | Soudure des barrettes (Fab Lab, voir [`outils.md`](outils.md)) | BME280, SCD41, BH1750, INMP441 ; barrette enfoncée dans la breadboard comme gabarit | continuité : aucun bip VCC–GND |
+| 3 | Fichiers | `secrets.yaml` + `salon.yaml` (ci-dessus) | `esphome config salon.yaml` valide |
+| 4 | Premier flash, ESP32 seul | `esphome run salon.yaml` en USB | IP Wi-Fi dans les logs ; `Found no devices` (normal) |
+| 5 | Home Assistant | Paramètres → Appareils et services → ESPHome `multicapteur-salon` + `api_key` (ou IP, port 6053) | Signal WiFi, Uptime, Heap libre visibles |
+| 6 | Rails breadboard | ESP32 à côté (trop large), câbles F→M ; rail + haut = 3V3, rail + bas = 5V, rails − = GND ; condensateur 100–470 µF 3V3–GND, bande − vers GND | ESP32 toujours en ligne |
+| 7 | BH1750 | VCC 3V3, SDA GPIO21, SCL GPIO22, ADDR libre | `Found device at address 0x23` ; lux baisse sous la main |
+| 8 | BME280 | VIN 3V3, SDA GPIO21, SCL GPIO22, CSB/SDO libres | `0x76` au scan ; humidité monte en soufflant |
+| 9 | SCD41 | VIN 3V3, SDA GPIO21, SCL GPIO22 | `0x62` au scan ; CO2 après ~1 min, monte en soufflant |
+| 10 | INMP441 | VDD 3V3, L/R GND, WS GPIO25, SCK GPIO32, SD GPIO33 | crête sonore monte en tapant des mains (~30 s) |
+| 11 | LD2410C | VCC **5V**, TX radar → GPIO16, RX radar → GPIO17 | Présence s'active devant le radar |
+| 12 | PMS5003 (option) | ajouter `pms5003: !include pms5003.yaml` sous `packages:` du fichier de la pièce, broches 1→5V, 2→GND, 4→GPIO14, 5→GPIO27 ; `esphome run` (OTA) | PM2.5 dans HA, ventilateur ~30 s / 2 min |
+| 13 | Endurance 24 h | montage complet sur le chargeur définitif | Uptime jamais revenu à 0, Heap libre stable |
+| 14 | Calibration | `scd_temp_offset`, `spl_offset` dans `salon.yaml` ; aération hebdo pour l'ASC du SCD41 ; `max_move_distance` si détection à travers un mur | valeurs proches des références |
+| 15 | Boîtier | règles de placement de la section 3 | valeurs cohérentes après 1 h en boîtier |
+| 16 | Pièce suivante | nouveau `chambre.yaml` (room/friendly_room), `esphome config` puis flash USB, étapes 5–15 avec `chambre.yaml` | `name: multicapteur-chambre`, entité distincte dans HA |
+
+### Dépannage
+| Symptôme | Cause / correction |
+|---|---|
+| Aucun port série | câble charge seule ; `ls /dev/ttyUSB*` ; groupe `dialout` |
+| Flash bloqué sur `Connecting....` | maintenir BOOT au début du flash |
+| Wi-Fi ne se connecte pas | SSID/mot de passe ; réseau 2,4 GHz |
+| `Found no devices` avec capteurs I2C branchés | SDA/SCL inversés, mauvais GPIO, VCC pas sur 3V3 |
+| BH1750 en `0x5C` | ADDR relié à 3V3 : le laisser libre |
+| BME280 en `0x77` | `bme280_address: "0x77"` sous `substitutions:` du fichier de la pièce |
+| `0x76` présent mais `Wrong chip ID or no response` | BMP280 (sans humidité) : le remplacer par un vrai BME280 |
+| Redémarrages quand le SCD41 mesure | condensateur 3V3, fils I2C ≤ 15 cm |
+| Niveau sonore figé | L/R pas à GND, SD/SCK inversés, trou du micro bouché |
+| Aucune donnée du radar | TX/RX non croisés : inverser GPIO16/17 |
+| Présence toujours active | ventilateur/rideau/pièce voisine : réduire `max_move_distance` / `max_still_distance` |
+| Redémarrages ou Heap libre en baisse | `connection_slots` 3 → 2 → 1 ; en dernier recours ESP32-S3 |
