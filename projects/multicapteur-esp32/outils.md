@@ -44,5 +44,11 @@ Livraison : gratuite dès 35 $ en casier/comptoir.
 - Le multimètre ANENG XL830L couvre aussi les mesures DC mA/µA/10 A (utile pour valider le deep sleep de `niveau-bassin`).
 
 ## Atelier
-Soudure et impression 3D au **Fab Lab gratuit de la BAnQ (Montréal)** : pas d’outillage à acheter.
-À vérifier avant d'y aller : présence d'un poste de soudure, d'un multimètre et d'une imprimante 3D ; réservation ou formation requise.
+Soudure et impression 3D en Fab Lab à Montréal : pas d'outillage à acheter.
+
+## Fab labs
+| Lieu | Adresse | Équipement et accès | Horaires | À vérifier | Source |
+|---|---|---|---|---|---|
+| Le Square (BAnQ, Grande Bibliothèque) | — | poste de microsoudure, imprimante Bambu A1 mini ; filament à apporter ; projet à faire approuver | — | — | [FAQ du Square](https://square.banq.qc.ca/faq) |
+| InterFAB (Bibliothèque interculturelle) | 6767 chemin de la Côte-des-Neiges | imprimantes 3D, stations d'électronique et postes de soudure ; « ouvert à toutes et à tous » | lun. 10 h–18 h ; mar. et mer. 12 h–18 h ; jeu. et ven. 10 h–17 h 30 ; sam. et dim. 10 h–16 h 30 | coût, filament fourni, approbation du projet : non vérifiés | [montreal.ca](https://montreal.ca/lieux/bibliotheque-interculturelle) |
+| Benny Fab | 6400 avenue de Monkland | accès libre pour tous ; imprimante Ultimaker 3 ; Arduino et composants | fermé le vendredi ; tél. 514 872-3500 | filament, coût, approbation : non vérifiés | [montreal.ca](https://montreal.ca/lieux/benny-fab) |
