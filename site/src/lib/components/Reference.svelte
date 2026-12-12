@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { ArrowRight, Box, Cable, ExternalLink, Minus, Plus, Search } from '@lucide/svelte';
+	import { goto } from '$app/navigation';
+	import { ArrowRight, Box, Cable, CircuitBoard, ExternalLink, Minus, PackageOpen, Plus, Search } from '@lucide/svelte';
 	import { MULTICAPTEUR_PINS as pins, MULTICAPTEUR_TUTORIAL as steps, type BomItem } from '$lib/data/projects';
-	import { parts, sensors, materials, type Part } from '$lib/data/guide';
+	import { finishes, parts, sensors, materials, type Part } from '$lib/data/guide';
 	import { checklist } from '$lib/stores/checklist.svelte';
 	import WiringDiagram from './WiringDiagram.svelte';
 	import Montage from './Montage.svelte';
@@ -28,11 +29,17 @@
 	const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 	const results = $derived(issues.filter(issue => normalize(`${issue.step.title} ${issue.problem} ${issue.fix}`).includes(normalize(query.trim()))));
 	const selected = $derived(sensors.find(part => page.url.hash === `#cablage-${part.id}`));
+	const finish = $derived(finishes.find(view => page.url.hash === `#${view.anchor}`));
 	const shownPins = $derived(pins.filter(pin => selected ? pin.moduleId === selected.id : show3D ? displayed.includes(pin.moduleId) : !pin.optional || includePms));
 	const cad = (n: number) => `${n.toFixed(2).replace('.', ',')} $ CA`;
 
 	function price(item: BomItem) {
 		return (item.price ?? 0) * (item.shared ? 1 : units);
+	}
+
+	function showPrototype(use3D: boolean) {
+		show3D = use3D;
+		if (finish) goto('#cablage');
 	}
 </script>
 
@@ -94,14 +101,24 @@
 	<section class="sheet panel">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<h2 class="title">Câblage de l’ESP32</h2>
-			<div class="mode print:hidden">
-				<button type="button" aria-pressed={show3D} onclick={() => show3D = true}><Box size={17} />Montage 3D</button>
-				<button type="button" aria-pressed={!show3D} onclick={() => show3D = false}><Cable size={17} />Schéma 2D</button>
-			</div>
+			<nav class="mode" aria-label="Vues du multicapteur">
+				<button type="button" aria-pressed={!finish && show3D} onclick={() => showPrototype(true)}><Box size={17} />Montage 3D</button>
+				<a href="#soude" aria-current={finish?.id === 'soude' ? 'page' : undefined}><CircuitBoard size={17} />Carte soudée</a>
+				<a href="#boitier" aria-current={finish && finish.id !== 'soude' ? 'page' : undefined}><PackageOpen size={17} />Boîtier 3D</a>
+				<button type="button" aria-pressed={!finish && !show3D} onclick={() => showPrototype(false)}><Cable size={17} />Schéma 2D</button>
+			</nav>
 		</div>
-		<p class="lead">Débranche l’USB avant de modifier les connexions. Le 5 V est réservé au LD2410C et au PMS5003. Tous les signaux sont en logique 3,3 V.</p>
-		{#if show3D}
-			<div class="mt-5"><Montage {selected} bind:visible={displayed} /></div>
+		{#if finish}
+			<p class="lead">Aperçu du multicapteur sur une carte support sur mesure, avec un boîtier prévu pour l’impression 3D.</p>
+		{:else}
+			<p class="lead">Débranche l’USB avant de modifier les connexions. Le 5 V est réservé au LD2410C et au PMS5003. Tous les signaux sont en logique 3,3 V.</p>
+		{/if}
+		{#if finish || show3D}
+			<div class="mt-5">
+				{#key !!finish}
+					<Montage {selected} {finish} bind:visible={displayed} />
+				{/key}
+			</div>
 		{:else}
 			<div class="filters">
 				<a class="button" aria-current={!selected ? 'true' : undefined} href="#cablage">Ensemble</a>
@@ -116,7 +133,12 @@
 				<WiringDiagram selectedModule={null} {includePms} onSelect={(module) => location.hash = module ? `cablage-${module}` : 'cablage'} />
 			{/if}
 		{/if}
-		{#if shownPins.length}
+		{#if finish}
+			<h3>Avant de fabriquer le boîtier</h3>
+			<p>Cette maquette illustre une implantation possible, pas un circuit validé ni un fichier prêt à imprimer. La carte support et le boîtier ne font pas partie du panier du prototype.</p>
+			<p class="mt-2">Débranche l’USB. Mesure tes modules avec leurs barrettes, la hauteur du condensateur et la fiche du câble. Vérifie le passage d’air, la position du micro et le dégagement sous les soudures avant de figer les dimensions.</p>
+			<a href="#etape-15" class="text-link mt-4 inline-block">Étape 15 · Installer et contrôler les mesures</a>
+		{:else if shownPins.length}
 			<h3>Brochage par module</h3>
 			<div class="pin legend" aria-hidden="true">
 				<span>Module</span><span>Broche module</span><span>Broche ESP32</span><span>Tension</span><span>Repères</span>
@@ -131,11 +153,13 @@
 				</div>
 			{/each}
 		{/if}
-		<!-- Key specs & gotchas -->
-		<h3>Alimentation et placement</h3>
-		<p>Chargeur USB certifié 5 V / 2 A, consommation estimée 0,45 à 0,5 A. Pas de tension secteur exposée. Place un condensateur de 100–470 µF entre 3V3 et GND, bande négative à la masse.</p>
-		<p class="mt-2">Bus I²C à 100 kHz, fils de 15 cm maximum. Éloigne le SCD41 et le BME280 de 5 à 10 cm des sources de chaleur. Ne masque ni l’entrée d’air ni le micro. Le radar doit faire face à la pièce sans obstacle métallique.</p>
-		<a href="#etape-6" class="text-link mt-4 inline-block">Voir la plaque d’essai et ses rails</a>
+		{#if !finish}
+			<!-- Key specs & gotchas -->
+			<h3>Alimentation et placement</h3>
+			<p>Chargeur USB certifié 5 V / 2 A, consommation estimée 0,45 à 0,5 A. Pas de tension secteur exposée. Place un condensateur de 100–470 µF entre 3V3 et GND, bande négative à la masse.</p>
+			<p class="mt-2">Bus I²C à 100 kHz, fils de 15 cm maximum. Éloigne le SCD41 et le BME280 de 5 à 10 cm des sources de chaleur. Ne masque ni l’entrée d’air ni le micro. Le radar doit faire face à la pièce sans obstacle métallique.</p>
+			<a href="#etape-6" class="text-link mt-4 inline-block">Voir la plaque d’essai et ses rails</a>
+		{/if}
 	</section>
 {:else if section === 'firmware'}
 	<!-- Firmware files -->
@@ -181,8 +205,14 @@
 	.qty { color: var(--muted); }
 	.filters { gap: 8px; }
 	.mode { display: flex; border-radius: 10px; padding: 4px; background: var(--subtle); gap: 4px; }
-	.mode button { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; border-radius: 7px; padding: 8px 12px; color: var(--body); }
-	.mode button[aria-pressed=true] { background: var(--surface); color: var(--accent-text); box-shadow: 0 1px 5px #0002; }
+	.mode :is(a,button) { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 14px; font-weight: 700; border-radius: 7px; padding: 8px 12px; color: var(--body); }
+	.mode :is([aria-pressed=true],[aria-current]) { background: var(--surface); color: var(--accent-text); box-shadow: 0 1px 5px #0002; }
+	.mode :is(a,button):hover { color: var(--accent-text); }
+	@media (width < 720px) {
+		.mode { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+		.mode :is(a,button) { font-size: clamp(11px, 3.5vw, 14px); padding-inline: 3px; gap: 4px; }
+	}
+	@media print { .mode { display: none; } }
 	.filters a[aria-current] { background: var(--tint); color: var(--accent-text); border-color: var(--accent); }
 	.pin { grid-template-columns: 1.1fr 1.2fr 1.5fr 1fr 2.1fr; font-size: 14px; }
 	.pin code + code { color: var(--accent-text); font-weight: 600; }

@@ -4,7 +4,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { connections, type Connection } from './data/guide';
+import { connections, type Connection, type Finish } from './data/guide';
 
 export type View = 'perspective' | 'top' | 'bottom';
 export type Marker = { id: string; x: number; y: number };
@@ -27,7 +27,7 @@ function path(wire: Connection) {
 	return pins;
 }
 
-export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers: Marker[]) => void, signal: AbortSignal) {
+export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers: Marker[]) => void, signal: AbortSignal, finished: boolean) {
 	const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
 	if (!context) throw new Error('WebGL 2');
 	const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
@@ -36,7 +36,7 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 	]);
 	if (signal.aborted) return;
 	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-	const { scene: model } = await loader.loadAsync('/montage-esp32.glb');
+	const { scene: model } = await loader.loadAsync(finished ? '/finition-esp32.glb' : '/montage-esp32.glb');
 	if (signal.aborted) {
 		release(model);
 		return;
@@ -51,9 +51,9 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 	pmrem.dispose();
 	environment.dispose();
 	scene.environment = lighting.texture;
-	scene.environmentIntensity = 0.65;
-	const light = new DirectionalLight(0xfff8ec, 1.25);
-	light.position.set(-60, 220, -65);
+	scene.environmentIntensity = finished ? 0.46 : 0.65;
+	const light = new DirectionalLight(0xfff8ec, finished ? 0.92 : 1.25);
+	light.position.set(-60, 220, finished ? 85 : -65);
 	light.castShadow = true;
 	light.shadow.mapSize.set(1024, 1024);
 	Object.assign(light.shadow.camera, { left: -135, right: 135, top: 135, bottom: -135 });
@@ -65,8 +65,13 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 	const floor = new Mesh(new PlaneGeometry(380, 320), new ShadowMaterial({ opacity: 0.09 }));
 	floor.rotation.x = -Math.PI / 2;
 	floor.receiveShadow = true;
-	model.traverse(object => { if (object instanceof Mesh) object.castShadow = true; });
-	scene.add(model, light, floor, new HemisphereLight(0xffffff, 0xc6d5f0, 0.85));
+	model.traverse(object => {
+		if (object instanceof Mesh) {
+			object.castShadow = true;
+			object.receiveShadow = finished;
+		}
+	});
+	scene.add(model, light, floor, new HemisphereLight(0xffffff, 0xc6d5f0, finished ? 0.65 : 0.85));
 	const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 950);
 	camera.position.set(0, 350, 165);
 	const controls = new OrbitControls(camera, canvas);
@@ -75,12 +80,13 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 	controls.zoomToCursor = true;
 	controls.rotateSpeed = 0.6;
 	const center = new Vector3();
+	const perspective = new Vector3(0, 350, 165);
 	let frameWidth = 0;
 	let frameHeight = 0;
 	let anchors: { id: string; position: Vector3 }[] = [];
 	let frame = 0;
 	let lastSelection: string | null = null;
-	const boxes = new Map(model.children.map(node => [node.name, new Box3().setFromObject(node, true)]));
+	const boxes = new Map(finished ? [] : model.children.map(node => [node.name, new Box3().setFromObject(node, true)] as const));
 
 	function draw() {
 		frame = 0;
@@ -119,11 +125,65 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 
 	function view(angle: View) {
 		controls.target.copy(center);
-		camera.position.copy(center).add(new Vector3(0, angle === 'bottom' ? -350 : 350, angle === 'perspective' ? 165 : 0.01));
+		camera.position.copy(center).add(angle === 'perspective' ? perspective : new Vector3(0, angle === 'bottom' ? -350 : 350, 0.01));
 		camera.zoom = 1;
 		camera.updateProjectionMatrix();
 		controls.update();
 		render();
+	}
+
+	function showFinish(id: Finish['id'], includePms: boolean) {
+		const exploded = id === 'eclate';
+		const offset = new Vector3(4, 41, -21);
+		anchors = [];
+		for (const child of model.children) {
+			if (child.name.endsWith('Label')) {
+				const part = child.name.slice(0, -5);
+				if (id !== 'ferme' && (includePms || part !== 'pms5003')) {
+					const position = child.position.clone();
+					if (exploded) position.add(offset);
+					anchors.push({ id: part, position });
+				}
+				continue;
+			}
+			child.position.set(0, 0, 0);
+			if (child.name === 'base') {
+				child.visible = id !== 'soude';
+			} else if (child.name === 'lid') {
+				child.visible = exploded || id === 'ferme';
+				if (exploded) child.position.set(8, 88, -44);
+			} else {
+				child.visible = includePms || !['harness', 'pms5003'].includes(child.name);
+				if (exploded) child.position.copy(offset);
+			}
+		}
+		if (id === 'ferme') {
+			anchors = [
+				{ id: 'bh1750', position: new Vector3(26, 35, -26) },
+				{ id: 'inmp441', position: new Vector3(27, 35, 29) },
+				{ id: 'USB-C', position: new Vector3(-11, 8, 47) }
+			];
+		}
+		renderer.shadowMap.needsUpdate = true;
+		floor.visible = !exploded;
+		if (lastSelection === id) {
+			render();
+			return;
+		}
+		lastSelection = id;
+		if (exploded) {
+			center.set(4, 62, -22);
+			perspective.set(110, 140, 244);
+			frameWidth = 235;
+			frameHeight = 226;
+		} else {
+			center.set(0, 14, 0);
+			perspective.set(66, id === 'ferme' ? 209 : 345, 244);
+			frameWidth = 208;
+			frameHeight = 137;
+		}
+		view('perspective');
+		resize();
 	}
 
 	function display(ids: string[], selected: string | null, wire?: Connection) {
@@ -183,5 +243,5 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 		lighting.dispose();
 		renderer.dispose();
 	}, { once: true });
-	return { display, view, zoom };
+	return { display, showFinish, view, zoom };
 }
