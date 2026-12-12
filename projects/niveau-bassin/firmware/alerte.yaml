@@ -1,0 +1,42 @@
+blueprint:
+  name: Bassin · surveiller un défaut
+  domain: automation
+  input:
+    probleme:
+      name: Silence radio, mesure à vérifier ou seuil de niveau
+      selector:
+        entity:
+          domain: binary_sensor
+    signaler:
+      name: Actions si le défaut persiste ou si la passerelle devient indisponible
+      selector:
+        action:
+    retablir:
+      name: Actions au retour à la normale
+      default: []
+      selector:
+        action:
+triggers:
+  - trigger: state
+    entity_id: !input probleme
+    to: "on"
+    for: "00:01:00"
+    id: alerte
+  - trigger: state
+    entity_id: !input probleme
+    to: "unavailable"
+    for: "00:05:00"
+    id: alerte
+  - trigger: state
+    entity_id: !input probleme
+    from:
+      - "on"
+      - "unavailable"
+    to: "off"
+    id: retour
+actions:
+  - choose:
+      - conditions: "{{ trigger.id == 'alerte' }}"
+        sequence: !input signaler
+    default: !input retablir
+mode: restart

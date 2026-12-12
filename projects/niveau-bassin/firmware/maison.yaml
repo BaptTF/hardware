@@ -1,0 +1,181 @@
+substitutions:
+  sf: "9"
+  fond_mm: "0"
+  plein_mm: "0"
+  bas_cm: "0"
+  haut_cm: "0"
+  silence: 60min
+
+esphome:
+  name: bassin-maison
+  friendly_name: Bassin LoRa
+  includes:
+    - pond.h
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: watchdog_radio
+
+esp32:
+  variant: esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+logger:
+  hardware_uart: UART0
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+spi:
+  clk_pin: GPIO9
+  mosi_pin: GPIO10
+  miso_pin: GPIO11
+
+sx126x:
+  hw_version: sx1262
+  cs_pin: GPIO8
+  rst_pin: GPIO12
+  busy_pin: GPIO13
+  dio1_pin: GPIO14
+  modulation: LORA
+  frequency: 868100000
+  bandwidth: 125_0kHz
+  spreading_factor: ${sf}
+  coding_rate: CR_4_5
+  sync_value: [0x14, 0x24]
+  preamble_size: 8
+  crc_enable: true
+  tcxo_voltage: 1_8V
+  tcxo_delay: 5ms
+  rf_switch: true
+  rx_start: true
+  on_packet:
+    - lambda: |-
+        static pond::Receiver rx;
+        if (!rx.accept(x.data(), x.size())) return;
+        const auto &v = rx.last;
+        id(watchdog_radio).execute();
+        id(lost).publish_state(false);
+        id(counter).publish_state(v.sequence);
+        id(power_dbm).publish_state(rssi);
+        id(quality_db).publish_state(snr);
+        id(batt).publish_state(v.battery == pond::missing ? NAN : v.battery / 1000.f);
+        id(profile).publish_state(v.mode == pond::radio ? "Radio" : v.mode == pond::bench ? "Banc" : "Bassin");
+        ESP_LOGI("bassin", "session=%u seq=%u mm=%u RSSI=%.1f SNR=%.1f", v.session, v.sequence, v.distance, rssi, snr);
+        const bool echo = pond::measurable(v.distance);
+        id(distance_mm).publish_state(echo ? float(v.distance) : NAN);
+        const float bottom = ${fond_mm};
+        const float full = ${plein_mm};
+        const float low = ${bas_cm};
+        const float high = ${haut_cm};
+        const bool calibrated = full > 30 && full < bottom && bottom <= 4500;
+        const bool valid = v.mode == pond::field && calibrated && echo && v.distance <= bottom;
+        const float cm = valid ? (bottom - v.distance) / 10.f : NAN;
+        id(level).publish_state(cm);
+        id(fill).publish_state(valid ? fminf(100.f, cm * 1000.f / (bottom - full)) : NAN);
+        if (v.mode == pond::field) {
+          id(fault).publish_state(!valid);
+          if (valid && low > 0 && high > low && high <= (bottom - full) / 10.f) {
+            id(low_alarm).publish_state(cm <= low);
+            id(high_alarm).publish_state(cm >= high);
+          }
+        } else if (v.mode == pond::bench) {
+          id(fault).publish_state(!echo);
+        }
+
+script:
+  - id: watchdog_radio
+    mode: restart
+    then:
+      - delay: ${silence}
+      - lambda: |-
+          id(lost).publish_state(true);
+          id(distance_mm).publish_state(NAN);
+          id(level).publish_state(NAN);
+          id(fill).publish_state(NAN);
+          id(batt).publish_state(NAN);
+          id(power_dbm).publish_state(NAN);
+          id(quality_db).publish_state(NAN);
+
+text_sensor:
+  - platform: template
+    id: profile
+    name: Profil émetteur
+    update_interval: never
+
+binary_sensor:
+  - platform: template
+    id: lost
+    name: Silence radio
+    device_class: problem
+  - platform: template
+    id: fault
+    name: Mesure à vérifier
+    device_class: problem
+  - platform: template
+    id: low_alarm
+    name: Dernier niveau bas
+    device_class: problem
+  - platform: template
+    id: high_alarm
+    name: Dernier niveau haut
+    device_class: problem
+
+sensor:
+  - platform: template
+    id: counter
+    name: Compteur radio
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: distance_mm
+    name: Distance
+    unit_of_measurement: mm
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    id: level
+    name: Hauteur d’eau
+    unit_of_measurement: cm
+    accuracy_decimals: 1
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    id: fill
+    name: Hauteur relative
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    id: batt
+    name: Tension pack
+    device_class: voltage
+    unit_of_measurement: V
+    accuracy_decimals: 2
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    id: power_dbm
+    name: RSSI LoRa
+    unit_of_measurement: dBm
+    accuracy_decimals: 1
+    update_interval: never
+  - platform: template
+    id: quality_db
+    name: SNR LoRa
+    unit_of_measurement: dB
+    accuracy_decimals: 1
+    update_interval: never

@@ -8,6 +8,14 @@ import { connections, type Connection, type Finish } from './data/guide';
 
 export type View = 'perspective' | 'top' | 'bottom';
 export type Marker = { id: string; x: number; y: number };
+export type Assembly = {
+	groups: string[];
+	target: [number, number, number];
+	angle: [number, number, number];
+	width: number;
+	labels: [string, number, number, number][];
+	lift?: Record<string, number>;
+};
 
 function release(group: Group) {
 	group.traverse(object => {
@@ -27,7 +35,7 @@ function path(wire: Connection) {
 	return pins;
 }
 
-export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers: Marker[]) => void, signal: AbortSignal, finished: boolean) {
+export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers: Marker[]) => void, signal: AbortSignal, finished: boolean, asset?: string) {
 	const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
 	if (!context) throw new Error('WebGL 2');
 	const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
@@ -36,7 +44,7 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 	]);
 	if (signal.aborted) return;
 	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-	const { scene: model } = await loader.loadAsync(finished ? '/finition-esp32.glb' : '/montage-esp32.glb');
+	const { scene: model } = await loader.loadAsync(asset ?? (finished ? '/finition-esp32.glb' : '/montage-esp32.glb'));
 	if (signal.aborted) {
 		release(model);
 		return;
@@ -125,11 +133,27 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 
 	function view(angle: View) {
 		controls.target.copy(center);
-		camera.position.copy(center).add(angle === 'perspective' ? perspective : new Vector3(0, angle === 'bottom' ? -350 : 350, 0.01));
+		camera.position.copy(center).add(angle === 'perspective' ? perspective : new Vector3(0, angle === 'bottom' ? -500 : 500, 0.01));
 		camera.zoom = 1;
 		camera.updateProjectionMatrix();
 		controls.update();
 		render();
+	}
+
+	function showAssembly(config: Assembly) {
+		for (const child of model.children) {
+			child.visible = config.groups.includes(child.name);
+			child.position.y = config.lift?.[child.name] ?? 0;
+		}
+		anchors = config.labels.map(([id, x, y, z]) => ({ id, position: new Vector3(x, z, -y) }));
+		center.set(...config.target);
+		perspective.set(...config.angle);
+		frameWidth = config.width;
+		frameHeight = config.width * 2 / 3;
+		floor.visible = false;
+		renderer.shadowMap.needsUpdate = true;
+		view('perspective');
+		resize();
 	}
 
 	function showFinish(id: Finish['id'], includePms: boolean) {
@@ -259,5 +283,5 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 		lighting.dispose();
 		renderer.dispose();
 	}, { once: true });
-	return { display, showFinish, view, zoom };
+	return { display, showFinish, showAssembly, view, zoom };
 }
