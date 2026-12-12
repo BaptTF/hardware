@@ -1,13 +1,15 @@
 <script lang="ts">
 	import { Cable, ChartNoAxesColumnIncreasing, CircleHelp, Clock3, CodeXml, Package, X } from '@lucide/svelte';
 	import { MULTICAPTEUR_TUTORIAL as steps } from '$lib/data/projects';
-	import { parts, sensors, twoDigits, type Part } from '$lib/data/guide';
+	import { finishes, parts, sensors, twoDigits, type Part } from '$lib/data/guide';
 	import Guide from './Guide.svelte';
 	import Reference from './Reference.svelte';
 
 	const sections = [
 		{ id: 'achats', label: 'Matériel', icon: Package },
-		{ id: 'cablage', label: 'Câblage', icon: Cable, anchors: sensors.map(sensor => `cablage-${sensor.id}`) },
+		{ id: 'cablage', label: 'Câblage', icon: Cable, anchors: [
+			...sensors.map(sensor => `cablage-${sensor.id}`), ...finishes.map(view => view.anchor)
+		] },
 		{ id: 'firmware', label: 'Firmware', icon: CodeXml },
 		{ id: 'depannage', label: 'Dépannage', icon: CircleHelp }
 	];

@@ -66,6 +66,13 @@ flowchart LR
 Placement : BME280 et SCD41 au bout de fils (≥ 5-10 cm), loin de l'ESP32, du LD2410C et du PMS5003 (chaleur) ; SCD41 et PMS5003 avec circulation d'air ;
 BH1750 face à la lumière ; INMP441 trou de micro dégagé ; LD2410C face à la pièce, pas derrière du métal. I2C à 100 kHz, fils courts.
 
+### Variante soudée et boîtier imprimé en 3D
+[Carte soudée](https://hardware.bapttf.com/#soude) · [Boîtier ouvert](https://hardware.bapttf.com/#boitier) · [Fermé](https://hardware.bapttf.com/#boitier-ferme) · [Vue éclatée](https://hardware.bapttf.com/#boitier-eclate)
+
+Concept hors panier : carte support sur mesure, modules sur barrettes soudées, PMS5003 optionnel sur faisceau court. Les pistes sont illustratives ; ni le circuit ni la coque ne sont validés pour fabrication.
+Hors tension, relever les dimensions des modules, barrettes, condensateur et fiche USB-C. Prévoir quatre entretoises avec un jeu sous les soudures, vérifier que le couvercle ne touche pas la membrane du SCD41 et ne pince aucun câble.
+Aligner les grilles avec le PMS5003 et la zone BME280/SCD41, la fenêtre avec le BH1750, les perforations avec le véritable orifice du micro. Tester les mesures après une heure en boîtier fermé, notamment l’échauffement par la carte support.
+
 ## 4. Alimentation
 Chargeur USB 5 V certifié (CSA/UL) + câble. **Jamais de 120 V exposé.** Un module HLK-PM01 (3 W / 600 mA) n'est envisageable que bien encapsulé et monté par une personne compétente ; il est trop juste ici.
 Estimation (valeurs de datasheet, non remesurées) : ESP32 WiFi+BLE ≈ 0,25 A (pointes plus hautes), LD2410C ≈ 0,08 A, PMS5003 ≈ 0,1 A, autres ≈ 0,02 A

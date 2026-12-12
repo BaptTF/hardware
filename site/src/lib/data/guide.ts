@@ -18,6 +18,26 @@ export const parts = [
 export const sensors = parts.filter(part => part.id !== 'esp32');
 export type Part = (typeof parts)[number];
 
+export const finishes = [
+	{
+		id: 'soude', anchor: 'soude', title: 'Carte soudée', detail: 'Montage sans plaque d’essai',
+		description: 'Les barrettes sont soudées à une carte support. Ses pistes remplacent les fils Dupont. Seul le PMS5003 optionnel nécessite un petit faisceau amovible. Retourne la carte pour voir les soudures.'
+	},
+	{
+		id: 'ouvert', anchor: 'boitier', title: 'Boîtier ouvert', detail: 'Implantation des capteurs',
+		description: 'Les fentes à gauche sont prévues pour le PMS5003. À droite, le SCD41 et le BME280 sont écartés de l’ESP32 et du radar. Les découpes de la carte visent à limiter la chaleur transmise aux capteurs.'
+	},
+	{
+		id: 'ferme', anchor: 'boitier-ferme', title: 'Boîtier fermé', detail: 'Façade et aérations',
+		description: 'La fenêtre ronde laisse passer la lumière vers le BH1750. Les petits trous dégagent le micro. Le radar vise la pièce à travers le plastique, sans écran métallique. Le port USB-C reste accessible en façade.'
+	},
+	{
+		id: 'eclate', anchor: 'boitier-eclate', title: 'Vue éclatée', detail: 'Socle, carte et couvercle',
+		description: 'Le socle porte la carte sur quatre entretoises pour que les soudures ne touchent pas le fond. Le couvercle vient au-dessus des modules, sans appuyer sur la membrane du SCD41 ni pincer le câble du PMS5003.'
+	}
+] as const;
+export type Finish = (typeof finishes)[number];
+
 const colors: Record<string, string> = {
 	'3V3': '#e13d39', '5V': '#eb7805', GND: '#55565b', GPIO21: '#008cb6', GPIO22: '#14925b',
 	GPIO25: '#7d4fc0', GPIO32: '#008cb6', GPIO33: '#14925b', GPIO16: '#008cb6',

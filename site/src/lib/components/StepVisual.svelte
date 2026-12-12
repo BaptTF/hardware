@@ -102,11 +102,11 @@
 		</div>
 		<figcaption>Exemple : 4,0 + (21,5 − 22,0) = 3,5 °C</figcaption>
 	{:else if number === 15}
-		<div class="link">
-			<div><img alt="BME280 et SCD41" src="/modules/scd41.webp" />Zone aérée<br />SCD41 et BME280</div>
-			<div><span class="spacing"></span>5 à 10 cm</div>
-			<div><img alt="ESP32" src="/modules/esp32.webp" />Zone chaude<br />ESP32 et radar</div>
+		<div class="finishes">
+			<a href="#soude"><img src="/esp32-soude.webp" width="2100" height="1449" alt="Modules sur une carte support sans breadboard" />Carte soudée en 3D</a>
+			<a href="#boitier"><img src="/esp32-eclate.webp" width="2100" height="1449" alt="Vue éclatée du socle, de la carte et du couvercle ventilé" />Boîtier en 3D</a>
 		</div>
+		<figcaption>Exemple sur carte sur mesure, non fournie dans le panier. À droite, les capteurs de climat et de CO₂ sont éloignés des sources de chaleur.</figcaption>
 	{/if}
 </figure>
 
@@ -118,9 +118,11 @@
 	.link img { height: 95px; width: auto; }
 	.link div:has(strong) { grid-template-rows: auto; }
 	.link strong { font-size: 22px; color: var(--accent-text); }
-	.cord, .spacing { width: clamp(54px, 12vw, 155px); background: var(--ink); height: 5px; }
+	.cord { width: clamp(54px, 12vw, 155px); background: var(--ink); height: 5px; }
 	.cord { box-shadow: -10px 0 0 2px var(--muted), 10px 0 0 2px var(--muted); }
-	.spacing { height: 12px; background: linear-gradient(var(--ink), var(--ink)) center/100% 2px no-repeat; border-inline: 2px solid; }
+	.finishes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; color: var(--accent-text); }
+	.finishes a:hover { text-decoration: underline; }
+	.finishes img { width: 100%; margin-bottom: 6px; }
 	.files { display: grid; gap: 12px; }
 	.files div { display: flex; align-items: center; text-align: left; gap: 12px; font: 600 14px var(--font-mono); flex-wrap: wrap; }
 	.files span { font: 550 14px var(--font-sans); color: var(--body); margin-left: auto; }

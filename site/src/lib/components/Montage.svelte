@@ -1,20 +1,23 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { ArrowLeft, ArrowRight, ChevronRight, Download, Eye, EyeOff, Minus, Plus, RotateCcw, Tags } from '@lucide/svelte';
-	import { connections, parts, sensors, type Part } from '$lib/data/guide';
+	import { connections, finishes, parts, sensors, type Finish, type Part } from '$lib/data/guide';
 	import type { loadMontage, Marker } from '$lib/montage';
 
-	let { selected, visible = $bindable() }: { selected?: Part; visible: string[] } = $props();
+	let { selected, finish, visible = $bindable() }: { selected?: Part; finish?: Finish; visible: string[] } = $props();
 	let canvas: HTMLCanvasElement;
 	let stage: HTMLDivElement;
 	let viewer = $state.raw<Awaited<ReturnType<typeof loadMontage>>>();
 	let failed = $state(false);
-	let labels = $state(true);
+	let labels = $state<boolean>();
+	let withPms = $state(true);
+	const showLabels = $derived(labels ?? !finish);
 	let markers = $state.raw<Marker[]>([]);
 	let focus = $state('');
 	const pins = $derived(selected ? connections(selected.id) : []);
 	const active = $derived(pins.find(pin => pin.id === focus));
-	const caption = 'Montage complet : ESP32, plaque d’essai, BH1750, BME280, SCD41, INMP441, LD2410C et PMS5003 optionnel.';
+	const caption = $derived(finish ? `${finish.title} : ${finish.detail}` : 'Montage complet : ESP32, plaque d’essai, BH1750, BME280, SCD41, INMP441, LD2410C et PMS5003 optionnel.');
+	const poster = $derived(finish ? `/esp32-${finish.id}.webp` : '/montage-esp32.webp');
 	const colors = [
 		['3,3 V', '#e13d39'], ['5 V', '#eb7805'], ['GND', '#55565b'], ['Signaux', 'linear-gradient(to right, #008cb6 33%, #14925b 33% 66%, #7d4fc0 66%)']
 	];
@@ -29,13 +32,17 @@
 		}
 		canvas.addEventListener('webglcontextlost', fallback, { signal });
 		import('$lib/montage')
-			.then(({ loadMontage }) => signal.aborted ? undefined : loadMontage(canvas, points => markers = points, signal))
+			.then(({ loadMontage }) => signal.aborted ? undefined : loadMontage(canvas, points => markers = points, signal, !!finish))
 			.then(scene => { if (!signal.aborted) viewer = scene; })
 			.catch(fallback);
 		return () => controller.abort();
 	});
 
 	$effect(() => {
+		if (finish) {
+			viewer?.showFinish(finish.id, withPms);
+			return;
+		}
 		if (!selected) focus = '';
 		viewer?.display(visible, selected?.id ?? null, active);
 	});
@@ -53,19 +60,19 @@
 <div class="montage">
 	<div class="viewport">
 		<div class="stage dotted" bind:this={stage}>
-			<img class:loaded={viewer} src="/montage-esp32.webp" alt={caption} width="1464" height="888" />
-			<canvas bind:this={canvas} class:ready={viewer} aria-label="Vue 3D du câblage de l’ESP32"></canvas>
-			{#if viewer && labels}
+			<img class:loaded={viewer} src={poster} alt={caption} width="1464" height="888" />
+			<canvas bind:this={canvas} class:ready={viewer} aria-label="Vue 3D · {caption}"></canvas>
+			{#if viewer && showLabels}
 				{#each markers as point (point.id)}
 					{@const part = parts.find(p => p.id === point.id)}
-					{#if part && part.id !== 'esp32' && !selected}
+					{#if !finish && part && part.id !== 'esp32' && !selected}
 						<a class="tag" href="#cablage-{part.id}" style:left="{point.x}%" style:top="{point.y}%">{part.name}</a>
 					{:else}
 						<span class="tag" class:endpoint={active} style:left="{point.x}%" style:top="{point.y}%">
 							{#if active}
 								{point.id === 'sensor' ? active.name : active.terminal}
 							{:else}
-								{part?.name ?? 'Plaque d’essai'}
+								{part?.name ?? (finish ? point.id : 'Plaque d’essai')}
 							{/if}
 						</span>
 					{/if}
@@ -79,19 +86,36 @@
 					<button type="button" onclick={() => viewer?.view('bottom')}>Dessous</button>
 				</div>
 				<div>
-					<button type="button" title="Afficher les repères" aria-pressed={labels} onclick={() => labels = !labels}><Tags size={17} /></button>
+					<button type="button" title="Afficher les repères" aria-pressed={showLabels} onclick={() => labels = !showLabels}><Tags size={17} /></button>
 					<button type="button" title="Zoom arrière" onclick={() => viewer?.zoom(0.8)}><Minus size={17} /></button>
 					<button type="button" title="Zoom avant" onclick={() => viewer?.zoom(1.25)}><Plus size={17} /></button>
 					<button type="button" title="Recentrer la vue 3D" onclick={() => viewer?.view('perspective')}><RotateCcw size={17} /></button>
 				</div>
 			</div>
 		{/if}
-		<div class="legend">
-			{#each colors as [name, color]}<span><i style:background={color}></i>{name}</span>{/each}
-		</div>
+		{#if !finish}
+			<div class="legend">
+				{#each colors as [name, color]}<span><i style:background={color}></i>{name}</span>{/each}
+			</div>
+		{/if}
 	</div>
 	<aside>
-		{#if !viewer}
+		{#if finish}
+			<div class="heading"><strong>Finitions</strong><span class="label-mono">Concept</span></div>
+			<nav class="finishes" aria-label="Finitions du multicapteur">
+				{#each finishes as option}
+					<a href="#{option.anchor}" aria-current={option === finish ? 'page' : undefined}>
+						<img src="/esp32-{option.id}.webp" alt="" width="76" height="52" />
+						<div><strong>{option.title}</strong><small>{option.detail}</small></div>
+					</a>
+				{/each}
+			</nav>
+			{#if viewer}
+				<label><input type="checkbox" bind:checked={withPms} onchange={showStage} /> Inclure le PMS5003</label>
+			{:else}
+				<p role="status">{failed ? '3D interactive indisponible. Les quatre illustrations restent accessibles.' : 'Chargement de la vue 3D…'}</p>
+			{/if}
+		{:else if !viewer}
 			<p role="status">{failed ? 'Vue 3D indisponible sur cet appareil. L’image montre le montage complet. Utilise le schéma 2D pour isoler un capteur.' : 'Chargement de la vue 3D…'}</p>
 		{:else if selected}
 			<a class="back" href="#cablage"><ArrowLeft size={16} />Vue d’ensemble</a>
@@ -130,13 +154,23 @@
 		{/if}
 	</aside>
 </div>
-<div class="help">
-	<p>{viewer ? 'Fais glisser pour tourner, pince ou utilise la molette pour zoomer.' : 'Vue complète avec le PMS5003 en option.'}
-		{#if viewer && !selected}L’œil masque un capteur, son nom isole ses fils.{/if}
+{#if finish}
+	<div class="help">
+		<p>{viewer ? 'Fais glisser pour tourner. Active les repères pour identifier les modules.' : 'Illustration avec le PMS5003 en option.'}</p>
+		<a href={poster} download><Download size={15} />Image HD avec PMS5003</a>
+	</div>
+	<p class="description" aria-live="polite"><strong>{finish.title}.</strong> {finish.description}
+		{#if viewer && !withPms && finish.id !== 'ferme'}L’emplacement à gauche est libre car le PMS5003 est masqué.{/if}
 	</p>
-	<a href="/cablage-esp32.webp" download><Download size={15} />Plan annoté HD</a>
-</div>
-<p class="note">Plaque représentée en partie et tournée d’un quart de tour : 3,3 V à droite et 5 V à gauche dans la vue initiale. Suis les inscriptions de tes modules, pas leur position sur le dessin. Les couleurs du câble PMS5003 peuvent varier.</p>
+{:else}
+	<div class="help">
+		<p>{viewer ? 'Fais glisser pour tourner, pince ou utilise la molette pour zoomer.' : 'Vue complète avec le PMS5003 en option.'}
+			{#if viewer && !selected}L’œil masque un capteur, son nom isole ses fils.{/if}
+		</p>
+		<a href="/cablage-esp32.webp" download><Download size={15} />Plan annoté HD</a>
+	</div>
+	<p class="note">Plaque représentée en partie et tournée d’un quart de tour : 3,3 V à droite et 5 V à gauche dans la vue initiale. Suis les inscriptions de tes modules, pas leur position sur le dessin. Les couleurs du câble PMS5003 peuvent varier.</p>
+{/if}
 
 <style>
 	.montage { display: grid; grid-template-columns: minmax(0, 1fr) 268px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
@@ -157,6 +191,16 @@
 	.heading, .tools, .help { justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 	.heading { margin-bottom: 4px; }
 	.heading strong { font-size: 16px; letter-spacing: -.035em; }
+	.heading .label-mono { font-size: 11px; color: var(--accent-text); }
+	.finishes { display: grid; gap: 8px; }
+	.finishes a { display: flex; align-items: center; gap: 10px; padding: 10px 6px; line-height: 1.45; border: 1px solid var(--line); border-radius: 10px; }
+	.finishes a:hover, .finishes a[aria-current] { border-color: var(--accent); color: var(--accent-text); }
+	.finishes a[aria-current] { background: var(--tint); }
+	.finishes img { width: 32%; }
+	label { display: flex; gap: 10px; align-items: center; cursor: pointer; font-size: 13px; font-weight: 700; min-height: 42px; margin-top: 8px; }
+	label input { accent-color: var(--accent); width: 17px; height: 17px; }
+	.description { margin-top: 14px; color: var(--body); }
+	.description strong { color: var(--ink); }
 	.heading button, .back, .help a { font-size: 13px; font-weight: 700; color: var(--accent-text); min-height: 32px; gap: 6px; }
 	.heading button:disabled { color: var(--muted); }
 	.sensor { border-top: 1px solid var(--line); gap: 4px; flex: 1; }
@@ -183,6 +227,7 @@
 	.help a { white-space: nowrap; }
 	@media (width < 1000px) {
 		.montage { grid-template-columns: 1fr; }
+		.finishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		aside { border: 0; border-top: 1px solid var(--line); }
 		aside:has(.sensor) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 8px; }
 		.heading { grid-column: 1/-1; }
@@ -190,6 +235,8 @@
 	}
 	@media (width < 620px) {
 		.montage { margin-inline: -12px; }
+		.finishes small { display: none; }
+		.finishes a { font-size: 12px; padding: 8px 4px; gap: 4px; }
 		aside { padding: 10px; }
 		.stage { aspect-ratio: 1.25; }
 		.tag { font-size: 9px; padding: 1px 3px; }
