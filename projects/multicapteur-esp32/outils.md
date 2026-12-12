@@ -49,6 +49,33 @@ Soudure et impression 3D en Fab Lab à Montréal : pas d'outillage à acheter.
 ## Fab labs
 | Lieu | Adresse | Équipement et accès | Horaires | À vérifier | Source |
 |---|---|---|---|---|---|
-| Le Square (BAnQ, Grande Bibliothèque) | — | poste de microsoudure, imprimante Bambu A1 mini ; filament à apporter ; projet à faire approuver | — | — | [FAQ du Square](https://square.banq.qc.ca/faq) |
+| Le Square (BAnQ, Grande Bibliothèque) | — | poste de soudure, étain, multimètre (constatés sur place le 2026-12-11) ; poste de microsoudure, imprimante Bambu A1 mini ; filament à apporter ; accès : réserver un créneau sur le site du Square | — | — | [FAQ du Square](https://square.banq.qc.ca/faq) |
 | InterFAB (Bibliothèque interculturelle) | 6767 chemin de la Côte-des-Neiges | imprimantes 3D, stations d'électronique et postes de soudure ; « ouvert à toutes et à tous » | lun. 10 h–18 h ; mar. et mer. 12 h–18 h ; jeu. et ven. 10 h–17 h 30 ; sam. et dim. 10 h–16 h 30 | coût, filament fourni, approbation du projet : non vérifiés | [montreal.ca](https://montreal.ca/lieux/bibliotheque-interculturelle) |
 | Benny Fab | 6400 avenue de Monkland | accès libre pour tous ; imprimante Ultimaker 3 ; Arduino et composants | fermé le vendredi ; tél. 514 872-3500 | filament, coût, approbation : non vérifiés | [montreal.ca](https://montreal.ca/lieux/benny-fab) |
+
+## Magasins d'électronique ouverts le week-end (grand Montréal)
+Relevé du 2026-12-11. Prix en $ CA, hors taxes. « En stock » = indicateur du catalogue en ligne, pas le stock en magasin.
+
+| Magasin | Adresse | Week-end | Notes | Source |
+|---|---|---|---|---|
+| Addison Électronique – Saint-Michel | 8018 20e Avenue, Montréal | sam. 9 h–17 h ; dim. 10 h–17 h | composants, modules Arduino/ESP | [addison-electronique.com](https://addison-electronique.com/en/stores/mtl-montreal/) |
+| Addison Électronique – Décarie | 5455 rue des Jockeys, Montréal (Côte-des-Neiges) | sam. 9 h–17 h ; dim. 9 h–17 h | | [magasins Addison](https://addison-electronique.com/fr/stores/) |
+| Addison Électronique – Pointe-Claire | 187-A boulevard Hymus, Pointe-Claire | sam. 9 h–17 h ; dim. 9 h–17 h | | [magasins Addison](https://addison-electronique.com/fr/stores/) |
+| Addison Électronique – Laval | 1635 boulevard Le Corbusier, Laval | sam. 9 h–17 h ; dim. 10 h–17 h | | [magasins Addison](https://addison-electronique.com/fr/stores/) |
+| Maddison Électronique | 382 boulevard des Laurentides, Laval | sam. 9 h–17 h ; dim. 12 h–17 h | composants, câbles, audio ; pas de modules ESP32/capteurs au catalogue | [maddison.ca](https://maddison.ca/) |
+
+Fermés le week-end ou au public : Abra (5465 Côte-de-Liesse, lun.–ven. 8 h 30–16 h 30), JR Électronique (fermée sam. et dim.), RobotShop Mirabel (« Closed to the public »). Canada Robotix est en Ontario.
+
+### Catalogue Addison : pièces du multicapteur
+| Pièce | Chez Addison | Prix | Lien |
+|---|---|---:|---|
+| ESP32 | carte ESP32-WROVER Freenove (pas l'ESP32-32D du panier), en stock en ligne | 35,99 $ | [lien](https://addison-electronique.com/fr/carte-de-developpement-esp32-wrover-freenove-wi-fi-bluetooth-camera.html) |
+| Breadboard 830 points | oui, en stock en ligne | 16,99 $ | [lien](https://addison-electronique.com/fr/plaque-d-essai-sans-soudure-830-points-16-5-x-5-5-cm.html) |
+| Fils Dupont | M-F 40 fils 20 cm, en stock en ligne | 6,99 $ | [lien](https://addison-electronique.com/fr/fils-de-jonction-male-a-femelle-40-pins-20-cm.html) |
+| Fils Dupont | F-F 40 fils 20 cm, en stock en ligne | 6,99 $ | [lien](https://addison-electronique.com/fr/fils-de-jonction-femelle-a-femelle-40-pins-20-cm.html) |
+| Fils Dupont | M-M assortiment 75 pièces, en stock en ligne | 5,99 $ | [lien](https://addison-electronique.com/fr/assortiment-de-fils-de-jonction-male-a-male-75-pieces.html) |
+| BME280, BH1750, LD2410C, SCD40/SCD41, INMP441 | absents du catalogue en ligne | — | — |
+| Substituts | DHT22 (temp./humidité, sans pression) 16,99 $ ; photorésistance 2,99 $ ; PIR 5 V 3,99 $ | | [DHT22](https://addison-electronique.com/fr/module-capteur-temperature-et-humidite-pour-arduino-5-v.html) · [photorésistance](https://addison-electronique.com/fr/module-de-photoresistance-pour-arduino.html) · [PIR](https://addison-electronique.com/fr/capteur-de-mouvement-infrarouge-passif-5v.html) |
+
+Stock en magasin : affiché seulement après choix du magasin sur le site, non vérifié.
+Maddison : breadboard 730 points 9,99 $ (17 en stock en ligne) ([lien](https://maddison.ca/produit/plaquette-de-montage-bread-board-730-points/)) ; ESP32 et capteurs introuvables au catalogue.
