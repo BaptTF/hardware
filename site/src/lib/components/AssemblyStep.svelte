@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Info, ListChecks, Package, Search, TriangleAlert, Unplug } from '@lucide/svelte';
-	import { MULTICAPTEUR_TUTORIAL as steps, type AssemblyStep } from '$lib/data/projects';
+	import type { Snippet } from 'svelte';
+	import type { AssemblyStep } from '$lib/data/projects';
 	import { parts, twoDigits, isComplete, type Part } from '$lib/data/guide';
 	import { checklist } from '$lib/stores/checklist.svelte';
 	import RichText from './RichText.svelte';
@@ -8,12 +9,19 @@
 	import StepVisual from './StepVisual.svelte';
 	import PinGuide from './PinGuide.svelte';
 
-	let { step, showPart, done }: { step: AssemblyStep; showPart: (part: Part) => void; done: number } = $props();
+	let { step, steps, showPart, done, visual, completion }: {
+		step: AssemblyStep;
+		steps: AssemblyStep[];
+		showPart?: (part: Part) => void;
+		done: number;
+		visual?: Snippet<[AssemblyStep]>;
+		completion: string;
+	} = $props();
 	const prev = $derived(steps[step.number - 2]);
 	const next = $derived(steps[step.number]);
 	const checked = $derived(checklist.isChecked(step.id));
 	const skipped = $derived(checklist.isChecked(`${step.id}-skip`));
-	const hardware = $derived(step.number >= 6 && step.number <= 12 || step.number === 15);
+	const hardware = $derived(!visual && (step.number >= 6 && step.number <= 12 || step.number === 15));
 
 	function toggle(skip = false) {
 		const skipId = `${step.id}-skip`;
@@ -55,10 +63,12 @@
 		</div>
 	{/if}
 
-	{#if step.number === 1}
+	{#if visual}
+		{@render visual(step)}
+	{:else if step.number === 1}
 		<div class="parts">
 			{#each parts.slice(0, 6) as part}
-				<button class="part" type="button" onclick={() => showPart(part)} aria-label="Agrandir et identifier : {part.name}">
+				<button class="part" type="button" onclick={() => showPart?.(part)} aria-label="Agrandir et identifier : {part.name}">
 					<img src={part.image} width="760" height="760" alt="" />
 					<strong>{part.name}</strong>
 					<span>{part.role}</span>
@@ -81,8 +91,8 @@
 			<ul>
 				{#each step.needs as item}<li><RichText text={item} /></li>{/each}
 			</ul>
-			{#if step.number === 2}<a class="text-link" href="/outillage/">Préparer ta visite au Square</a>{/if}
-			{#if step.number === 3}<a class="text-link" href="#firmware">Consulter les fichiers du firmware</a>{/if}
+			{#if !visual && step.number === 2}<a class="text-link" href="/outillage/">Préparer ta visite au Square</a>{/if}
+			{#if !visual && step.number === 3}<a class="text-link" href="#firmware">Consulter les fichiers du firmware</a>{/if}
 		</section>
 	{/if}
 
@@ -144,7 +154,7 @@
 		{/if}
 	</div>
 	{#if done === steps.length}
-		<p class="success mt-5 rounded-xl p-4 font-bold" role="status">Guide terminé ! Retrouve tes mesures dans la fiche de l’appareil sur Home Assistant.</p>
+		<p class="success mt-5 rounded-xl p-4 font-bold" role="status">{completion}</p>
 	{/if}
 </article>
 

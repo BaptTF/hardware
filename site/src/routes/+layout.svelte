@@ -11,7 +11,7 @@
 	let projectsOpen = $state(false);
 	let menu: HTMLDivElement;
 	let trigger: HTMLButtonElement;
-	const guide = $derived(page.url.pathname === '/' || page.url.pathname.startsWith('/projets/multicapteur-esp32'));
+	const guide = $derived(page.url.pathname !== '/projets/');
 	const projects = [
 		{ href: '/projets/', label: 'Tous les projets', icon: LayoutGrid },
 		{ href: '/projets/multicapteur-esp32/', label: 'Multicapteur ESP32', icon: Cpu },
