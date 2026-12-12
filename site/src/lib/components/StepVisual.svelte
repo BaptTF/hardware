@@ -106,7 +106,7 @@
 			<a href="#soude"><img src="/esp32-soude.webp" width="2100" height="1449" alt="Modules sur une carte support sans breadboard" />Carte soudée en 3D</a>
 			<a href="#boitier"><img src="/esp32-eclate.webp" width="2100" height="1449" alt="Vue éclatée du socle, de la carte et du couvercle ventilé" />Boîtier en 3D</a>
 		</div>
-		<figcaption>Exemple sur carte sur mesure, non fournie dans le panier. À droite, les capteurs de climat et de CO₂ sont éloignés des sources de chaleur.</figcaption>
+		<figcaption>Après le test de 24 h, passe à la <a class="text-link" href="#pcb">fabrication de la MC-A</a>. Les connecteurs, les supports et l’alimentation de cette variante ne sont pas dans le panier de la plaque d’essai.</figcaption>
 	{/if}
 </figure>
 

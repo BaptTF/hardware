@@ -21,19 +21,27 @@ export type Part = (typeof parts)[number];
 export const finishes = [
 	{
 		id: 'soude', anchor: 'soude', title: 'Carte soudée', detail: 'Montage sans plaque d’essai',
-		description: 'Les barrettes sont soudées à une carte support. Ses pistes remplacent les fils Dupont. Seul le PMS5003 optionnel nécessite un petit faisceau amovible. Retourne la carte pour voir les soudures.'
+		description: 'Sur la MC-A, on soude les supports, les prises et l’alimentation, pas les capteurs. L’ESP32 reste amovible. Les faisceaux courts permettent de placer chaque capteur face à son ouverture. Retourne la carte pour voir les soudures.'
 	},
 	{
 		id: 'ouvert', anchor: 'boitier', title: 'Boîtier ouvert', detail: 'Implantation des capteurs',
-		description: 'Les fentes à gauche sont prévues pour le PMS5003. À droite, le SCD41 et le BME280 sont écartés de l’ESP32 et du radar. Les découpes de la carte visent à limiter la chaleur transmise aux capteurs.'
+		description: 'À gauche, le ventilateur du PMS5003 est séparé du reste par une cloison. À droite, le SCD41 et le BME280 sont déportés pour limiter l’échauffement. L’encoche centrale dégage l’antenne de l’ESP32.'
 	},
 	{
 		id: 'ferme', anchor: 'boitier-ferme', title: 'Boîtier fermé', detail: 'Façade et aérations',
-		description: 'La fenêtre ronde laisse passer la lumière vers le BH1750. Les petits trous dégagent le micro. Le radar vise la pièce à travers le plastique, sans écran métallique. Le port USB-C reste accessible en façade.'
+		description: 'La fenêtre ronde éclaire le BH1750. Les petits trous dégagent le micro. Le radar vise la pièce à travers le plastique. Le câble 5 V arrive sur J9. Pas de prise USB extérieure : retire le DevKit pour le flasher en USB.'
 	},
 	{
 		id: 'eclate', anchor: 'boitier-eclate', title: 'Vue éclatée', detail: 'Socle, carte et couvercle',
-		description: 'Le socle porte la carte sur quatre entretoises pour que les soudures ne touchent pas le fond. Le couvercle vient au-dessus des modules, sans appuyer sur la membrane du SCD41 ni pincer le câble du PMS5003.'
+		description: 'Quatre entretoises séparent les soudures du fond. Les supports latéraux restent dans le socle. Vérifie à blanc le passage des fils, la retenue des modules et la hauteur disponible sous le couvercle.'
+	},
+	{
+		id: 'pcb', anchor: 'pcb-nu', title: 'PCB nu', detail: 'Perçages et marquages',
+		description: 'Carte MC-A de 96 × 60 mm exportée depuis KiCad. Oriente l’encoche de l’antenne vers le haut. Les pastilles carrées repèrent le premier contact des connecteurs. Utilise le PDF à 100 % pour tester l’entraxe, jamais une capture.'
+	},
+	{
+		id: 'equipe', anchor: 'pcb-equipe', title: 'PCB équipé', detail: 'Sans les faisceaux',
+		description: 'J1 et J2 reçoivent le DevKit. À gauche, U1 produit le 3,3 V des capteurs. Le cavalier orange J10 est ici en position RUN. Enlève-le avant les premiers tests à vide. J11 reste sans broches pour le multimètre.'
 	}
 ] as const;
 export type Finish = (typeof finishes)[number];

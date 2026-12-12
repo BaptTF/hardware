@@ -7,6 +7,7 @@
 	import { checklist } from '$lib/stores/checklist.svelte';
 	import WiringDiagram from './WiringDiagram.svelte';
 	import Montage from './Montage.svelte';
+	import Carrier from './Carrier.svelte';
 	import PinGuide from './PinGuide.svelte';
 	import RichText from './RichText.svelte';
 	import CodeBlock from './CodeBlock.svelte';
@@ -30,6 +31,7 @@
 	const results = $derived(issues.filter(issue => normalize(`${issue.step.title} ${issue.problem} ${issue.fix}`).includes(normalize(query.trim()))));
 	const selected = $derived(sensors.find(part => page.url.hash === `#cablage-${part.id}`));
 	const finish = $derived(finishes.find(view => page.url.hash === `#${view.anchor}`));
+	const enclosure = $derived(finish?.anchor.startsWith('boitier'));
 	const shownPins = $derived(pins.filter(pin => selected ? pin.moduleId === selected.id : show3D ? displayed.includes(pin.moduleId) : !pin.optional || includePms));
 	const cad = (n: number) => `${n.toFixed(2).replace('.', ',')} $ CA`;
 
@@ -43,7 +45,9 @@
 	}
 </script>
 
-{#if section === 'achats'}
+{#if section === 'pcb'}
+	<Carrier />
+{:else if section === 'achats'}
 	<!-- Shopping list -->
 	<section class="sheet panel">
 		<h2 class="title">Matériel du montage</h2>
@@ -103,13 +107,13 @@
 			<h2 class="title">Câblage de l’ESP32</h2>
 			<nav class="mode" aria-label="Vues du multicapteur">
 				<button type="button" aria-pressed={!finish && show3D} onclick={() => showPrototype(true)}><Box size={17} />Montage 3D</button>
-				<a href="#soude" aria-current={finish?.id === 'soude' ? 'page' : undefined}><CircuitBoard size={17} />Carte soudée</a>
-				<a href="#boitier" aria-current={finish && finish.id !== 'soude' ? 'page' : undefined}><PackageOpen size={17} />Boîtier 3D</a>
+				<a href="#soude" aria-current={finish && !enclosure ? 'page' : undefined}><CircuitBoard size={17} />Carte soudée</a>
+				<a href="#boitier" aria-current={enclosure ? 'page' : undefined}><PackageOpen size={17} />Boîtier 3D</a>
 				<button type="button" aria-pressed={!finish && !show3D} onclick={() => showPrototype(false)}><Cable size={17} />Schéma 2D</button>
 			</nav>
 		</div>
 		{#if finish}
-			<p class="lead">Aperçu du multicapteur sur une carte support sur mesure, avec un boîtier prévu pour l’impression 3D.</p>
+			<p class="lead">MC-A · Le PCB vient du routage KiCad et la coque du modèle OpenSCAD. Les modules, les câbles et leurs jeux restent à vérifier sur tes pièces.</p>
 		{:else}
 			<p class="lead">Débranche l’USB avant de modifier les connexions. Le 5 V est réservé au LD2410C et au PMS5003. Tous les signaux sont en logique 3,3 V.</p>
 		{/if}
@@ -134,9 +138,9 @@
 			{/if}
 		{/if}
 		{#if finish}
-			<h3>Avant de fabriquer le boîtier</h3>
-			<p>Cette maquette illustre une implantation possible, pas un circuit validé ni un fichier prêt à imprimer. La carte support et le boîtier ne font pas partie du panier du prototype.</p>
-			<p class="mt-2">Débranche l’USB. Mesure tes modules avec leurs barrettes, la hauteur du condensateur et la fiche du câble. Vérifie le passage d’air, la position du micro et le dégagement sous les soudures avant de figer les dimensions.</p>
+			<h3>Avant de fabriquer</h3>
+			<p>PCB 96 × 60 mm · boîtier d’étude 200 × 120 × 40,2 mm hors vis. Ni le circuit ni l’ajustement des pièces n’ont été testés sur établi. La MC-A utilise une entrée 5 V distincte de l’USB de programmation.</p>
+			<a href="#pcb" class="button primary mt-4 mr-4">Gabarit, achats et soudure <ArrowRight size={17} /></a>
 			<a href="#etape-15" class="text-link mt-4 inline-block">Étape 15 · Installer et contrôler les mesures</a>
 		{:else if shownPins.length}
 			<h3>Brochage par module</h3>
