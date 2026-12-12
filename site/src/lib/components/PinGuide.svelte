@@ -4,11 +4,6 @@
 	let { module }: { module: string } = $props();
 	const part = $derived(parts.find(item => item.id === module)!);
 	const wires = $derived(connections(module));
-	const colors: Record<string, string> = {
-		'3V3': '#e13d39', '5V': '#eb7805', GND: '#55565b', GPIO21: '#008cb6', GPIO22: '#14925b',
-		GPIO25: '#7d4fc0', GPIO32: '#008cb6', GPIO33: '#14925b', GPIO16: '#008cb6',
-		GPIO17: '#14925b', GPIO14: '#008cb6', GPIO27: '#14925b'
-	};
 </script>
 
 <figure>
@@ -17,8 +12,7 @@
 		<div class="wires">
 			<div class="heads"><span>{part.name}</span><span>ESP32</span></div>
 			{#each wires as wire}
-				{@const color = colors[wire.target.split(' ')[0]]}
-				<div class="wire" style:--wire={color} class:free={!color}>
+				<div class="wire" style:--wire={wire.color} class:free={!wire.color}>
 					<span>{wire.name}</span>
 					<i aria-hidden="true"></i>
 					<span>{wire.target}</span>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Info, ListChecks, Package, Search, TriangleAlert, Unplug } from '@lucide/svelte';
+	import { ArrowLeft, ArrowRight, Box, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Info, ListChecks, Package, Search, TriangleAlert, Unplug } from '@lucide/svelte';
 	import type { Snippet } from 'svelte';
 	import type { AssemblyStep } from '$lib/data/projects';
 	import { parts, twoDigits, isComplete, type Part } from '$lib/data/guide';
@@ -78,10 +78,12 @@
 		</div>
 		<div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-[13px] font-semibold text-[var(--muted)] print:hidden">
 			<span class="inline-flex items-center gap-1.5"><Info size={15} />Sélectionne un composant pour l’agrandir.</span>
+			<a class="inline-flex items-center gap-1.5 text-[var(--accent-text)] hover:underline" href="#cablage"><Box size={16} />Montage 3D</a>
 			<a class="inline-flex items-center gap-1.5 text-[var(--accent-text)] hover:underline" href="#achats">Liste complète <ArrowRight size={15} /></a>
 		</div>
 	{:else if step.module}
 		<PinGuide module={step.module} />
+		<a class="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[var(--accent-text)] hover:underline print:hidden" href="#cablage-{step.module}"><Box size={16} />Voir ces branchements en 3D</a>
 	{:else}
 		<StepVisual number={step.number} />
 	{/if}
