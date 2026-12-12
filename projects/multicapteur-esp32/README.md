@@ -26,6 +26,10 @@ Non testé sur matériel réel : tas libre en fonctionnement (voir capteurs « H
 - **Découplage 3,3 V & I2C** : prévoir un condensateur 100–470 µF (≥ 6,3 V) sur 3V3/GND (pics simultanés Wi-Fi + SCD41 ~200 mA sur le régulateur AMS1117) et garder les fils I2C ≤ 15 cm (pull-up multiples en parallèle).
 
 ## 3. Câblage (DevKit V1)
+[Montage 3D interactif](https://hardware.bapttf.com/projets/multicapteur-esp32/#cablage) · [Plan annoté HD](https://hardware.bapttf.com/cablage-esp32.webp)
+
+Dans la vue initiale, la plaque est tournée de 90° par rapport à l’étape 6 : rail 3V3 à droite, 5V à gauche, masses reliées. Les trois SDA partagent un groupe de cinq trous et les trois SCL un autre. Vérifier les marquages des modules hors tension, pas la position illustrée.
+
 | Module | Broche module | ESP32 | Tension |
 |---|---|---|---|
 | LD2410C | VCC | 5V (VIN) | 5 V |

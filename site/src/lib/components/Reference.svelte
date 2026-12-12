@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { ArrowRight, ExternalLink, Minus, Plus, Search } from '@lucide/svelte';
+	import { page } from '$app/state';
+	import { ArrowRight, Box, Cable, ExternalLink, Minus, Plus, Search } from '@lucide/svelte';
 	import { MULTICAPTEUR_PINS as pins, MULTICAPTEUR_TUTORIAL as steps, type BomItem } from '$lib/data/projects';
 	import { parts, sensors, materials, type Part } from '$lib/data/guide';
 	import { checklist } from '$lib/stores/checklist.svelte';
 	import WiringDiagram from './WiringDiagram.svelte';
+	import Montage from './Montage.svelte';
 	import PinGuide from './PinGuide.svelte';
 	import RichText from './RichText.svelte';
 	import CodeBlock from './CodeBlock.svelte';
@@ -13,7 +15,8 @@
 
 	let { section, showPart }: { section: string; showPart: (part: Part) => void } = $props();
 	let units = $state(1);
-	let selectedModule = $state<string | null>(null);
+	let show3D = $state(true);
+	let displayed = $state(sensors.map(sensor => sensor.id));
 	let query = $state('');
 	const includePms = $derived(checklist.isChecked('mc-option-pms'));
 	const includeKit = $derived(checklist.isChecked('mc-option-kit'));
@@ -24,7 +27,8 @@
 	const issues = steps.flatMap(step => (step.troubleshooting ?? []).map(issue => ({ ...issue, step })));
 	const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 	const results = $derived(issues.filter(issue => normalize(`${issue.step.title} ${issue.problem} ${issue.fix}`).includes(normalize(query.trim()))));
-	const selected = $derived(sensors.find(part => part.id === selectedModule));
+	const selected = $derived(sensors.find(part => page.url.hash === `#cablage-${part.id}`));
+	const shownPins = $derived(pins.filter(pin => selected ? pin.moduleId === selected.id : show3D ? displayed.includes(pin.moduleId) : !pin.optional || includePms));
 	const cad = (n: number) => `${n.toFixed(2).replace('.', ',')} $ CA`;
 
 	function price(item: BomItem) {
@@ -88,33 +92,45 @@
 {:else if section === 'cablage'}
 	<!-- Wiring & pinout -->
 	<section class="sheet panel">
-		<h2 class="title">Câblage de l’ESP32</h2>
-		<p class="lead">Débranche l’USB avant de modifier les connexions. Le 5 V est réservé au LD2410C et au PMS5003. Tous les signaux sont en logique 3,3 V.</p>
-		<div class="filters">
-			<button type="button" class="button" aria-pressed={!selected} onclick={() => selectedModule = null}>Ensemble</button>
-			{#each sensors as part}
-				<button type="button" class="button" aria-pressed={selected === part} onclick={() => selectedModule = part.id}>{part.name}{part.id === 'pms5003' ? ' (option)' : ''}</button>
-			{/each}
-		</div>
-		{#if selected}
-			<PinGuide module={selected.id} />
-			<a class="button primary mt-5" href="#etape-{selected.step}">Brancher le {selected.name} <ArrowRight size={17} /></a>
-		{:else}
-			<WiringDiagram {selectedModule} {includePms} onSelect={(module) => selectedModule = module} />
-		{/if}
-		<h3>Brochage par module</h3>
-		<div class="pin legend" aria-hidden="true">
-			<span>Module</span><span>Broche module</span><span>Broche ESP32</span><span>Tension</span><span>Repères</span>
-		</div>
-		{#each pins.filter(pin => selected ? pin.moduleId === selected.id : !pin.optional || includePms) as pin}
-			<div class="pin">
-				<strong>{pin.moduleName}</strong>
-				<code><small>Module</small>{pin.modulePin}</code>
-				<code><small>ESP32</small>{pin.espPin}</code>
-				<span>{pin.voltage}</span>
-				<span>{pin.notes}</span>
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h2 class="title">Câblage de l’ESP32</h2>
+			<div class="mode print:hidden">
+				<button type="button" aria-pressed={show3D} onclick={() => show3D = true}><Box size={17} />Montage 3D</button>
+				<button type="button" aria-pressed={!show3D} onclick={() => show3D = false}><Cable size={17} />Schéma 2D</button>
 			</div>
-		{/each}
+		</div>
+		<p class="lead">Débranche l’USB avant de modifier les connexions. Le 5 V est réservé au LD2410C et au PMS5003. Tous les signaux sont en logique 3,3 V.</p>
+		{#if show3D}
+			<div class="mt-5"><Montage {selected} bind:visible={displayed} /></div>
+		{:else}
+			<div class="filters">
+				<a class="button" aria-current={!selected ? 'true' : undefined} href="#cablage">Ensemble</a>
+				{#each sensors as part}
+					<a class="button" aria-current={selected === part ? 'true' : undefined} href="#cablage-{part.id}">{part.name}{part.id === 'pms5003' ? ' (option)' : ''}</a>
+				{/each}
+			</div>
+			{#if selected}
+				<PinGuide module={selected.id} />
+				<a class="button primary mt-5" href="#etape-{selected.step}">Brancher le {selected.name} <ArrowRight size={17} /></a>
+			{:else}
+				<WiringDiagram selectedModule={null} {includePms} onSelect={(module) => location.hash = module ? `cablage-${module}` : 'cablage'} />
+			{/if}
+		{/if}
+		{#if shownPins.length}
+			<h3>Brochage par module</h3>
+			<div class="pin legend" aria-hidden="true">
+				<span>Module</span><span>Broche module</span><span>Broche ESP32</span><span>Tension</span><span>Repères</span>
+			</div>
+			{#each shownPins as pin}
+				<div class="pin">
+					<strong>{pin.moduleName}</strong>
+					<code><small>Module</small>{pin.modulePin}</code>
+					<code><small>ESP32</small>{pin.espPin}</code>
+					<span>{pin.voltage}</span>
+					<span>{pin.notes}</span>
+				</div>
+			{/each}
+		{/if}
 		<!-- Key specs & gotchas -->
 		<h3>Alimentation et placement</h3>
 		<p>Chargeur USB certifié 5 V / 2 A, consommation estimée 0,45 à 0,5 A. Pas de tension secteur exposée. Place un condensateur de 100–470 µF entre 3V3 et GND, bande négative à la masse.</p>
@@ -164,7 +180,10 @@
 	.qty, .price { font: 600 14px var(--font-mono); text-align: right; }
 	.qty { color: var(--muted); }
 	.filters { gap: 8px; }
-	.filters button[aria-pressed=true] { background: var(--tint); color: var(--accent-text); border-color: var(--accent); }
+	.mode { display: flex; border-radius: 10px; padding: 4px; background: var(--subtle); gap: 4px; }
+	.mode button { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; border-radius: 7px; padding: 8px 12px; color: var(--body); }
+	.mode button[aria-pressed=true] { background: var(--surface); color: var(--accent-text); box-shadow: 0 1px 5px #0002; }
+	.filters a[aria-current] { background: var(--tint); color: var(--accent-text); border-color: var(--accent); }
 	.pin { grid-template-columns: 1.1fr 1.2fr 1.5fr 1fr 2.1fr; font-size: 14px; }
 	.pin code + code { color: var(--accent-text); font-weight: 600; }
 	.pin small { display: none; }

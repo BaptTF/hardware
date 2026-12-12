@@ -10,7 +10,7 @@
 	type Item = { label: string; icon: typeof BookOpen };
 	interface Props {
 		steps: Step[];
-		sections: (Item & { id: string })[];
+		sections: (Item & { id: string; anchors?: string[] })[];
 		eyebrow: string;
 		title: string;
 		accent: string;
@@ -26,7 +26,7 @@
 	}
 	let { steps, sections, eyebrow, title, accent, description, facts, image, alt, annotations, visual, showPart, completion, children }: Props = $props();
 	const tabs = $derived([
-		{ id: 'tutoriel', label: 'Tutoriel', icon: BookOpen },
+		{ id: 'tutoriel', label: 'Tutoriel', icon: BookOpen, anchors: [] },
 		...sections
 	]);
 
@@ -34,7 +34,7 @@
 	let expanded = $state(false);
 	let confirmReset = $state(false);
 	const hash = $derived(page.url.hash.slice(1));
-	const section = $derived(tabs.find(tab => tab.id === hash)?.id ?? 'tutoriel');
+	const section = $derived(tabs.find(tab => tab.id === hash || tab.anchors?.includes(hash))?.id ?? 'tutoriel');
 	const requested = $derived(steps.find(step => hash === `etape-${step.number}`));
 	const current = $derived(requested ?? steps[resume - 1]);
 	const allIds = $derived(steps.flatMap(step => [step.id, `${step.id}-skip`]));
@@ -77,7 +77,10 @@
 
 <!-- Sub-navigation -->
 <div class="targets">
-	{#each tabs as tab}<span id={tab.id}></span>{/each}
+	{#each tabs as tab}
+		<span id={tab.id}></span>
+		{#each tab.anchors ?? [] as anchor}<span id={anchor}></span>{/each}
+	{/each}
 	{#each steps as step}<span id="etape-{step.number}"></span>{/each}
 </div>
 <div class="tabs">
