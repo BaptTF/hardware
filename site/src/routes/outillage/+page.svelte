@@ -34,7 +34,7 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-4">
 		<div>
-			<a href="/" class="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">← Retour aux projets</a>
+			<a href="/projets/" class="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">← Retour aux projets</a>
 			<h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
 				Outillage de soudure & Atelier
 			</h1>
@@ -102,20 +102,20 @@
 
 		<div class="rounded-2xl border border-sky-200 bg-sky-50/70 p-5 dark:border-sky-500/30 dark:bg-sky-500/10">
 			<span class="rounded-full bg-sky-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-				Option 0 $
+				Atelier du multicapteur
 			</span>
-			<h2 class="mt-2 text-base font-bold text-stone-900 dark:text-white">Fab Lab gratuit — BAnQ (Montréal)</h2>
+			<h2 class="mt-2 text-base font-bold text-stone-900 dark:text-white">Le Square — BAnQ (Montréal)</h2>
 			<p class="mt-1.5 text-xs leading-relaxed text-stone-700 dark:text-slate-300">
-				Soudure électronique et impression 3D accessibles gratuitement : aucun outillage à acheter pour un premier prototype.
+				Poste de soudure, étain et multimètre disponibles sur place. Pas besoin d’acheter un kit pour souder les barrettes.
 			</p>
 			<ul class="mt-3 space-y-1.5 text-xs text-stone-700 dark:text-slate-300">
 				<li class="flex items-start gap-2">
 					<span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500"></span>
-					<span>Vérifier la disponibilité d’un poste à souder, d’un multimètre et d’une imprimante 3D.</span>
+					<span>Réserve un créneau avant de venir. <a class="font-semibold underline" href="https://square.banq.qc.ca/faq">FAQ du Square</a></span>
 				</li>
 				<li class="flex items-start gap-2">
 					<span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500"></span>
-					<span>Vérifier si une réservation ou une courte formation d’accès est requise avant de venir.</span>
+					<span>Apporte tes modules, les barrettes et la plaque d’essai. Pour imprimer le boîtier sur la Bambu A1 mini, apporte aussi ton filament.</span>
 				</li>
 			</ul>
 		</div>

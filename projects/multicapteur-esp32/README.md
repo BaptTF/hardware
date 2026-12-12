@@ -88,7 +88,8 @@ Le prix « nouveau client » ne s'applique qu'à un article par panier, et AliEx
 | Pince coupante PLATO 170 | [1005004257411917](https://www.aliexpress.com/item/1005004257411917.html) | `1 PCS` | 4,99 $ | |
 | Soudure 63/37 0,8 mm | [4000175878135](https://www.aliexpress.com/item/4000175878135.html) | `0.8mm` | 6,39 $ | non retenue, décochée (Fab Lab) |
 
-Total estimé du panier : environ **66 $ CA** sans le BME280, environ **76 $ CA** avec, livraison gratuite (à confirmer au paiement).
+Carte et cinq capteurs : **59,20 $ CA**. Avec breadboard, gaine, fils et pince : **84,40 $ CA** (somme des lignes hors remises, kit de condensateurs et soudure exclus).
+Estimation notée au panier : environ **66 $ CA** sans le BME280, environ **76 $ CA** avec, livraison gratuite (écart avec la somme des lignes à confirmer au paiement).
 
 Hors AliExpress :
 - Alimentation 5 V 2 A déjà possédée ; câble USB-A → USB-C chez Dollarama (voir [4. Alimentation](#4-alimentation)).
@@ -112,6 +113,9 @@ substitutions:
   # spl_offset: "118.0"
   # bme280_address: "0x77"   # si SDO relié à 3V3
 
+logger:
+  level: DEBUG
+
 packages:
   multicapteur: !include multicapteur.yaml
   # pms5003: !include pms5003.yaml   # seulement si la pièce a un PMS5003
@@ -124,24 +128,26 @@ esphome run salon.yaml                 # flash (USB la 1re fois, OTA ensuite) pu
 esphome logs salon.yaml                # logs seuls
 ```
 Prérequis poste : ESPHome ≥ 2026.11 (`uv tool install esphome` ou `nix-shell -p esphome`), utilisateur dans le groupe `dialout` (Linux).
+Pendant le montage, `logger.level: DEBUG` dans le fichier de la pièce permet de voir le scan I2C. Si nécessaire, lancer les logs en USB puis appuyer sur EN pour revoir le démarrage.
+Après vérification des capteurs, retirer ce bloc `logger` du fichier de la pièce, valider et reflasher en OTA pour rétablir `INFO` avant le test de 24 h.
 
 ### Étapes
 | # | Étape | Câblage / action | C'est bon si |
 |---|---|---|---|
 | 1 | Contrôle des pièces | variantes BME280 3.3V, LD2410C, SCD41 module ; photos des inscriptions | |
-| 2 | Soudure des barrettes (Fab Lab, voir [`outils.md`](outils.md)) | BME280, SCD41, BH1750, INMP441 ; barrette enfoncée dans la breadboard comme gabarit | continuité : aucun bip VCC–GND |
+| 2 | Soudure des barrettes (Fab Lab, voir [`outils.md`](outils.md)) | Hors tension, lunettes et extraction ; côté long dans la breadboard, souder les extrémités puis les autres broches des BME280, SCD41, BH1750 et INMP441 | continuité : aucun bip continu VCC–GND |
 | 3 | Fichiers | `secrets.yaml` + `salon.yaml` (ci-dessus) | `esphome config salon.yaml` valide |
 | 4 | Premier flash, ESP32 seul | `esphome run salon.yaml` en USB | IP Wi-Fi dans les logs ; `Found no devices` (normal) |
 | 5 | Home Assistant | Paramètres → Appareils et services → ESPHome `multicapteur-salon` + `api_key` (ou IP, port 6053) | Signal WiFi, Uptime, Heap libre visibles |
-| 6 | Rails breadboard | ESP32 à côté (trop large), câbles F→M ; rail + haut = 3V3, rail + bas = 5V, rails − = GND ; condensateur 100–470 µF 3V3–GND, bande − vers GND | ESP32 toujours en ligne |
+| 6 | Rails breadboard | ESP32 à côté, câbles F→M ; rail + haut = 3V3, rail + bas = 5V, rails − = GND ; rester sur une moitié si rails coupés ; condensateur 100–470 µF 3V3–GND, bande − vers GND | ESP32 en ligne, 3,3 V et 5 V par rapport à GND |
 | 7 | BH1750 | VCC 3V3, SDA GPIO21, SCL GPIO22, ADDR libre | `Found device at address 0x23` ; lux baisse sous la main |
-| 8 | BME280 | VIN 3V3, SDA GPIO21, SCL GPIO22, CSB/SDO libres | `0x76` au scan ; humidité monte en soufflant |
-| 9 | SCD41 | VIN 3V3, SDA GPIO21, SCL GPIO22 | `0x62` au scan ; CO2 après ~1 min, monte en soufflant |
+| 8 | BME280 | VIN 3V3, SDA GPIO21, SCL GPIO22 ; sur les modules six broches, CSB haut et SDO bas pour `0x76` (vérifier les rappels de la carte) | `0x76` au scan ; humidité réactive |
+| 9 | SCD41 | VIN 3V3, SDA GPIO21, SCL GPIO22 | `0x62` au scan ; CO2 après ~1 min, varie avec l’aération ; ne pas souffler sur la membrane |
 | 10 | INMP441 | VDD 3V3, L/R GND, WS GPIO25, SCK GPIO32, SD GPIO33 | crête sonore monte en tapant des mains (~30 s) |
 | 11 | LD2410C | VCC **5V**, TX radar → GPIO16, RX radar → GPIO17 | Présence s'active devant le radar |
 | 12 | PMS5003 (option) | ajouter `pms5003: !include pms5003.yaml` sous `packages:` du fichier de la pièce, broches 1→5V, 2→GND, 4→GPIO14, 5→GPIO27 ; `esphome run` (OTA) | PM2.5 dans HA, ventilateur ~30 s / 2 min |
 | 13 | Endurance 24 h | montage complet sur le chargeur définitif | Uptime jamais revenu à 0, Heap libre stable |
-| 14 | Calibration | `scd_temp_offset`, `spl_offset` dans `salon.yaml` ; aération hebdo pour l'ASC du SCD41 ; `max_move_distance` si détection à travers un mur | valeurs proches des références |
+| 14 | Calibration | Dans `salon.yaml`, ajouter mesure − référence à `scd_temp_offset` après 1 h et référence − mesure à `spl_offset` sur 30 s ; reflasher, aérer chaque semaine pour l’ASC et réorienter le radar si nécessaire | valeurs proches des références |
 | 15 | Boîtier | règles de placement de la section 3 | valeurs cohérentes après 1 h en boîtier |
 | 16 | Pièce suivante | nouveau `chambre.yaml` (room/friendly_room), `esphome config` puis flash USB, étapes 5–15 avec `chambre.yaml` | `name: multicapteur-chambre`, entité distincte dans HA |
 
@@ -158,5 +164,5 @@ Prérequis poste : ESPHome ≥ 2026.11 (`uv tool install esphome` ou `nix-shell 
 | Redémarrages quand le SCD41 mesure | condensateur 3V3, fils I2C ≤ 15 cm |
 | Niveau sonore figé | L/R pas à GND, SD/SCK inversés, trou du micro bouché |
 | Aucune donnée du radar | TX/RX non croisés : inverser GPIO16/17 |
-| Présence toujours active | ventilateur/rideau/pièce voisine : réduire `max_move_distance` / `max_still_distance` |
+| Présence toujours active | écarter ventilateur et rideaux, éloigner le radar du mur et le réorienter ; refaire le test pièce vide |
 | Redémarrages ou Heap libre en baisse | `connection_slots` 3 → 2 → 1 ; en dernier recours ESP32-S3 |

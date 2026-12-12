@@ -26,7 +26,7 @@
 		<div>
 			<h3 class="text-sm font-semibold text-stone-900 dark:text-slate-100">Schéma fonctionnel de câblage</h3>
 			<p class="text-xs text-stone-500 dark:text-slate-400">
-				Clique sur un module pour surligner ses liaisons et filtrer le tableau des broches.
+				Sélectionne un module pour voir chaque fil et filtrer le tableau des broches.
 			</p>
 		</div>
 		{#if selectedModule}

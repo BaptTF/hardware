@@ -10,10 +10,10 @@ class ThemeStore {
 	init() {
 		if (this.initialized || typeof window === 'undefined') return;
 		this.initialized = true;
-		const saved = localStorage.getItem(STORAGE_KEY);
-		if (saved === 'light' || saved === 'dark' || saved === 'auto') {
-			this.pref = saved;
-		}
+		try {
+			const saved = localStorage.getItem(STORAGE_KEY);
+			if (saved === 'light' || saved === 'dark' || saved === 'auto') this.pref = saved;
+		} catch {}
 		this.apply();
 		const mq = window.matchMedia('(prefers-color-scheme: dark)');
 		mq.addEventListener('change', () => {
@@ -21,11 +21,11 @@ class ThemeStore {
 		});
 	}
 
-	cycle() {
-		this.pref = this.pref === 'auto' ? 'dark' : this.pref === 'dark' ? 'light' : 'auto';
-		if (typeof window !== 'undefined') {
+	set(pref: ThemePref) {
+		this.pref = pref;
+		try {
 			localStorage.setItem(STORAGE_KEY, this.pref);
-		}
+		} catch {}
 		this.apply();
 	}
 
