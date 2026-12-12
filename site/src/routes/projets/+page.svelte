@@ -3,7 +3,6 @@
 	import { BASSIN_BOM, BASSIN_TUTORIAL, MULTICAPTEUR_TUTORIAL, PROJECTS, TOOLING_ITEMS, type ProjectStatus } from '$lib/data/projects';
 	import { materials, isComplete } from '$lib/data/guide';
 	import { checklist } from '$lib/stores/checklist.svelte';
-	import ortho from '../../../../projects/niveau-bassin/assets/terrain/ortho.jpg';
 
 	const statuses: Record<ProjectStatus, string> = {
 		idea: 'Étude', design: 'Conception', prototype: 'Prototype', deployed: 'Déployé', archived: 'Archivé'
@@ -25,7 +24,7 @@
 		{@const done = esp ? MULTICAPTEUR_TUTORIAL.filter(isComplete).length : checklist.countChecked(steps.map(s => s.id))}
 		<article class="panel flex flex-col overflow-hidden">
 			<a class="dotted" href="{project.href}/" aria-label={project.title}>
-				<img class="h-56 w-full {esp ? 'object-contain' : 'object-cover'}" src={esp ? '/multicapteur.webp' : ortho} alt="" />
+				<img class="h-56 w-full object-contain" src={esp ? '/multicapteur.webp' : '/bassin.webp'} alt="" />
 			</a>
 			<div class="flex flex-1 flex-col gap-4 p-6">
 				<span class="label-mono text-[var(--accent-text)]">{statuses[project.status]}</span>

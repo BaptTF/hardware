@@ -1,217 +1,151 @@
 <script lang="ts">
+	import { ArrowRight, Backpack, CalendarCheck, Clock3, Cpu, ExternalLink, Fan, Gauge, Glasses, MapPin, Power, Search, ShoppingBasket, Store, Wrench } from '@lucide/svelte';
+	import Guide from '$lib/components/Guide.svelte';
+	import StepVisual from '$lib/components/StepVisual.svelte';
+	import FlowDiagram from '$lib/components/FlowDiagram.svelte';
 	import { TOOLING_ITEMS } from '$lib/data/projects';
+	import { workshop, labs, shops } from '$lib/data/workshop';
 	import { checklist } from '$lib/stores/checklist.svelte';
 
-	let ironChoice = $state<'iron60' | 'pinecil'>('iron60');
-	let includeOptions = $state(false);
-	let showQcTax = $state(true);
-
-	const QC_TAX = 1.14975;
-
-	const visibleItems = $derived(
-		TOOLING_ITEMS.filter((item) => {
-			if (item.category === 'iron60') return ironChoice === 'iron60';
-			if (item.category === 'pinecil') return ironChoice === 'pinecil';
-			if (item.category === 'option') return includeOptions;
-			return true;
-		})
-	);
-
-	const aliTotal = $derived(visibleItems.reduce((sum, i) => sum + i.aliPrice, 0));
-	const amzSubtotal = $derived(visibleItems.reduce((sum, i) => sum + i.amzPrice + (i.amzShipping ?? 0), 0));
-	const amzDisplay = $derived(showQcTax ? amzSubtotal * QC_TAX : amzSubtotal);
-	const checkedCount = $derived(checklist.countChecked(visibleItems.map((i) => i.id)));
-
-	function fmtCad(n: number): string {
-		return `${n.toFixed(2).replace('.', ',')} $ CA`;
+	const sections = [
+		{ id: 'achats', label: 'Comparatif', icon: ShoppingBasket },
+		{ id: 'ateliers', label: 'Fab Labs', icon: MapPin },
+		{ id: 'magasins', label: 'Magasins', icon: Store }
+	];
+	let iron = $state<'iron60' | 'pinecil'>('iron60');
+	let options = $state(false);
+	let taxes = $state(true);
+	const items = $derived(TOOLING_ITEMS.filter(item => item.category === iron || item.category === 'essential' || (item.category === 'option' && options)));
+	const ids = $derived(items.map(item => item.id));
+	const cad = (n: number) => `${n.toFixed(2).replace('.', ',')} $ CA`;
+	const vendors = [
+		{ key: 'ali', name: 'AliExpress' }, { key: 'amz', name: 'Amazon.ca' }
+	] as const;
+	function total(vendor: 'ali' | 'amz', remaining = false) {
+		const sum = items.reduce((sum, item) => remaining && checklist.isChecked(item.id) ? sum : sum + item[`${vendor}Price`] + (vendor === 'amz' ? item.amzShipping ?? 0 : 0), 0);
+		return cad(vendor === 'amz' && taxes ? sum * 1.14975 : sum);
 	}
 </script>
 
-<svelte:head>
-	<title>Outillage & Atelier — Hardware Journey</title>
-</svelte:head>
+<svelte:head><title>Outillage et soudure — Hardware Journey</title></svelte:head>
 
-<div class="space-y-6">
-	<div class="flex flex-wrap items-start justify-between gap-4">
-		<div>
-			<a href="/projets/" class="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">← Retour aux projets</a>
-			<h1 class="mt-1 text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
-				Outillage de soudure & Atelier
-			</h1>
-			<p class="mt-1 text-sm text-stone-600 dark:text-slate-400">
-				Comparatif AliExpress (vrais prix panier Choice port gratuit, hors Welcome Deal) vs Amazon.ca (livraison rapide) en dollars canadiens.
-			</p>
-		</div>
-	</div>
-
-	<!-- Interactive selector & totals -->
-	<div class="grid gap-4 lg:grid-cols-3">
-		<div class="rounded-2xl border border-stone-200 bg-white p-5 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
-			<h2 class="text-sm font-semibold text-stone-900 dark:text-white">Configurer ton kit</h2>
-			<div class="mt-3 flex flex-wrap gap-2">
-				<button
-					type="button"
-					onclick={() => (ironChoice = 'iron60')}
-					class="rounded-xl border px-3.5 py-2 text-xs font-semibold transition {ironChoice === 'iron60'
-						? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300'
-						: 'border-stone-200 text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'}"
-				>
-					Kit essentiel — Fer 60 W
-				</button>
-				<button
-					type="button"
-					onclick={() => (ironChoice = 'pinecil')}
-					class="rounded-xl border px-3.5 py-2 text-xs font-semibold transition {ironChoice === 'pinecil'
-						? 'border-sky-500 bg-sky-50 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300'
-						: 'border-stone-200 text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'}"
-				>
-					Kit confort — Pinecil V2 + 65 W
-				</button>
+<Guide steps={workshop} {sections} title="Atelier de" accent="soudure" eyebrow="Guide d’outillage"
+	description="Prépare ton matériel, soude les barrettes de tes capteurs et vérifie chaque connexion au multimètre."
+	facts={[{ icon: Clock3, label: '≈ 1 h 15' }, { icon: MapPin, label: 'Montréal' }]}
+	image="/outillage.webp" alt="Fer à souder, bobine d’étain, multimètre et pince coupante"
+	completion="Atelier terminé ! Tu peux poursuivre avec la préparation d’ESPHome.">
+	{#snippet visual(step)}
+		{#if step.number === 1}
+			<FlowDiagram nodes={[
+				{ icon: CalendarCheck, label: 'Réserver', value: 'Poste de soudure' },
+				{ icon: Backpack, label: 'Apporter', value: 'Modules et barrettes' },
+				{ icon: Wrench, label: 'Sur place', value: 'Fer, étain, multimètre' }
+			]} caption="Pas besoin d’acheter un fer pour ce premier montage." />
+			<div class="mt-4 flex flex-wrap gap-4 text-sm">
+				<a class="text-link inline-flex items-center gap-2" href={labs[0][3]} target="_blank" rel="noreferrer">Consulter la FAQ du Square <ExternalLink size={14} /></a>
+				<a class="text-link" href="#ateliers">Tous les Fab Labs</a>
 			</div>
-
-			<div class="mt-4 flex flex-wrap items-center gap-4 text-xs">
-				<label class="flex cursor-pointer items-center gap-2">
-					<input type="checkbox" bind:checked={includeOptions} class="h-4 w-4 rounded accent-sky-500" />
-					<span>Inclure les options (tresse, gaine thermo, lunettes 3M, support/laiton)</span>
-				</label>
-				<label class="flex cursor-pointer items-center gap-2">
-					<input type="checkbox" bind:checked={showQcTax} class="h-4 w-4 rounded accent-sky-500" />
-					<span>Afficher Amazon.ca TTC Québec (+14,975 %)</span>
-				</label>
-			</div>
-
-			<div class="mt-4 grid gap-3 sm:grid-cols-2">
-				<div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-					<div class="text-xs font-medium text-emerald-800 dark:text-emerald-300">AliExpress (hors taxes)</div>
-					<div class="mt-1 font-mono text-xl font-bold text-emerald-900 dark:text-emerald-200">{fmtCad(aliTotal)}</div>
-					<div class="mt-1 text-[11px] text-emerald-700/90 dark:text-emerald-300/80">
-						~{(amzSubtotal / aliTotal).toFixed(1)}× moins cher qu’Amazon.ca · délai ~1–2 semaines
-					</div>
-				</div>
-				<div class="rounded-xl border border-stone-200 bg-stone-50 p-3.5 dark:border-slate-700 dark:bg-slate-800/70">
-					<div class="text-xs font-medium text-stone-600 dark:text-slate-300">
-						Amazon.ca ({showQcTax ? 'TTC Québec estimé' : 'hors taxes'})
-					</div>
-					<div class="mt-1 font-mono text-xl font-bold text-stone-900 dark:text-white">{fmtCad(amzDisplay)}</div>
-					<div class="mt-1 text-[11px] text-stone-500 dark:text-slate-400">
-						Pertinent surtout en cas de besoin urgent · retrait casier gratuit dès 35 $
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<div class="rounded-2xl border border-sky-200 bg-sky-50/70 p-5 dark:border-sky-500/30 dark:bg-sky-500/10">
-			<span class="rounded-full bg-sky-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-				Atelier du multicapteur
-			</span>
-			<h2 class="mt-2 text-base font-bold text-stone-900 dark:text-white">Le Square — BAnQ (Montréal)</h2>
-			<p class="mt-1.5 text-xs leading-relaxed text-stone-700 dark:text-slate-300">
-				Poste de soudure, étain et multimètre disponibles sur place. Pas besoin d’acheter un kit pour souder les barrettes.
-			</p>
-			<ul class="mt-3 space-y-1.5 text-xs text-stone-700 dark:text-slate-300">
-				<li class="flex items-start gap-2">
-					<span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500"></span>
-					<span>Réserve un créneau avant de venir. <a class="font-semibold underline" href="https://square.banq.qc.ca/faq">FAQ du Square</a></span>
-				</li>
-				<li class="flex items-start gap-2">
-					<span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500"></span>
-					<span>Apporte tes modules, les barrettes et la plaque d’essai. Pour imprimer le boîtier sur la Bambu A1 mini, apporte aussi ton filament.</span>
-				</li>
-			</ul>
-		</div>
-	</div>
-
-	<!-- Checklist comparison table -->
-	<section class="rounded-2xl border border-stone-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-		<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-			<div>
-				<h2 class="text-base font-bold text-stone-900 dark:text-white">
-					Liste interactive ({checkedCount}/{visibleItems.length} cochés)
-				</h2>
-				<p class="text-xs text-stone-500 dark:text-slate-400">
-					Le fer 60 W suffit pour souder des barrettes de broches sur capteurs. Le Pinecil V2 apporte chauffe rapide USB-C PD et régulation précise.
-				</p>
-			</div>
-			{#if checkedCount > 0}
-				<button
-					type="button"
-					onclick={() => checklist.resetKeys(TOOLING_ITEMS.map((i) => i.id))}
-					class="rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-stone-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-				>
-					Réinitialiser
-				</button>
-			{/if}
-		</div>
-
-		<div class="overflow-x-auto">
-			<table class="w-full min-w-[680px] border-collapse text-left text-xs">
-				<thead>
-					<tr class="border-b border-stone-200 text-stone-500 dark:border-slate-800 dark:text-slate-400">
-						<th class="w-10 py-2.5 pr-2">Fait</th>
-						<th class="py-2.5 pr-3">Outil</th>
-						<th class="py-2.5 pr-3">AliExpress</th>
-						<th class="py-2.5 pr-3">Amazon.ca (HT)</th>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-stone-100 dark:divide-slate-800/80">
-					{#each visibleItems as item (item.id)}
-						{@const done = checklist.isChecked(item.id)}
-						<tr class={done ? 'bg-emerald-50/40 dark:bg-emerald-500/5' : ''}>
-							<td class="py-3 pr-2 align-top">
-								<input
-									type="checkbox"
-									checked={done}
-									onchange={() => checklist.toggle(item.id)}
-									aria-label={item.name}
-									class="mt-0.5 h-4 w-4 cursor-pointer rounded accent-emerald-600"
-								/>
-							</td>
-							<td class="py-3 pr-3 align-top">
-								<div class="font-semibold {done ? 'line-through opacity-60' : 'text-stone-900 dark:text-slate-100'}">
-									{item.name}
-									{#if item.category === 'option'}
-										<span class="ml-1.5 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-600 dark:bg-slate-800 dark:text-slate-400">
-											Option
-										</span>
-									{/if}
-								</div>
-								{#if item.notes}
-									<p class="mt-0.5 text-[11px] text-stone-500 dark:text-slate-400">{item.notes}</p>
-								{/if}
-							</td>
-							<td class="py-3 pr-3 align-top">
-								<a
-									href={item.aliUrl}
-									target="_blank"
-									rel="noreferrer"
-									class="font-medium text-sky-600 hover:underline dark:text-sky-400"
-								>
-									{item.aliName} ↗
-								</a>
-								<div class="mt-0.5 font-mono font-semibold text-emerald-700 dark:text-emerald-400">
-									{fmtCad(item.aliPrice)}
-								</div>
-							</td>
-							<td class="py-3 pr-3 align-top">
-								<a
-									href={item.amzUrl}
-									target="_blank"
-									rel="noreferrer"
-									class="font-medium text-sky-600 hover:underline dark:text-sky-400"
-								>
-									{item.amzName} ↗
-								</a>
-								<div class="mt-0.5 font-mono text-stone-700 dark:text-slate-300">
-									{fmtCad(item.amzPrice)}
-									{#if item.amzShipping}
-										<span class="text-[11px] text-stone-500"> (+{fmtCad(item.amzShipping)} port)</span>
-									{/if}
-								</div>
-							</td>
-						</tr>
+		{:else if step.number === 2}
+			<FlowDiagram nodes={[
+				{ icon: Glasses, label: 'Lunettes', value: 'Protection des yeux' },
+				{ icon: Fan, label: 'Extraction', value: 'Près du joint' },
+				{ icon: Wrench, label: 'Support', value: 'Fer au repos' }
+			]} caption="Mets en place les protections avant de chauffer le fer." />
+		{:else if step.number === 3}
+			<figure class="dotted mt-5 rounded-xl border border-[var(--line)] p-3">
+				<svg class="mx-auto w-full max-w-lg" viewBox="0 0 430 185" role="img" aria-label="Barrette en coupe : pointes courtes vers le circuit, pointes longues dans la plaque">
+					<rect x="14" y="109" width="206" height="64" rx="7" fill="#eee" stroke="#bcbcbc"/>
+					<rect x="14" y="51" width="206" height="14" rx="2" fill="#1c8664" />
+					{#each [40,78,116,154,192] as x}
+						<rect x={x-6} y="21" width="12" height="132" fill="#f2bb45" stroke="#986828" />
+						<rect x={x-16} y="65" width="32" height="36" rx="4" fill="#262831" />
 					{/each}
-				</tbody>
-			</table>
-		</div>
-	</section>
-</div>
+					{#each ['Pointes courtes', 'Circuit imprimé', 'Barrette isolante', 'Pointes longues', 'Plaque d’essai'] as label,i}
+						{@const y = [32,58,83,132,165][i]}
+						<path d="M200 {y}H255" stroke="var(--muted)" stroke-width="1.4" />
+						<text x="263" y={y+5} fill="var(--ink)" font-weight="700" font-size="16">{label}</text>
+					{/each}
+				</svg>
+			</figure>
+		{:else if step.number === 4}
+			<StepVisual number={2} />
+		{:else if step.number === 5}
+			<FlowDiagram nodes={[
+				{ icon: Gauge, label: 'COM et V/Ω', value: 'Mode continuité' },
+				{ icon: Cpu, label: 'Même broche', value: 'Bip attendu' },
+				{ icon: Search, label: 'VCC et GND', value: 'Pas de bip continu' }
+			]} caption="Un bip continu entre l’alimentation et la masse demande une vérification avant la mise sous tension." />
+		{:else}
+			<FlowDiagram nodes={[
+				{ icon: Power, label: 'Éteindre', value: 'Fer sur son support' },
+				{ icon: Backpack, label: 'Ranger', value: 'Modules identifiés' },
+				{ icon: Cpu, label: 'Poursuivre', value: 'Carte seule en USB' }
+			]} caption="Vérifie une dernière fois les soudures avant de quitter l’atelier." />
+			<a class="button primary mt-4" href="/projets/multicapteur-esp32/#etape-3">Préparer ESPHome <ArrowRight size={17} /></a>
+		{/if}
+	{/snippet}
+	{#snippet children(section)}
+		<section class="reference panel sheet">
+			{#if section === 'achats'}
+				<!-- Interactive selector & totals -->
+				<h2 class="title">Comparer les kits de soudure</h2>
+				<p class="lead">Pour un atelier à la maison, choisis ton fer puis coche les outils déjà disponibles. Le budget restant se met à jour pour chaque fournisseur.</p>
+				<div class="options">
+					<button class="button" type="button" aria-pressed={iron === 'iron60'} onclick={() => iron = 'iron60'}>Kit essentiel · 60 W</button>
+					<button class="button" type="button" aria-pressed={iron === 'pinecil'} onclick={() => iron = 'pinecil'}>Pinecil V2 · USB-C 65 W</button>
+				</div>
+				<div class="flex flex-wrap gap-x-7 gap-y-3">
+					<label><input type="checkbox" bind:checked={options} />Inclure les accessoires</label>
+					<label><input type="checkbox" bind:checked={taxes} />Taxes Québec sur Amazon.ca (+14,975 %)</label>
+				</div>
+				<div class="grid gap-x-4 sm:grid-cols-2" aria-live="polite">
+					{#each vendors as vendor}
+						<div class="summary">
+							<h3>{vendor.name}</h3>
+							<p class="meta">Kit : {total(vendor.key)} {vendor.key === 'amz' && taxes ? 'TTC estimé' : 'hors taxes'}</p>
+							<p class="mt-2">Reste à acheter : <span class="price">{total(vendor.key, true)}</span></p>
+						</div>
+					{/each}
+				</div>
+				<p class="meta">Prix indicatifs du comparatif en dollars canadiens, hors offre de bienvenue. Les prix par article sont avant taxes. Le port du Pinecil sur Amazon est inclus dans les totaux. Compare à taxes égales en décochant l’option.</p>
+				<!-- Checklist comparison table -->
+				<div class="my-6 flex flex-wrap items-center justify-between gap-2">
+					<h3>{checklist.countChecked(ids)} / {items.length} outils disponibles</h3>
+					{#if checklist.countChecked(ids)}<button type="button" class="text-link" onclick={() => checklist.resetKeys(ids)}>Tout décocher</button>{/if}
+				</div>
+				{#each items as item (item.id)}
+					<div class="row grid gap-4 md:grid-cols-[1.5fr_1fr_1fr]">
+						<div>
+							<label><input type="checkbox" checked={checklist.isChecked(item.id)} onchange={() => checklist.toggle(item.id)} /><strong>{item.name}</strong></label>
+							{#if item.notes}<p class="meta mt-2">{item.notes}</p>{/if}
+						</div>
+						{#each vendors as vendor}
+							<div>
+								<div class="flex flex-wrap items-center gap-x-3"><span class="meta">{vendor.name}</span><span class="price">{cad(item[`${vendor.key}Price`])}</span></div>
+								<a class="text-link text-sm" href={item[`${vendor.key}Url`]} target="_blank" rel="noreferrer">{item[`${vendor.key}Name`]} ↗</a>
+								{#if item.amzShipping && vendor.key === 'amz'}
+									<p class="meta">+ {cad(item.amzShipping)} de port</p>
+									<a class="text-link text-sm" href="https://www.amazon.ca/dp/B0GDCPBYHF" target="_blank" rel="noreferrer">Chargeur UGREEN ↗</a>
+								{/if}
+							</div>
+						{/each}
+					</div>
+				{/each}
+			{:else}
+				{@const isLab = section === 'ateliers'}
+				<h2 class="title">{isLab ? 'Fab Labs à Montréal' : 'Magasins ouverts le week-end'}</h2>
+				<p class="lead mb-6">{isLab ? 'Le Square est le premier choix pour souder les barrettes. Vérifie les conditions d’accès et les horaires auprès du lieu choisi.' : 'Pour les fils et les plaques d’essai, vérifie le stock en succursale avant de te déplacer. Horaires indicatifs.'}</p>
+				{#each isLab ? labs : shops as [name, address, info, url]}
+					<div class="row grid gap-3 sm:grid-cols-2">
+						<div><a class="text-link" target="_blank" rel="noreferrer" href={url}>{name} ↗</a><p class="meta">{address}</p></div>
+						<p>{info}</p>
+					</div>
+				{/each}
+				{#if !isLab}
+					<div class="summary"><strong>Repères de prix hors taxes</strong><p>Addison : plaque 830 points à 16,99 $, fils Dupont M–F ou F–F à 6,99 $ les 40. Maddison : plaque 730 points à 9,99 $. La carte WROVER du catalogue Addison n’est pas la DevKitC 32D du guide.</p></div>
+				{/if}
+				<a class="button" href="#etape-1">Préparer la visite <ArrowRight size={16} /></a>
+			{/if}
+		</section>
+	{/snippet}
+</Guide>

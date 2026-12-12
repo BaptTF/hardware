@@ -836,11 +836,11 @@ export const BASSIN_SCENARIOS: BassinScenario[] = [
 		badge: 'Recommandé simple',
 		summary: 'LoRa P2P 868 MHz + A02YYUW IP67 + pack 18650 (pas de panneau ni chargeur MPPT).',
 		pros: [
-			'Zéro risque de charge Li-ion sous 0 °C en hiver à 736 m',
-			'Autonomie > 1 an à 1 mesure / 15 min (~4,1 mAh/j) sur 2×18650 en parallèle',
+			'Pas de recharge sur place en hiver',
+			'Objectif : plus d’un an à une mesure toutes les 15 min, à vérifier sur le prototype',
 			'A02YYUW alimentable directement sur la broche commutée Vext (3,3 V) de la Heltec V3'
 		],
-		cons: ['Recharge manuelle des accus 1 fois par an']
+		cons: ['Remplacement ou recharge manuelle du pack, fréquence à confirmer']
 	},
 	{
 		id: 'A2',
@@ -848,11 +848,11 @@ export const BASSIN_SCENARIOS: BassinScenario[] = [
 		badge: 'Recommandé solaire',
 		summary: 'LoRa P2P 868 MHz + A02YYUW IP67 + panneau 5 W 6 V + CN3791 + 18650.',
 		pros: [
-			'Autonome toute l’année (PVGIS : 4,0 kWh/m²/j min. en décembre)',
+			'Potentiel solaire même en hiver (PVGIS : 4,0 kWh/m²/j en décembre, hors ombre locale)',
 			'Capteur A02YYUW étanche IP67 fiable et sans contact (zone aveugle 3 cm)'
 		],
 		cons: [
-			'CN3791 sans coupure thermique < 0 °C : prévoir protection froid ou LiFePO4',
+			'CN3791 sans coupure thermique : protection contre la charge à froid indispensable',
 			'Dépend de l’ombrage réel des arbres au bord du bassin'
 		]
 	},
@@ -910,7 +910,7 @@ export const BASSIN_BOM: BassinBomItem[] = [
 		unitPrice: 25.99,
 		qtyByScenario: { C: 1, A2: 1 },
 		status: 'verified',
-		notes: 'Compatible 3,3 V : peut être alimenté directement via la broche commutée Vext (GPIO36) de la Heltec V3 pour couper les 5 mA de veille.'
+		notes: 'Vérifier la sortie commutée Vext 3,3 V sur la révision reçue. Le GPIO de commande ne sert pas d’alimentation.'
 	},
 	{
 		id: 'nb-jsn',
@@ -1018,12 +1018,12 @@ export const BASSIN_BOM: BassinBomItem[] = [
 	},
 	{
 		id: 'nb-holder-jst',
-		name: 'Support 18650 (1S ou 2S parallèle) + câble JST-SH 1,25 mm',
-		role: 'Raccordement propre des accus sur la prise batterie Heltec V3',
+		name: 'Pack protégé 1S · support et câble compatibles',
+		role: 'Vérifier la prise batterie sur la révision reçue de la Heltec V3',
 		unitPrice: null,
 		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
 		status: 'accessory',
-		notes: 'Un câble JST-SH 1,25 mm est souvent fourni avec la Heltec V3 : toujours vérifier la polarité (+ / −) au multimètre avant branchement.'
+		notes: 'Confirmer le pas et la polarité au multimètre avant branchement. Pour deux cellules, utiliser un pack 1S2P assemblé et protégé, jamais 2S.'
 	},
 	{
 		id: 'nb-psu-rx',
@@ -1053,7 +1053,7 @@ export const BASSIN_OPEN_QUESTIONS = [
 	{
 		id: 'nb-q2',
 		title: 'Gel hivernal',
-		detail: 'Le bassin gèle-t-il en surface (épaisseur, durée) ? Les ultrasons mesurent la glace sans casser, contrairement à une sonde immergée.'
+		detail: 'Le bassin gèle-t-il en surface ? Note l’épaisseur et la durée. Un écho sur la glace ne donne pas le niveau d’eau libre.'
 	},
 	{
 		id: 'nb-q3',
@@ -1082,83 +1082,109 @@ export const BASSIN_OPEN_QUESTIONS = [
 	}
 ];
 
-export const BASSIN_TUTORIAL: TutorialStep[] = [
+export const BASSIN_TUTORIAL: AssemblyStep[] = [
 	{
 		id: 'nb-step-1',
 		number: 1,
-		title: 'Relevé sur site sur site (questions ouvertes)',
+		phase: 'Étude de terrain',
+		label: 'Relever les dimensions',
+		title: 'Mesurer le bassin sur site',
 		duration: '30 min sur place',
-		summary: 'Répondre aux 7 questions terrain avant de commander les accessoires définitifs.',
+		summary: 'Le capteur mesure la distance jusqu’à la surface. Pour en déduire le niveau d’eau, commence par choisir un point de référence fixe.',
+		needs: ['Mètre ruban, carnet, téléphone pour les photos et repère fixe sur la margelle.', 'Accès sûr depuis la berge. Ne te penche pas au-dessus de l’eau.'],
 		details: [
-			'Mesurer la profondeur du bassin et repérer où fixer l’A02YYUW à la verticale de l’eau.',
-			'Repérer un point haut côté maison (fenêtre/combles côté ENE) captant le Wi-Fi `<WIFI_SSID>` et disposant d’une prise 230 V.',
-			'Valider si le site du bassin voit le soleil en hiver ou non (tranche entre scénario C sans solaire et scénario A2 solaire).'
-		]
+			'Repère le trop-plein et un support rigide. Prévois une visée verticale, sans paroi, branche ou tuyau dans le faisceau. Les dimensions du dessin sont des exemples.',
+			'Depuis la future face du capteur, relève la distance au fond et au niveau maximal. Si le fond est inaccessible, utilise une cote connue et la profondeur correspondante. Garde la même verticale pour les trois mesures.',
+			'Pour l’A02YYUW, prévois une marge au-delà des 3 cm de zone aveugle et reste en deçà de 450 cm à vide. Vérifie plusieurs niveaux avec une règle graduée.',
+			'Côté maison, cherche un point haut vers l’est-nord-est avec prise et Wi-Fi. Observe l’ombre des arbres et relève les risques de gel. Reporte tes observations dans le carnet de terrain avant de commander.'
+		],
+		check: ['Les distances de référence sont notées, la hauteur calculée concorde avec la règle et les deux emplacements radio sont accessibles.'],
+		troubleshooting: [{ problem: 'Le calcul donne une hauteur négative.', fix: 'Reprends toutes les cotes depuis la face du capteur, dans la même unité. Vérifie que le fond de référence est plus loin que la surface.' }]
 	},
 	{
 		id: 'nb-step-2',
 		number: 2,
-		title: 'Test radio LoRa 868 MHz sur le terrain',
+		phase: 'Étude de terrain',
+		label: 'Tester la liaison LoRa',
+		title: 'Tester la liaison sur 209 mètres',
 		duration: '1 h',
-		summary: 'Valider la marge réelle RSSI/SNR avant de sceller un mât ou un coffret.',
+		summary: 'Le relief coupe la ligne de vue. Seul un essai sur place permet de savoir si les messages arrivent malgré les arbres.',
+		needs: ['Deux Heltec Wireless Stick Lite V3 en bande EU868, deux antennes 868 MHz et deux alimentations USB.', 'Un programme de test compatible SX1262 avec compteur de paquets, à préparer séparément.'],
 		details: [
-			'Flasher les 2 cartes Heltec Stick Lite V3 avec un sketch de ping LoRa 868 MHz (14 dBm, BW 125 kHz, SF9 puis SF10).',
-			'Placer le récepteur à la maison (antenne 3,5 dBi verticale) et emmener l’émetteur au bassin.',
-			'Relever RSSI (viser > −115 dBm en SF9, > −122 dBm en SF10) et SNR à 2 m du sol puis sur perche à 5 m si besoin.'
+			'Sur table, monte les antennes puis programme une carte en émission et l’autre en réception. Utilise les mêmes fréquence, bande passante (125 kHz), facteur d’étalement (SF9) et codage. Respecte la puissance rayonnée et le temps d’émission autorisés dans la sous-bande choisie.',
+			'Vérifie que le compteur progresse à courte distance. Place ensuite le récepteur côté maison et emporte l’émetteur au bassin. Oriente les deux antennes à la verticale et commence à environ 2 m du sol.',
+			'Pour chaque emplacement, compare le nombre de messages envoyés et reçus. Note les numéros manquants, le RSSI (puissance reçue) et le SNR (rapport signal/bruit). Compare des séries de même longueur.',
+			'Si la réception est irrégulière, change un seul paramètre : emplacement, hauteur accessible, puis SF10 sur les deux appareils. Refais un essai après la pluie avant toute fixation définitive.'
 		],
+		check: ['Les résultats sont consignés pour chaque position. Aucun trou prolongé dans les relevés au rythme prévu.'],
+		troubleshooting: [{ problem: 'Rien ne parvient à la maison.', fix: 'Rapproche les cartes. Si la liaison revient, teste une autre fenêtre et vérifie le profil de terrain. Sinon, compare les réglages et les connecteurs hors tension.' }],
 		warning: 'Ne jamais alimenter un module LoRa sans son antenne 868 MHz vissée (risque de griller l’étage RF).'
 	},
 	{
 		id: 'nb-step-3',
 		number: 3,
-		title: 'Câblage & firmware du nœud bassin (deep sleep optimisé)',
+		phase: 'Prototype sur table',
+		label: 'Préparer l’émetteur',
+		title: 'Préparer le capteur côté bassin',
 		duration: '1–2 h',
-		summary: 'Monter l’émetteur dans le coffret IP65 avec firmware léger (PlatformIO/Arduino + RadioLib) pour un réveil < 1 s.',
+		summary: 'Parcours de référence : scénario C, capteur A02YYUW sans solaire. Le brochage exact et le programme restent à valider sur la révision reçue.',
 		details: [
-			'Câbler l’A02YYUW (3,3–5 V) directement sur la broche commutée `Vext` (3,3 V, GPIO36 actif bas) de la Heltec Stick Lite V3 : pas besoin de MOSFET externe ni de boost 5 V.',
-			'Firmware émetteur : privilégier Arduino/PlatformIO + `RadioLib` (SX1262) sans Wi-Fi (réveil → lecture médiane 3 mesures A02YYUW → paquet LoRa 12 octets + CRC8 → sleep en < 1 s).',
+			'Hors tension, compare le schéma de ta Heltec au câble DFRobot. Identifie Vext 3,3 V, GND et un GPIO libre pour la réception UART. Vext est une sortie commutée, pas le GPIO qui la commande. Confirme le mode de la broche RX du capteur dans sa notice.',
+			'Relie les masses, le TX du capteur à la réception UART de la carte et VCC à la sortie vérifiée. Branche l’antenne, puis alimente par USB, batterie déconnectée. Compare trois distances connues avec une cible plane.',
+			'Pour le programme PlatformIO/Arduino, prévois RadioLib et désactive le Wi-Fi. À chaque réveil, attends trois trames valides du capteur, prends la médiane et envoie distance, tension et compteur avec un contrôle CRC8. Ne publie pas de valeur si la lecture échoue.',
 			'Avant le deep sleep : couper `Vext`, passer le SX1262 en veille et mettre les GPIO UART en `INPUT` (haute impédance) pour éviter toute fuite par les diodes de protection du capteur.',
-			'Lire la tension batterie via le pont diviseur interne de la Heltec V3 (activé uniquement pendant la mesure), passer les câbles par les presse-étoupes orientés vers le bas et glisser un sachet dessiccant dans le coffret IP65.',
-			'Scénario C : connecter les 2×18650 en parallèle (cellules équilibrées à tension identique avant assemblage) sur le port JST-SH 1,25 mm en vérifiant la polarité au multimètre.'
+			'Une fois les essais USB terminés, débranche la carte. Pour le scénario C, vérifie le connecteur et la polarité du pack protégé 1S2P. Ne branche jamais un pack 2S sur une entrée 1S.'
 		],
+		check: ['La distance varie dans le bon sens avec la cible. Le compteur avance à chaque réveil et le capteur est hors tension entre deux mesures.'],
 		warning:
 			'Avec le scénario A2 (solaire), ne jamais charger une cellule Li-ion sous 0 °C : ajouter un thermostat/NTC de coupure ou préférer le scénario C sans solaire.'
 	},
 	{
 		id: 'nb-step-4',
 		number: 4,
-		title: 'Validation de la consommation en veille profonde',
+		phase: 'Prototype sur table',
+		label: 'Mesurer la veille',
+		title: 'Mesurer le courant au repos',
 		duration: '30 min',
 		summary: 'S’assurer qu’aucun composant ne maintient un courant de fuite de plusieurs mA.',
 		details: [
-			'Insérer le multimètre en série sur la batterie (calibre mA puis µA) une fois la carte en deep sleep.',
+			'USB et batterie débranchés, vérifie que le multimètre et son fusible supportent les pointes au réveil. Utilise COM et l’entrée courant protégée, calibre continu adapté aux pointes. Insère le multimètre **en série**, jamais directement entre les bornes du pack.',
+			'Alimente le montage et distingue le réveil de la veille sur plusieurs cycles. Pour lire quelques µA sans saturer au réveil, utilise un analyseur de consommation adapté. Coupe le courant avant de changer de borne ou de calibre.',
 			'Cible : **15–50 µA** en veille profonde. Si la mesure reste à 1–5 mA, vérifier que `Vext` est bien coupé, que le SX1262 est en sleep et que les broches UART vers l’A02YYUW ne réalimentent pas le capteur par les diodes de clamp.'
-		]
+		],
+		check: ['Le courant de veille est reproductible et l’appareil redémarre à la cadence prévue. Remets le cordon rouge sur V/Ω après la mesure.']
 	},
 	{
 		id: 'nb-step-5',
 		number: 5,
-		title: 'Flasher le récepteur maison ESPHome (`sx126x`)',
+		phase: 'Maison et installation',
+		label: 'Configurer le récepteur',
+		title: 'Relayer les messages vers la maison',
 		duration: '30 min',
 		summary: 'Déployer la passerelle LoRa → Wi-Fi vers Home Assistant.',
 		details: [
-			'Utiliser le composant ESPHome natif `sx126x` (`on_packet`) sur la 2e Heltec Stick Lite V3.',
-			'Connecter en Wi-Fi sur `<WIFI_SSID>` (même LAN `192.168.1.0/24` que `homeassistant` sur `192.168.1.113`).',
-			'Alimenter le récepteur avec un **chargeur USB 5 V dédié** (ne pas tirer sur les ports USB du Raspberry Pi 4 `homeassistant`).',
-			'Inclure dans la trame binaire : distance médiane (mm), tension batterie (mV), compteur de trame, CRC8 + exposer RSSI et SNR en capteurs diagnostic.'
-		]
+			'Prépare un fichier ESPHome pour la seconde Heltec. Renseigne les broches SX1262 de la révision reçue, les mêmes paramètres radio que l’émetteur et le Wi-Fi de la maison via `!secret`. Le dépôt ne contient pas encore ce fichier.',
+			'Dans `sx126x` → `on_packet`, vérifie la longueur, le CRC8 et le compteur avant de décoder les millimètres et millivolts. Conserve la date de la dernière trame valide. Expose RSSI et SNR pour le diagnostic.',
+			'Valide le fichier avant le premier flash USB. Antenne branchée, teste avec l’émetteur proche et vérifie dans les journaux que le compteur et la distance correspondent.',
+			'Place ensuite le récepteur à l’emplacement retenu. Utilise un chargeur USB 5 V dédié, pas un port du Raspberry Pi.'
+		],
+		check: ['La carte rejoint le Wi-Fi et les données décodées correspondent aux mesures de l’émetteur. Un message invalide ne remplace pas la dernière valeur.']
 	},
 	{
 		id: 'nb-step-6',
 		number: 6,
-		title: 'Intégration Home Assistant (`homeassistant.local`)',
+		phase: 'Maison et installation',
+		label: 'Home Assistant',
+		title: 'Vérifier le niveau dans Home Assistant',
 		duration: '20 min',
 		summary: 'Adopter le récepteur et créer les capteurs calculés & alertes.',
 		details: [
-			'Adopter le nœud ESPHome dans Home Assistant (`https://homeassistant.local`).',
-			'Créer un sensor template : `hauteur_eau = hauteur_capteur_fond - distance_mesuree` (et pourcentage / litres selon géométrie).',
-			'Créer les alertes : niveau bas, batterie < 3,4 V, et absence de trame > 1 h (détection panne ou perte radio).'
-		]
+			'Dans Home Assistant, ouvre **Paramètres → Appareils et services → ESPHome**. Ajoute le récepteur et vérifie les entités distance, tension et compteur.',
+			'Crée un capteur modèle : hauteur d’eau en cm = distance au fond en cm − distance mesurée en mm ÷ 10. Si la mesure est absente ou trop ancienne, indique indisponible plutôt que zéro.',
+			'Teste les seuils bas et haut choisis sur place, la batterie basse (3,4 V à confirmer selon le pack) et l’absence de trames (par exemple 1 h pour une cadence de 15 min). Interromps l’envoi pour vérifier la notification puis sa fin.',
+			'Après validation, fixe le capteur à la verticale. Oriente les presse-étoupes du coffret IP65 vers le bas, ajoute le dessiccant et vérifie à nouveau le niveau avec la règle et la réception radio.'
+		],
+		check: ['La mesure concorde avec le relevé manuel. Les alertes de niveau et de perte de liaison se déclenchent puis se réarment.']
 	}
 ];
 

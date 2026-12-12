@@ -132,6 +132,10 @@ Pendant le montage, `logger.level: DEBUG` dans le fichier de la pièce permet de
 Après vérification des capteurs, retirer ce bloc `logger` du fichier de la pièce, valider et reflasher en OTA pour rétablir `INFO` avant le test de 24 h.
 
 ### Étapes
+[Guide d’atelier](https://hardware.bapttf.com/outillage/) : réserver au Square, apporter modules, barrettes et plaque d’essai. Lunettes et extraction avant chauffe.
+Chauffer ensemble broche et pastille, retirer l’étain puis le fer, laisser refroidir. Retirer un pont à la tresse sans tirer à froid.
+Module isolé hors tension : cordons COM et V/Ω, vérifier le bip entre chaque broche et sa pastille. Éteindre le fer sur son support, collecter les résidus et se laver les mains.
+
 | # | Étape | Câblage / action | C'est bon si |
 |---|---|---|---|
 | 1 | Contrôle des pièces | variantes BME280 3.3V, LD2410C, SCD41 module ; photos des inscriptions | |

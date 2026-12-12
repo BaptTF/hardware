@@ -50,6 +50,6 @@
 	</div>
 
 	<p class="mt-3 text-xs text-stone-600 dark:text-slate-400">
-		Un panneau de 1 W suffit hors couvert forestier (5 W retenu pour la marge), mais <strong>ne jamais charger une batterie Li-ion sous 0 °C</strong> (probable l’hiver à 736 m).
+		Le panneau envisagé fait 5 W. Vérifie la production réelle sous les arbres et prévois une coupure thermique : <strong>ne jamais charger une batterie Li-ion sous 0 °C</strong>.
 	</p>
 </div>

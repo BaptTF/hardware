@@ -88,7 +88,7 @@ Attention froid : ne jamais charger une cellule Li-ion sous 0 °C (probable en h
 | **B** | LoRa P2P + sonde pression 5 V + ADS1115 + boost 5 V + solaire | ~167 € |
 | **C (recommandé simple / hors gel charge)** | LoRa P2P + A02YYUW + lot 18650 sans solaire (> 1 an @ 15 min) | ~130 € |
 
-Accessoires à ajouter hors liens ci-dessus : porte-batterie 18650 (1S ou 2S parallèle) + connecteur JST-SH 1,25 mm (vérifier polarité sur Heltec V3), chargeur USB-C 5 V dédié au récepteur maison, sachet dessiccant et éventuel mât ~5 m. L'alternative Heltec IOT Store baisse chaque scénario d'environ 12–13 €.
+Accessoires à ajouter hors liens ci-dessus : pack protégé 1S (1S2P pour deux cellules en parallèle, jamais 2S sur une entrée 1S), connecteur adapté à la révision reçue (vérifier pas et polarité), chargeur USB-C 5 V dédié au récepteur maison, sachet dessiccant et éventuel mât ~5 m. L'alternative Heltec IOT Store baisse chaque scénario d'environ 12–13 €.
 
 Architecture firmware recommandée : **PlatformIO/Arduino + `RadioLib`** côté émetteur bassin (réveil < 1 s sans init Wi-Fi, coupure `Vext` + UART en `INPUT` avant deep sleep) et **ESPHome `sx126x`** côté récepteur maison (`<WIFI_SSID>` → `homeassistant`).
 
@@ -106,3 +106,16 @@ Architecture firmware recommandée : **PlatformIO/Arduino + `RadioLib`** côté 
 - Fréquence de mesure souhaitée (5 min / 15 min / 30 min) et précision attendue
 - Emplacement du récepteur maison (fenêtre/combles côté ENE, portée Wi-Fi `<WIFI_SSID>`, prise 5 V)
 - Seuils d'alarme souhaités dans Home Assistant (niveau bas / débordement)
+
+## 9. Protocole d’essai à valider (scénario C)
+
+Le firmware et le brochage définitif ne sont pas disponibles. [Guide illustré et carnet local](https://hardware.bapttf.com/projets/niveau-bassin/).
+
+| Étape | Contrôle |
+|---|---|
+| Relevé | Depuis la face du capteur, mesurer la distance au fond et au trop-plein sur la même verticale ; comparer à une règle. Hauteur en cm = distance au fond en cm − lecture en mm / 10. |
+| Radio | Fixer les antennes avant alimentation. Comparer SF9 puis SF10 à paramètres identiques sur les deux cartes. Noter hauteur, messages envoyés/reçus, RSSI et SNR ; répéter après pluie. |
+| Émetteur | Vérifier la sortie Vext (distincte du GPIO de commande), GND, TX capteur vers RX UART et mode du capteur sur les fiches des cartes reçues. Tester trois distances sur USB seul ; transmettre la médiane de trois lectures valides, tension, compteur et CRC8. |
+| Veille | Hors tension, insérer l’ampèremètre en série sur le positif avec un calibre supportant les pointes. Observer plusieurs cycles, débrancher avant tout changement de calibre. Estimation : 24 × veille (µA) / 1000 + 0,033 × cycles/j en mAh/j ; 65 % de capacité utile. |
+| Maison | Récepteur sur USB dédié, vérifier longueur, CRC8, compteur et unités avant publication ; adopter via ESPHome dans Home Assistant. Tester les seuils, interrompre l’émission et vérifier l’alerte et le retour à la normale. |
+| Pose | Coffret IP65 avec dessiccant et presse-étoupes vers le bas. Recontrôler la hauteur et la réception après fixation. |

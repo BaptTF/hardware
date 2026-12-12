@@ -103,6 +103,18 @@ svg.lucide { flex-shrink: 0; stroke-width: 1.85; }
 	background-image: radial-gradient(var(--dot) .8px, transparent 1px);
 	background-size: 16px 16px;
 }
+.reference { color: var(--body); line-height: 1.65; overflow-wrap: anywhere; }
+.reference h3 { color: var(--ink); font-size: 20px; font-weight: 800; letter-spacing: -.025em; }
+.reference .row { padding: 18px 0; border-top: 1px solid var(--line); }
+.reference input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--accent); flex: none; margin-top: 4px; }
+.reference label { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.reference .options { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 24px; }
+.reference .button[aria-pressed=true] { background: var(--tint); border-color: var(--accent); color: var(--accent-text); }
+.reference .summary { background: var(--subtle); border-radius: 12px; padding: 17px 20px; margin-block: 20px; }
+.reference .meta { font-size: 14px; color: var(--muted); }
+.reference .row strong { color: var(--ink); }
+.reference .price { color: var(--ink); font: 650 16px/1.5 var(--font-mono); white-space: nowrap; }
+@media print { .reference .row { break-inside: avoid; } }
 @media (width < 700px) {
 	:root { --width: calc(100% - 32px); --radius: 13px; }
 	.lead { font-size: 15px; }
