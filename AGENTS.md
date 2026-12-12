@@ -9,7 +9,9 @@ Read `README.md` and the target project's `README.md` before changing anything.
 - `README.md` -- project index, conventions, and repo-level notes
 - `projects/<name>/` -- one self-contained directory per hardware project
 - `site/` -- SvelteKit 5 + Tailwind v4 static site (`@sveltejs/adapter-static`, served by `static-web-server`) published at `https://hardware.bapttf.com` behind Authelia (`group:family`)
-- `Dockerfile` & `.github/workflows/ci-cd.yml` -- builds and pushes `ghcr.io/bapttf/hardware` on push to `main` (auto-deployed via `BaptTF/vps-infra` + ArgoCD Image Updater)
+- `Dockerfile` & `.github/workflows/ci-cd.yml` -- builds and pushes `ghcr.io/bapttf/hardware` on push to `main` (Flux Image Automation in `BaptTF/vps-infra` tracks the `latest` digest)
+
+Run `bun install --frozen-lockfile`, `bun run check` and `bun run build` from `site/`. The static build imports firmware and terrain assets from `../projects/`.
 
 Inside `projects/<name>/`, create only the subdirectories the project actually uses:
 

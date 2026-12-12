@@ -23,12 +23,12 @@ export const PROJECTS: ProjectSummary[] = [
 		platform: 'ESP32-WROOM-32 DevKit V1 · ESPHome (esp-idf)',
 		integration: 'Home Assistant + Proxy Bluetooth actif',
 		location: 'Intérieur (1 unité par pièce)',
-		budgetSummary: '~58,8 $ CA (base · 50,3 $ Welcome Deal) · ~79 $ CA (+ PMS5003)',
+		budgetSummary: '59,20 $ CA (carte + 5 capteurs, hors accessoires)',
 		description:
 			'Capteur d’ambiance complet sur secteur 5 V USB : présence mmWave (LD2410C), température/humidité/pression (BME280), CO2 (SCD41), luminosité (BH1750), niveau sonore (INMP441), particules fines en option (PMS5003) et proxy BLE actif.',
 		highlights: [
 			'Validé & compilé ESPHome 2026.11.2 (RAM 56,5 %, Flash 67,8 %)',
-			'6 capteurs + proxy Bluetooth sur une seule carte 38 broches',
+			'5 capteurs + proxy Bluetooth sur une seule carte 38 broches, PMS5003 en option',
 			'Alimentation USB 5 V certifiée (jamais de 120 V exposé)'
 		],
 		href: '/projets/multicapteur-esp32'
@@ -59,37 +59,26 @@ export interface BomItem {
 	role: string;
 	url?: string;
 	price: number | null;
-	priceNote?: string;
-	qty: number;
-	status: 'verified' | 'unverified' | 'optional' | 'warning';
-	statusLabel: string;
-	category: 'base' | 'pms' | 'accessory';
+	category: 'base' | 'pms' | 'accessory' | 'workshop' | 'kit';
+	shared?: boolean;
 	warning?: string;
 }
 
 export const MULTICAPTEUR_BOM: BomItem[] = [
 	{
 		id: 'mc-esp32',
-		name: 'ESP32-WROOM-32D DevKitC 38 broches (CP2102, USB-C)',
-		role: 'Microcontrôleur Wi-Fi + BLE (variante 32D Type-C/1pcs)',
+		name: 'ESP32-32D DevKitC',
+		role: '32D Type-C · 38 broches · Wi-Fi et Bluetooth',
 		url: 'https://www.aliexpress.com/item/1005007820190456.html',
-		price: 7.02,
-		priceNote: 'vrai prix panier Choice (20k+ vendus, 4,8★)',
-		qty: 1,
-		status: 'verified',
-		statusLabel: 'Vérifié panier Choice',
+		price: 7.05,
 		category: 'base'
 	},
 	{
 		id: 'mc-scd41',
-		name: 'Sensirion SCD41 (variante « SCD41 module »)',
-		role: 'CO2 photoacoustique + T/H (I2C 0x62, mode low_power_periodic)',
+		name: 'Sensirion SCD41',
+		role: 'SCD41 module · CO₂, température et humidité',
 		url: 'https://www.aliexpress.com/item/1005004251901089.html',
-		price: 27.18,
-		priceNote: 'prix panier standard (18,66 $ si Welcome Deal appliqué ici)',
-		qty: 1,
-		status: 'verified',
-		statusLabel: 'Vérifié panier Choice',
+		price: 27.38,
 		category: 'base',
 		warning: 'Bien sélectionner la variante « SCD41 module » (pas SCD40 ni puce nue).'
 	},
@@ -98,11 +87,7 @@ export const MULTICAPTEUR_BOM: BomItem[] = [
 		name: 'HLK-LD2410C (radar mmWave 24 GHz)',
 		role: 'Présence statique & mouvement (UART 256000 bauds, broches 2,54 mm)',
 		url: 'https://www.aliexpress.com/item/1005007198006311.html',
-		price: 7.53,
-		priceNote: 'vrai prix panier Choice (variante HLK-LD2410C)',
-		qty: 1,
-		status: 'verified',
-		statusLabel: 'Vérifié panier Choice',
+		price: 7.59,
 		category: 'base',
 		warning:
 			'Prendre la variante HLK-LD2410C (broches 2,54 mm compatibles Dupont), pas le LD2410B (1,27 mm nécessitant un câble spécial).'
@@ -112,25 +97,17 @@ export const MULTICAPTEUR_BOM: BomItem[] = [
 		name: 'Module GY-BME280-3.3V (I2C)',
 		role: 'Température, humidité et pression (compense le SCD41)',
 		url: 'https://www.aliexpress.com/item/1005007046158154.html',
-		price: 10.58,
-		priceNote: 'vrai prix panier Choice (fiche dédiée BME280, 4,7★)',
-		qty: 1,
-		status: 'verified',
-		statusLabel: 'Vérifié panier Choice',
+		price: 10.68,
 		category: 'base',
 		warning:
-			'Sélectionner GY-BME280-3.3V (pas 5 V). Si ESPHome logue « Wrong chip ID or no response » alors que 0x76 est détecté, c’est un BMP280 (sans humidité).'
+			'La fiche mélange BME et BMP. Identifiant attendu : 0x60 pour le BME280, 0x58 pour le BMP280 sans humidité. Ce n’est pas l’adresse I²C.'
 	},
 	{
 		id: 'mc-bh1750',
 		name: 'BH1750 (module GY-302)',
 		role: 'Luminosité en lux (I2C 0x23)',
 		url: 'https://www.aliexpress.com/item/1005010446317363.html',
-		price: 2.79,
-		priceNote: 'vrai prix panier Choice (GY-302 1PCS)',
-		qty: 1,
-		status: 'verified',
-		statusLabel: 'Vérifié panier Choice',
+		price: 2.80,
 		category: 'base'
 	},
 	{
@@ -138,11 +115,7 @@ export const MULTICAPTEUR_BOM: BomItem[] = [
 		name: 'Microphone MEMS I2S INMP441',
 		role: 'Niveau sonore RMS / crête (dB SPL approx.)',
 		url: 'https://www.aliexpress.com/item/1005009706170677.html',
-		price: 3.69,
-		priceNote: 'vrai prix panier Choice (1k+ vendus, 4,9★)',
-		qty: 1,
-		status: 'verified',
-		statusLabel: 'Vérifié panier Choice',
+		price: 3.70,
 		category: 'base'
 	},
 	{
@@ -151,38 +124,93 @@ export const MULTICAPTEUR_BOM: BomItem[] = [
 		role: 'PM1.0 / PM2.5 / PM10 (UART 9600, 5 V, logique 3,3 V)',
 		url: 'https://www.aliexpress.com/item/32944660534.html',
 		price: 20.58,
-		priceNote: 'liste seulement · vérifier que le câble adaptateur 1,25 mm est inclus',
-		qty: 1,
-		status: 'optional',
-		statusLabel: 'Option · Non vérifié',
 		category: 'pms',
 		warning:
 			'Connecteur 1,25 mm 8 broches : vérifier câble inclus et repérer les broches 1/2/4/5 par position (les couleurs de fils varient). Intervalle ≥ 120 s + TX pour couper le ventilateur (laser ~8000 h).'
 	},
 	{
+		id: 'mc-breadboard',
+		name: 'Breadboard 830 points',
+		role: '1pc 830point · Plaque d’essai sans soudure',
+		price: 6.59,
+		url: 'https://www.aliexpress.com/item/1005007345339483.html',
+		shared: true,
+		category: 'accessory'
+	},
+	{
+		id: 'mc-dupont',
+		name: 'Dupont · 120 fils de 20 cm',
+		role: '20cm 3kinds 120pin · M–M, M–F et F–F',
+		price: 9.18,
+		url: 'https://www.aliexpress.com/item/1005011922899824.html',
+		shared: true,
+		category: 'accessory',
+		warning: 'Pour le bus I²C, prévois des liaisons plus courtes (15 cm maximum).'
+	},
+	{
+		id: 'mc-shrink',
+		name: 'Gaine thermorétractable · 127 pièces',
+		role: 'Assortiment pour isoler les raccords',
+		url: 'https://www.aliexpress.com/item/1005008146302901.html',
+		price: 4.44,
+		shared: true,
+		category: 'accessory'
+	},
+	{
+		id: 'mc-pliers',
+		name: 'Pince coupante PLATO 170',
+		role: '1 PCS · Pour couper les pattes et les fils',
+		url: 'https://www.aliexpress.com/item/1005004257411917.html',
+		price: 4.99,
+		shared: true,
+		category: 'accessory'
+	},
+	{
+		id: 'mc-kit',
+		name: 'Kit de 120 condensateurs',
+		role: 'Lot facultatif si tu n’as pas déjà le condensateur du montage',
+		url: 'https://www.aliexpress.com/item/32698239033.html',
+		price: 5.79,
+		shared: true,
+		category: 'kit'
+	},
+	{
 		id: 'mc-psu',
-		name: 'Chargeur USB 5 V certifié CSA/UL (≥ 2 A) + câble USB-C data',
-		role: 'Alimentation sûre (conso estimée 0,45–0,5 A / ~2,5 W)',
+		name: 'Chargeur USB 5 V / 2 A',
+		role: 'Déjà disponible · Utiliser un bloc certifié CSA/UL',
 		price: null,
-		priceNote: 'À acheter localement ou réutiliser un bloc certifié',
-		qty: 1,
-		status: 'warning',
-		statusLabel: 'Indispensable · certifié',
 		category: 'accessory',
 		warning: 'Jamais de 120 V exposé. Ne pas utiliser de HLK-PM01 (600 mA max, trop juste).'
 	},
 	{
-		id: 'mc-dupont-box',
-		name: 'Assortiment Dupont (M-M + M-F + F-F), condensateur 100–470 µF & boîtier',
-		role: 'Câblage breadboard/protoboard + découplage rail 3,3 V + séparation thermique 5–10 cm',
+		id: 'mc-usb',
+		name: 'Câble USB-A → USB-C',
+		role: 'Dollarama · Transfert de données indispensable au premier flash',
 		price: null,
-		priceNote: 'Voir page Outillage (un pack F-F seul ne suffit pas sur breadboard)',
-		qty: 1,
-		status: 'optional',
-		statusLabel: 'Accessoire',
-		category: 'accessory',
-		warning:
-			'Prévoir un condensateur électrolytique 100–470 µF (≥ 6,3 V) sur 3V3/GND pour absorber les pics simultanés Wi-Fi + SCD41 (~200 mA).'
+		category: 'accessory'
+	},
+	{
+		id: 'mc-capacitor',
+		name: 'Condensateur électrolytique 100–470 µF',
+		role: 'Tension nominale ≥ 6,3 V · À prendre dans le lot ou à l’unité',
+		price: null,
+		category: 'accessory'
+	},
+	{
+		id: 'mc-case',
+		name: 'Boîtier ventilé',
+		role: 'À prévoir après les essais sur plaque · Filament à apporter pour une impression au Square',
+		price: null,
+		category: 'accessory'
+	},
+	{
+		id: 'mc-workshop',
+		name: 'Fer, étain et multimètre',
+		role: 'Le Square (BAnQ) · Réserver le poste, pas d’achat de soudure 63/37',
+		url: 'https://square.banq.qc.ca/faq',
+		price: null,
+		shared: true,
+		category: 'workshop'
 	}
 ];
 
@@ -368,89 +396,111 @@ export interface TutorialStep {
 	warning?: string;
 }
 
-const MC_SENSOR_RULE =
-	'USB débranché → câbler → rebrancher → `esphome logs salon.yaml` (le fichier de la pièce en cours) → vérifier dans les logs et dans Home Assistant.';
+export interface AssemblyStep extends TutorialStep {
+	phase: string;
+	label: string;
+	module?: string;
+	optional?: boolean;
+	commandAfter?: number;
+	filename?: string;
+}
 
-export const MULTICAPTEUR_TUTORIAL: TutorialStep[] = [
+export const MULTICAPTEUR_TUTORIAL: AssemblyStep[] = [
 	{
 		id: 'mc-tuto-01',
 		number: 1,
 		phase: 'Préparation',
-		title: 'Vérifier les pièces reçues et repérer les broches',
+		label: 'Vérifier le matériel',
+		title: 'Vérifier le matériel',
 		duration: '10 min',
-		summary: 'S’assurer d’avoir les bonnes variantes et savoir lire les inscriptions de l’ESP32.',
-		needs: ['Tous les colis AliExpress', 'Le câble USB-A → USB-C (Dollarama) et le chargeur 5 V 2 A'],
+		summary: 'Avant de commencer, repère la carte ESP32 et les cinq capteurs de ton montage.',
+		needs: ['La plaque d’essai 830 points, les fils Dupont et les barrettes de broches', 'Le câble USB-A → USB-C de données et le chargeur 5 V / 2 A', 'Un condensateur de 100 à 470 µF, prévu pour au moins 6,3 V'],
 		details: [
+			'Laisse le câble USB **débranché**. Étale les modules côté composants, puis retourne-les pour lire les références. Les couleurs et l’ordre des broches peuvent différer des illustrations.',
 			'Vérifier les variantes : BME280 marqué **3.3V**, radar **LD2410C** (broches 2,54 mm), SCD41 sur petit module (pas une puce nue).',
 			'Sur l’ESP32, repérer les inscriptions **3V3**, **GND**, **5V** (parfois **VIN**) et les GPIO utilisés : 14, 16, 17, 21, 22, 25, 27, 32, 33 (notés `G21`, `IO21` ou `D21` selon la carte).',
 			'Toujours câbler d’après l’inscription imprimée sur la carte, jamais d’après la position sur un schéma : l’ordre des broches change selon les modèles.',
 			'Photographier le dessus et le dessous de chaque module : les inscriptions sont plus dures à lire une fois les barrettes soudées.'
 		],
-		check: ['Chaque module a ses inscriptions lisibles et ses barrettes mâles dans le sachet.']
+		check: ['Tu as identifié les six cartes et trouvé une barrette mâle pour chaque module qui n’en a pas déjà une.'],
+		troubleshooting: [
+			{ problem: 'Le sachet indique BMP280 ou BME280 ?', fix: 'Ne te fie pas à la couleur du circuit. Le BMP280 ne mesure pas l’humidité. Le test de l’étape 8 permet de vérifier la référence.' },
+			{ problem: 'Les deux rangées de broches ne rentrent pas sur la plaque', fix: 'C’est normal avec cette carte 38 broches. Pose-la à côté et utilise des fils femelle–mâle.' }
+		]
 	},
 	{
 		id: 'mc-tuto-02',
 		number: 2,
 		phase: 'Préparation',
-		title: 'Souder les barrettes au Fab Lab',
+		label: 'Souder les barrettes',
+		title: 'Souder les barrettes de broches',
 		duration: '45–60 min sur place',
-		summary: 'Souder les broches des petits modules pour pouvoir les enficher sur la breadboard.',
+		summary: 'Une barrette droite te permet de brancher les capteurs sur la plaque d’essai, sans souder les fils.',
 		needs: [
 			'Les modules + leurs barrettes, la breadboard (sert de gabarit), les photos de l’étape 1',
-			'Sur place : fer à souder, étain, multimètre (voir les Fab Labs dans `outils.md`)'
+			'Au Square (BAnQ) : réserve un poste de soudure. Le fer, l’étain et le multimètre sont sur place.'
 		],
 		details: [
 			'À souder : BME280, SCD41, BH1750, INMP441. L’ESP32 et le LD2410C seulement si leurs broches ne sont pas déjà soudées.',
 			'Astuce gabarit : enfoncer la barrette (côté long) dans la breadboard, poser le module dessus, puis souder. Les broches restent droites et alignées.',
-			'Souder d’abord une broche à chaque extrémité, vérifier que le module est bien à plat, puis souder les autres.',
-			'Bonne soudure = petit cône brillant qui enrobe la broche et la pastille. Boule terne ou étain qui touche la broche voisine = à refaire.',
+			'Mets des lunettes de protection et utilise l’extraction des fumées. Pose la panne du fer contre la première broche **et** la pastille en cuivre. Apporte un peu d’étain à la jonction, pas directement sur le fer.',
+			'Retire le fil d’étain, puis le fer. Laisse refroidir sans bouger. Vérifie que la barrette est perpendiculaire avant de souder l’autre extrémité, puis les broches restantes.',
+			'Une bonne soudure forme un petit cône qui rejoint la pastille. Vérifie à la loupe qu’aucune boule d’étain ne relie deux broches voisines.',
 			'INMP441 : ne pas boucher le petit trou du micro avec l’étain.'
 		],
-		check: ['Multimètre en mode continuité : **aucun bip** entre VCC/VIN et GND de chaque module.'],
+		check: ['Hors tension, multimètre en continuité : une pointe sur VCC, VIN ou VDD et l’autre sur GND. **Aucun bip continu** sur chaque module.'],
 		troubleshooting: [
 			{
 				problem: 'Bip entre VCC et GND',
 				fix: 'Pont d’étain entre deux broches : réchauffer et retirer l’excédent avec de la tresse à dessouder.'
 			}
 		],
-		warning: 'Aucun module sous tension pendant la soudure.'
+		warning: 'Travaille hors tension. Ne branche rien si le multimètre sonne en continu entre l’alimentation et la masse.'
 	},
 	{
 		id: 'mc-tuto-03',
 		number: 3,
 		phase: 'Préparation',
+		label: 'Préparer ESPHome',
 		title: 'Installer ESPHome et préparer les fichiers',
 		duration: '15 min',
 		summary: 'Créer les secrets et un petit fichier par pièce qui reprend la config commune.',
 		needs: ['Ordinateur avec le repo `hardware` cloné', 'Nom et mot de passe du Wi-Fi'],
 		details: [
-			'Installer ESPHome ≥ 2026.11 : `uv tool install esphome` (ou `nix-shell -p esphome` sous NixOS).',
+			'Dans un terminal à la racine du dépôt, installe ESPHome avec `uv tool install esphome` ou ouvre un environnement `nix-shell -p esphome openssl` sous NixOS. Vérifie avec `esphome version` que la version est au moins 2026.11.',
 			'Linux : ajouter ton utilisateur au groupe `dialout` puis te reconnecter, sinon le port USB est refusé.',
-			'Lancer le bloc ci-dessous : il crée `secrets.yaml` (ignoré par git, jamais écrasé s’il existe déjà), affiche une clé API et crée `salon.yaml`.',
-			'Ouvrir `secrets.yaml` et remplir `wifi_ssid`, `wifi_password`, et `api_key` avec la clé affichée.',
+			'Lance le bloc ci-dessous. Il crée les fichiers manquants sans écraser ceux qui existent. Garde ce terminal dans le dossier `firmware` pour les étapes suivantes.',
+			'Ouvre `secrets.yaml` dans ton éditeur. Pour une première installation, remplace les trois exemples par le nom du Wi-Fi (`wifi_ssid`), son mot de passe (`wifi_password`) et la clé générée (`api_key`). Si tu as déjà une clé configurée, conserve-la.',
 			'Le Wi-Fi doit être en **2,4 GHz** : l’ESP32 ne voit pas les réseaux 5 GHz.',
-			'`salon.yaml` fixe le nom de la pièce et inclut `multicapteur.yaml`. Tous les flashs et mises à jour de cette unité passent par ce fichier.',
+			'`salon.yaml` fixe le nom de la pièce et inclut `multicapteur.yaml`. Pour voir le scan I²C pendant les essais, le bloc `logger` active `DEBUG` dans le fichier de la pièce. Si le fichier existait déjà, vérifie que ce bloc est présent.',
 			'Une fois `secrets.yaml` rempli, lancer `esphome config salon.yaml`.'
 		],
-		command: `cd projects/multicapteur-esp32/firmware
+		commandAfter: 3,
+		command: `cd projects/multicapteur-esp32/firmware && {
 cp -n secrets.yaml.example secrets.yaml
 openssl rand -base64 32        # clé à coller dans api_key
 
-cat > salon.yaml <<'YAML'
+test -e salon.yaml || cat > salon.yaml <<'YAML'
 substitutions:
   room: salon
   friendly_room: "Salon"
 
+logger:
+  level: DEBUG
+
 packages:
   multicapteur: !include multicapteur.yaml
-YAML`,
-		check: ['`esphome config salon.yaml` affiche `name: multicapteur-salon` et se termine par `Configuration is valid!`.']
+YAML
+}`,
+		check: ['`esphome config salon.yaml` affiche `name: multicapteur-salon` et se termine par `Configuration is valid!`.'],
+		warning: 'Ne publie pas secrets.yaml ni la clé affichée. Ne flashe jamais le fichier partagé multicapteur.yaml directement.'
 	},
 	{
 		id: 'mc-tuto-04',
 		number: 4,
 		phase: 'Carte seule',
-		title: 'Premier flash : ESP32 seul, aucun capteur branché',
+		label: 'Premier flash USB',
+		title: 'Flasher l’ESP32 seul en USB',
 		duration: '15–20 min',
 		summary: 'Valider la carte, le câble, le Wi-Fi et le firmware avant de câbler quoi que ce soit.',
 		details: [
@@ -459,6 +509,7 @@ YAML`,
 			'La première compilation télécharge la chaîne esp-idf : compter plusieurs minutes.',
 			'Après le flash, les logs défilent. `Ctrl+C` quitte les logs, l’ESP32 continue de tourner.'
 		],
+		commandAfter: 2,
 		command: `esphome run salon.yaml`,
 		check: [
 			'Les logs montrent la connexion Wi-Fi et une adresse IP (noter l’IP).',
@@ -484,12 +535,15 @@ YAML`,
 		id: 'mc-tuto-05',
 		number: 5,
 		phase: 'Carte seule',
+		label: 'Home Assistant',
 		title: 'Ajouter l’appareil dans Home Assistant',
 		duration: '5 min',
 		summary: 'L’adopter maintenant permet de voir chaque capteur apparaître au fur et à mesure du câblage.',
 		details: [
-			'Home Assistant → Paramètres → Appareils et services : accepter `multicapteur-salon` découvert par ESPHome et coller `api_key`.',
-			'S’il n’est pas découvert : Ajouter une intégration → ESPHome → IP notée à l’étape 4, port `6053`.'
+			'Ouvre Home Assistant sur le même réseau. Dans **Paramètres → Appareils et services**, repère la carte ESPHome `multicapteur-salon` et clique sur **Configurer**.',
+			'Si rien n’apparaît, choisis **Ajouter une intégration → ESPHome**. Indique l’adresse IP notée à l’étape 4 et le port `6053`.',
+			'Quand Home Assistant demande la clé de chiffrement, copie uniquement la valeur de `api_key` sans guillemets depuis `secrets.yaml`. Choisis la pièce Salon et ouvre la fiche de l’appareil.',
+			'Attends le premier relevé des diagnostics (environ 60 s). Garde cette fiche ouverte pendant le montage.'
 		],
 		check: [
 			'L’appareil **Multicapteur Salon** est en ligne avec Signal WiFi, Uptime et Heap libre.',
@@ -499,16 +553,19 @@ YAML`,
 	{
 		id: 'mc-tuto-06',
 		number: 6,
-		phase: 'Capteurs un par un',
+		phase: 'Câblage des capteurs',
+		label: 'Alimentation',
 		title: 'Préparer la breadboard : rails 3,3 V, 5 V et GND',
 		duration: '10 min',
 		summary: 'Distribuer les alimentations une fois pour toutes avant d’ajouter les capteurs.',
 		details: [
 			'L’ESP32 38 broches est trop large pour la breadboard : le poser à côté et relier ses broches à la breadboard avec des câbles Dupont **femelle → mâle**.',
-			'Une couleur par usage et s’y tenir : par exemple rouge = 3V3, orange = 5V, noir = GND.',
+			'Les longs rails latéraux distribuent le courant. Au centre, les trous sont reliés par groupes de cinq de chaque côté de la fente. Si les rails sont coupés au milieu, reste sur la même moitié ou relie les deux segments de chaque rail séparément.',
+			'Utilise toujours la même couleur : rouge pour 3V3, orange pour 5V, noir pour GND (la masse commune).',
 			'Rail **+ du haut = 3V3** (broche 3V3 de l’ESP32). Rail **+ du bas = 5V** (broche 5V/VIN). Les deux rails **−** sur GND, reliés entre eux.',
 			'Marquer le rail 5 V (ruban adhésif « 5V ») pour ne jamais y brancher un capteur 3,3 V.',
-			'Condensateur 100–470 µF entre rail 3V3 et GND : patte courte / bande « − » côté GND.'
+			'Place le condensateur 100–470 µF entre 3V3 et GND : patte courte / bande « − » côté GND. Vérifie visuellement chaque trajet avant de rebrancher l’USB.',
+			'Effectue les contrôles ci-dessous, puis débranche à nouveau l’USB. Réserve deux groupes de cinq trous distincts pour les signaux SDA et SCL.'
 		],
 		check: [
 			'Si un multimètre est disponible : USB branché, ≈ 3,3 V entre rail 3V3 et GND, ≈ 5 V entre rail 5V et GND.',
@@ -519,13 +576,16 @@ YAML`,
 	{
 		id: 'mc-tuto-07',
 		number: 7,
-		phase: 'Capteurs un par un',
-		title: 'BH1750 (luminosité) : valider le bus I2C',
+		phase: 'Câblage des capteurs',
+		label: 'BH1750 · Luminosité',
+		module: 'bh1750',
+		title: 'Brancher le BH1750 et mesurer la lumière',
 		duration: '10 min',
-		summary: `Le capteur le plus simple, pour vérifier SDA/SCL. Méthode pour chaque capteur : ${MC_SENSOR_RULE}`,
+		summary: 'Ce premier module permet de tester le bus I²C : deux fils partagés pour les données (SDA) et l’horloge (SCL).',
 		details: [
-			'VCC → rail 3V3, GND → GND, SDA → GPIO21, SCL → GPIO22. ADDR non connecté.',
-			'SDA et SCL forment le bus I2C partagé : les capteurs suivants se branchent sur les mêmes GPIO21/22 (même rangée de breadboard).'
+			'Enfiche le module en plaçant chaque broche dans un groupe de trous différent. Laisse la face sensible à la lumière visible et la broche **ADDR libre**.',
+			'Relie les deux groupes réservés à GPIO21 et GPIO22. Pars de ces groupes vers SDA et SCL du capteur. Les deux capteurs suivants se brancheront en parallèle ici.',
+			'Ajoute VCC et GND selon le schéma. Le kit Dupont contient des fils de 20 cm. Pour le bus I²C, utilise plutôt des cavaliers courts (15 cm maximum) et rapproche les modules de la plaque.'
 		],
 		command: `esphome logs salon.yaml`,
 		check: [
@@ -540,13 +600,16 @@ YAML`,
 	{
 		id: 'mc-tuto-08',
 		number: 8,
-		phase: 'Capteurs un par un',
+		phase: 'Câblage des capteurs',
+		label: 'BME280 · Climat',
+		module: 'bme280',
 		title: 'BME280 (température, humidité, pression)',
 		duration: '10 min',
-		summary: MC_SENSOR_RULE,
+		summary: 'Réutilise les deux lignes I²C du BH1750. Le BME280 sert aussi de référence de pression au capteur de CO₂.',
 		details: [
-			'VIN → rail 3V3, GND → GND, SDA → GPIO21, SCL → GPIO22.',
-			'Module 6 broches : laisser CSB et SDO non connectés.'
+			'Laisse le BH1750 en place. Déporte le BME280 de 5 à 10 cm de l’ESP32 pour ne pas mesurer la chaleur de la carte.',
+			'Relie SDA au groupe de GPIO21 et SCL à celui de GPIO22. Ajoute la masse et le 3,3 V.',
+			'Version à six broches : vérifie la fiche du module. Pour sélectionner I²C à `0x76`, CSB doit être au niveau haut et SDO au niveau bas. Laisse-les libres seulement si la carte les fixe déjà à ces niveaux.'
 		],
 		check: [
 			'Logs : `0x76` apparaît dans le scan, en plus de `0x23`.',
@@ -555,7 +618,7 @@ YAML`,
 		troubleshooting: [
 			{
 				problem: '`0x76` dans le scan mais `Wrong chip ID or no response` pour le BME280',
-				fix: 'C’est un BMP280 (pas d’humidité) : réclamer au vendeur et le remplacer par un vrai BME280. Ne pas modifier `multicapteur.yaml`, il est partagé par toutes les pièces.'
+				fix: 'Vérifie les fils et la référence. Un identifiant de puce `0x58` au lieu de `0x60` indique un BMP280 sans humidité. Dans ce cas, remplace le module par un BME280.'
 			},
 			{
 				problem: 'Le scan affiche `0x77`',
@@ -566,15 +629,20 @@ YAML`,
 	{
 		id: 'mc-tuto-09',
 		number: 9,
-		phase: 'Capteurs un par un',
-		title: 'SCD41 (CO2)',
+		phase: 'Câblage des capteurs',
+		label: 'SCD41 · CO₂',
+		module: 'scd41',
+		title: 'Ajouter le SCD41 pour mesurer le CO₂',
 		duration: '10 min + 2 min d’attente',
-		summary: MC_SENSOR_RULE,
-		details: ['VIN/VCC → rail 3V3, GND → GND, SDA → GPIO21, SCL → GPIO22.'],
+		summary: 'C’est le dernier module du bus I²C. Le SCD41 effectue une mesure toutes les 30 secondes en mode basse consommation.',
+		details: [
+			'Place le module à l’air libre, à 5–10 cm des sources de chaleur. Ne touche pas la membrane blanche et ne la recouvre pas.',
+			'Branche SDA et SCL sur les mêmes groupes que les deux autres modules. Relie GND et VIN (ou VCC) aux rails du haut. Vérifie le sens du condensateur avant la remise sous tension.'
+		],
 		check: [
 			'Logs : `0x62` apparaît dans le scan, avec `0x23` et `0x76`.',
 			'Home Assistant : CO2 apparaît après environ 1 min (une mesure toutes les 30 s), typiquement 400–1000 ppm.',
-			'Souffler doucement dessus : le CO2 monte nettement à la mesure suivante.'
+			'Reste quelques instants à proximité, sans souffler directement sur la membrane. La mesure doit réagir à l’air expiré, puis diminuer quand tu aères.'
 		],
 		troubleshooting: [
 			{ problem: 'Pas de `0x62`', fix: 'Revoir les 4 fils du SCD41.' },
@@ -587,13 +655,16 @@ YAML`,
 	{
 		id: 'mc-tuto-10',
 		number: 10,
-		phase: 'Capteurs un par un',
+		phase: 'Câblage des capteurs',
+		label: 'INMP441 · Son',
+		module: 'inmp441',
 		title: 'INMP441 (niveau sonore)',
 		duration: '10 min',
-		summary: MC_SENSOR_RULE,
+		summary: 'Le microphone utilise son propre bus audio I²S, indépendant du bus I²C. Il mesure un niveau sonore en dB, pas une valeur certifiée en dBA.',
 		details: [
 			'VDD → rail 3V3, GND → GND, **L/R → GND** (obligatoire).',
-			'WS → GPIO25, SCK → GPIO32, SD → GPIO33.'
+			'Relie WS (sélection du canal) à GPIO25, SCK (horloge) à GPIO32 et SD (données) à GPIO33. Ne confonds pas SCK avec SCL du bus I²C.',
+			'Garde le trou du micro dégagé, y compris s’il se trouve dessous. Un fil maintient L/R à la masse pour capter sur le canal gauche.'
 		],
 		check: [
 			'Home Assistant : Niveau sonore moyen et crête se mettent à jour toutes les ~30 s.',
@@ -609,10 +680,12 @@ YAML`,
 	{
 		id: 'mc-tuto-11',
 		number: 11,
-		phase: 'Capteurs un par un',
+		phase: 'Câblage des capteurs',
+		label: 'LD2410C · Présence',
+		module: 'ld2410c',
 		title: 'LD2410C (présence) : sur le rail 5 V',
 		duration: '10 min',
-		summary: MC_SENSOR_RULE,
+		summary: 'Le radar est alimenté en 5 V. Ses données passent par deux lignes série UART en logique 3,3 V, à 256 000 bauds.',
 		details: [
 			'VCC → rail **5V**, GND → GND.',
 			'TX et RX se croisent : **TX du radar → GPIO16**, **RX du radar → GPIO17**. OUT non connecté.',
@@ -634,15 +707,20 @@ YAML`,
 	{
 		id: 'mc-tuto-12',
 		number: 12,
-		phase: 'Capteurs un par un',
+		phase: 'Câblage des capteurs',
+		label: 'PMS5003 · Particules',
+		module: 'pms5003',
+		optional: true,
 		title: 'PMS5003 (particules fines, option)',
 		duration: '15 min',
 		summary: 'À faire seulement si le PMS5003 a été acheté.',
 		details: [
 			'Ouvrir `salon.yaml` et ajouter sous `packages:` la ligne ci-dessous, sans toucher au reste (seulement dans les pièces qui ont le capteur).',
 			'Câbler par **position** sur le connecteur (les couleurs varient) : broche 1 → 5V, 2 → GND, 4 → GPIO14, 5 → GPIO27. Broches 3 et 6 non connectées.',
-			'Reflasher avec `esphome run salon.yaml` : la mise à jour passe par le Wi-Fi (OTA), plus besoin du câble USB vers l’ordinateur.'
+			'Vérifie le câblage, rebranche l’alimentation USB, puis valide avec `esphome config salon.yaml`. Lance `esphome run salon.yaml` et choisis la mise à jour Wi-Fi (OTA).'
 		],
+		commandAfter: 1,
+		filename: 'salon.yaml',
 		command: `# salon.yaml : ajouter cette ligne sous packages: (ne rien supprimer d’autre)
   pms5003: !include pms5003.yaml`,
 		check: ['Le ventilateur tourne ~30 s toutes les 2 min ; PM1.0, PM2.5 et PM10 apparaissent dans Home Assistant.']
@@ -651,18 +729,21 @@ YAML`,
 		id: 'mc-tuto-13',
 		number: 13,
 		phase: 'Finalisation',
+		label: 'Test de 24 h',
 		title: 'Test d’endurance de 24 h',
 		duration: '24 h',
 		summary: 'Vérifier que Bluetooth + micro + Wi-Fi tiennent dans la RAM sur la durée.',
 		details: [
+			'Une fois les capteurs validés, enlève le bloc `logger` ajouté dans `salon.yaml` pour retrouver le niveau `INFO` de la configuration commune. Lance `esphome config salon.yaml` puis `esphome run salon.yaml` et choisis le Wi-Fi.',
 			'Laisser tourner tout le montage sur le chargeur 5 V 2 A définitif.',
-			'Suivre dans Home Assistant l’historique de Uptime et de Heap libre.'
+			'Dans Home Assistant, ouvre la fiche de l’appareil et note les valeurs **Uptime** (durée depuis le démarrage) et **Heap libre** (mémoire disponible).',
+			'Après 24 h, ouvre l’historique de ces deux entités. Cherche une chute brutale de la durée ou une baisse continue de la mémoire, plutôt que de petites variations normales.'
 		],
 		check: ['Uptime n’est jamais retombé à 0 et Heap libre reste stable.'],
 		troubleshooting: [
 			{
 				problem: 'Redémarrages ou Heap libre qui baisse',
-				fix: 'Réduire `connection_slots` (3 → 2 → 1) dans `multicapteur.yaml`. En dernier recours : ESP32-S3 (voir section Carte).'
+				fix: 'Vérifie d’abord l’alimentation et le condensateur. Si le problème persiste, réduis `connection_slots` de 3 à 2 puis à 1 dans le fichier partagé, recompile et refais le test après chaque changement.'
 			}
 		]
 	},
@@ -670,16 +751,21 @@ YAML`,
 		id: 'mc-tuto-14',
 		number: 14,
 		phase: 'Finalisation',
+		label: 'Calibration',
 		title: 'Calibrer température, CO2, son et radar',
 		duration: '1 h + 1 semaine d’observation',
 		summary: 'Ajuster les réglages pièce par pièce dans `salon.yaml`, puis reflasher en OTA.',
 		details: [
-			'Température : après 1 h en position finale, comparer « Température SCD41 » à un thermomètre fiable et ajuster `scd_temp_offset` (défaut `4.0`).',
-			'Son : comparer avec un sonomètre ou une appli calibrée, pièce calme puis bruyante, et ajuster `spl_offset` (défaut `120.0`).',
+			'Température : après 1 h en position finale, compare **Température SCD41** à un thermomètre fiable placé à côté. Ajoute l’écart (mesure moins référence) à `scd_temp_offset`. Exemple : 21,5 °C au lieu de 22 °C → 4,0 − 0,5 = **3,5**.',
+			'Son : compare le niveau moyen sur 30 s à un sonomètre. Si le micro surestime de 2 dB, diminue `spl_offset` de 120 à **118**. Sans référence, conserve le réglage et compare seulement les variations.',
 			'Ajouter ces deux réglages sous `substitutions:` dans `salon.yaml`, à côté des lignes existantes (ex. `bme280_address`) : ils remplacent ceux de `multicapteur.yaml` pour cette pièce seulement.',
-			'CO2 : la calibration automatique a besoin d’air extérieur au moins une fois par semaine (fenêtre ouverte 10 min). Sinon passer `automatic_self_calibration: false`.',
-			'Radar : si la présence est détectée à travers une cloison, décommenter et réduire `max_move_distance` / `max_still_distance` dans `multicapteur.yaml` (s’applique à toutes les pièces au prochain flash de chacune).'
+			'CO₂ : aère la pièce chaque semaine pour exposer le SCD41 à l’air extérieur. Si ce n’est pas possible, désactive la calibration automatique (`automatic_self_calibration: false` dans le bloc `scd4x` de la configuration commune) et prévois une calibration manuelle. Cette modification concerne toutes les pièces recompilées.',
+			'Radar : si la présence est détectée à travers une cloison, éloigne le module du mur, réoriente-le et refais le test pièce vide. Écarte les rideaux et les ventilateurs de son champ.',
+			'Valide avec `esphome config salon.yaml`, puis lance `esphome run salon.yaml` en Wi-Fi. Attends une heure et compare à nouveau les mesures.'
 		],
+		check: ['Les valeurs restent proches des références et le radar ne déclenche plus depuis la pièce voisine.'],
+		commandAfter: 3,
+		filename: 'salon.yaml',
 		command: `# salon.yaml : ajouter ces lignes sous substitutions: (valeurs d’exemple, ne rien supprimer d’autre)
   scd_temp_offset: "3.5"
   spl_offset: "118.0"`
@@ -688,6 +774,7 @@ YAML`,
 		id: 'mc-tuto-15',
 		number: 15,
 		phase: 'Finalisation',
+		label: 'Mise en boîtier',
 		title: 'Mise en boîtier et installation',
 		duration: '30–60 min',
 		summary: 'Placer chaque capteur là où il mesure juste, sans chaleur parasite.',
@@ -703,6 +790,8 @@ YAML`,
 		id: 'mc-tuto-16',
 		number: 16,
 		phase: 'Finalisation',
+		label: 'Autre pièce',
+		optional: true,
 		title: 'Unité suivante (autre pièce)',
 		duration: '15 min + montage',
 		summary: 'Chaque pièce a son propre fichier et donc son propre nom dans Home Assistant.',
@@ -713,10 +802,14 @@ YAML`,
 			'Refaire les étapes 5 à 15 en remplaçant `salon.yaml` par `chambre.yaml` dans **toutes** les commandes (sinon les logs et les mises à jour visent l’unité du salon).',
 			'Ne jamais flasher deux unités avec le même fichier : elles auraient le même nom et se remplaceraient dans Home Assistant.'
 		],
-		command: `cat > chambre.yaml <<'YAML'
+		commandAfter: 1,
+		command: `test -e chambre.yaml || cat > chambre.yaml <<'YAML'
 substitutions:
   room: chambre
   friendly_room: "Chambre"
+
+logger:
+  level: DEBUG
 
 packages:
   multicapteur: !include multicapteur.yaml

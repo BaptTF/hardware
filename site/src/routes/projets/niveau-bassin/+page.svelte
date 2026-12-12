@@ -64,7 +64,7 @@
 	<section id="terrain" class="scroll-mt-24 rounded-2xl border border-stone-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
 		<div class="flex flex-wrap items-start justify-between gap-4">
 			<div class="max-w-3xl space-y-2">
-				<a href="/" class="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">← Tous les projets</a>
+				<a href="/projets/" class="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">← Tous les projets</a>
 				<div class="flex flex-wrap items-center gap-2">
 					<h1 class="text-2xl font-bold tracking-tight text-stone-900 dark:text-white">
 						Niveau d’eau du bassin — LoRa solaire

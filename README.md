@@ -25,7 +25,7 @@ Priorité : `multicapteur-esp32` d'abord ; `niveau-bassin` ensuite.
 | `projects/<name>/hardware/` | Schematics, KiCad files, Gerbers, datasheets |
 | `projects/<name>/enclosure/` | CAD sources (STEP, FreeCAD, OpenSCAD) and print files (STL, 3MF) |
 | `projects/<name>/assets/` | Photos and wiring diagrams |
-| `Dockerfile` / `.github/workflows/ci-cd.yml` | Builds and pushes `ghcr.io/bapttf/hardware` (`latest` + `sha-*`), deployed via `BaptTF/vps-infra` |
+| `Dockerfile` / `.github/workflows/ci-cd.yml` | Builds and pushes `ghcr.io/bapttf/hardware` (`latest` + `sha-*`), deployed via Flux Image Automation in `BaptTF/vps-infra` |
 
 Subdirectories are optional: each project only includes what it uses.
 
