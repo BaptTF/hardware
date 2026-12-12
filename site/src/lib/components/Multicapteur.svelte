@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Cable, ChartNoAxesColumnIncreasing, CircleHelp, Clock3, CodeXml, Package, X } from '@lucide/svelte';
+	import { Cable, ChartNoAxesColumnIncreasing, CircleHelp, CircuitBoard, Clock3, CodeXml, Package, X } from '@lucide/svelte';
 	import { MULTICAPTEUR_TUTORIAL as steps } from '$lib/data/projects';
 	import { finishes, parts, sensors, twoDigits, type Part } from '$lib/data/guide';
 	import Guide from './Guide.svelte';
@@ -11,6 +11,7 @@
 			...sensors.map(sensor => `cablage-${sensor.id}`), ...finishes.map(view => view.anchor)
 		] },
 		{ id: 'firmware', label: 'Firmware', icon: CodeXml },
+		{ id: 'pcb', label: 'PCB', icon: CircuitBoard },
 		{ id: 'depannage', label: 'Dépannage', icon: CircleHelp }
 	];
 	const callouts = [
@@ -35,7 +36,7 @@
 
 <Guide {steps} {sections} {showPart} title="Multicapteur" accent="ESP32" eyebrow="Guide de montage"
 	description="Assemble ton capteur d’ambiance connecté, de la première soudure à l’intégration dans Home Assistant."
-	facts={[{ icon: Clock3, label: '≈ 3 h de montage' }, { icon: ChartNoAxesColumnIncreasing, label: 'Intermédiaire' }]}
+	facts={[{ icon: Clock3, label: '≈ 3 h pour le prototype' }, { icon: ChartNoAxesColumnIncreasing, label: 'Intermédiaire' }]}
 	image="/multicapteur.webp" alt="Vue illustrative de l’ESP32 et de ses trois capteurs I²C, sans indication de brochage"
 	completion="Guide terminé ! Retrouve tes mesures dans la fiche de l’appareil sur Home Assistant.">
 	{#snippet annotations()}

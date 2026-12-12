@@ -12,6 +12,7 @@
 	let labels = $state<boolean>();
 	let withPms = $state(true);
 	const showLabels = $derived(labels ?? !finish);
+	const boardOnly = $derived(finish?.id === 'pcb' || finish?.id === 'equipe');
 	let markers = $state.raw<Marker[]>([]);
 	let focus = $state('');
 	const pins = $derived(selected ? connections(selected.id) : []);
@@ -101,7 +102,7 @@
 	</div>
 	<aside>
 		{#if finish}
-			<div class="heading"><strong>Finitions</strong><span class="label-mono">Concept</span></div>
+			<div class="heading"><strong>MC-A</strong><span class="label-mono">Prototype</span></div>
 			<nav class="finishes" aria-label="Finitions du multicapteur">
 				{#each finishes as option}
 					<a href="#{option.anchor}" aria-current={option === finish ? 'page' : undefined}>
@@ -110,11 +111,12 @@
 					</a>
 				{/each}
 			</nav>
-			{#if viewer}
+			{#if viewer && !boardOnly}
 				<label><input type="checkbox" bind:checked={withPms} onchange={showStage} /> Inclure le PMS5003</label>
-			{:else}
-				<p role="status">{failed ? '3D interactive indisponible. Les quatre illustrations restent accessibles.' : 'Chargement de la vue 3D…'}</p>
+			{:else if !viewer}
+				<p role="status">{failed ? '3D interactive indisponible. Les six illustrations restent accessibles.' : 'Chargement de la vue 3D…'}</p>
 			{/if}
+			<a class="back" href="#pcb"><ArrowRight size={16} />Fabriquer cette carte</a>
 		{:else if !viewer}
 			<p role="status">{failed ? 'Vue 3D indisponible sur cet appareil. L’image montre le montage complet. Utilise le schéma 2D pour isoler un capteur.' : 'Chargement de la vue 3D…'}</p>
 		{:else if selected}
@@ -156,11 +158,11 @@
 </div>
 {#if finish}
 	<div class="help">
-		<p>{viewer ? 'Fais glisser pour tourner. Active les repères pour identifier les modules.' : 'Illustration avec le PMS5003 en option.'}</p>
-		<a href={poster} download><Download size={15} />Image HD avec PMS5003</a>
+		<p>{viewer ? 'Fais glisser pour tourner. Active les repères pour identifier les éléments.' : caption}</p>
+		<a href={poster} download><Download size={15} />Image HD{boardOnly ? '' : ' avec PMS5003'}</a>
 	</div>
 	<p class="description" aria-live="polite"><strong>{finish.title}.</strong> {finish.description}
-		{#if viewer && !withPms && finish.id !== 'ferme'}L’emplacement à gauche est libre car le PMS5003 est masqué.{/if}
+		{#if viewer && !withPms && !boardOnly && finish.id !== 'ferme'}L’emplacement à gauche est libre car le PMS5003 est masqué.{/if}
 	</p>
 {:else}
 	<div class="help">
@@ -193,7 +195,7 @@
 	.heading strong { font-size: 16px; letter-spacing: -.035em; }
 	.heading .label-mono { font-size: 11px; color: var(--accent-text); }
 	.finishes { display: grid; gap: 8px; }
-	.finishes a { display: flex; align-items: center; gap: 10px; padding: 10px 6px; line-height: 1.45; border: 1px solid var(--line); border-radius: 10px; }
+	.finishes a { display: flex; align-items: center; gap: 10px; padding: 6px; line-height: 1.45; border: 1px solid var(--line); border-radius: 10px; }
 	.finishes a:hover, .finishes a[aria-current] { border-color: var(--accent); color: var(--accent-text); }
 	.finishes a[aria-current] { background: var(--tint); }
 	.finishes img { width: 32%; }

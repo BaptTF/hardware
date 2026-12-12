@@ -1,0 +1,18 @@
+﻿Repères;Quantité;Référence ou spécification;Montage
+PCB;1;MC-A FR4 1,6 mm 2 couches cuivre 35 µm par face;Prototype après contrôle du gabarit
+J1 J2;2;Barrette femelle droite traversante 1×19 pas 2,54 mm hauteur 8,5 mm;Entraxe entre rangées 25,40 mm
+J3;1;JST B6B-XH-A + XHP-6 précâblé pas 2,50 mm;Micro
+J4 J8;2;JST B5B-XH-A + XHP-5 précâblé pas 2,50 mm;Radar et PMS optionnel. Ne pas câbler la position 5
+J5 J6 J7;3;JST B4B-XH-A + XHP-4 précâblé pas 2,50 mm;BH1750 BME280 SCD41
+J9;1;JST B2B-XH-A + XHP-2 précâblé 22 AWG;Entrée 5 V régulée. 1 positif 2 masse
+J10;1;Barrette mâle 1×2 pas 2,54 mm + cavalier isolé;RUN ouvert pendant la recette à vide
+J11;0;Trois pastilles de mesure 3V3 GND 5V;Ne pas peupler
+U1;1;Microchip MCP1826S-3302E/AB TO-220-3 vertical 3,3 V;1 IN 2 GND 3 OUT. Languette côté antenne
+C1 C2;2;4,7 µF X7R ≥ 16 V radial entraxe 5 mm;C2 ≥ 1 µF effectif à 3,3 V. Empreinte 6 × 2,5 mm. Si plus épais vérifier les jeux U1 et J10 avant achat
+C3 C4;2;100 nF X7R ≥ 10 V radial entraxe 5 mm corps ≤ 6 × 2,5 mm;Complètent le découplage local des modules
+C5;1;100 µF 10 V radial Ø ≤ 8 mm entraxe 3,5 mm ESR ≤ 1 ohm;Bande négative côté droit vers J7
+R1;1;100 kΩ 1/4 W axial DIN0207 entraxe 7,62 mm;SD vers masse si rappel absent du module
+R2 R3;0;4,7 kΩ 1/4 W axial DIN0207 entraxe 7,62 mm;Ne pas peupler sauf si les rappels I²C manquent
+Alimentation;1;Chargeur USB-A 5 V régulé 2 A certifié + cordon de sortie 5 V vers XHP-2;Vérifier courant et polarité au multimètre avant J9
+Faisceaux;1 lot;Fils souples isolés gaines thermo et étiquettes + câble PMS5003 8 contacts 1,25 mm si retenu;Adapter chaque extrémité aux inscriptions du module
+Fixations;1 lot;4 vis pour plastique Ø 3 mm sous tête 6 mm et 4 de 8 mm pour le couvercle;Essai sur éprouvette avant serrage. Isoler les modules et fixer les fils

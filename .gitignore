@@ -21,6 +21,7 @@ target/
 *-backups/
 *.kicad_pcb-bak
 *.kicad_sch-bak
+*.kicad_prl
 *.lck
 fp-info-cache
 _autosave-*

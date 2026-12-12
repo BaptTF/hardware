@@ -134,12 +134,13 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 
 	function showFinish(id: Finish['id'], includePms: boolean) {
 		const exploded = id === 'eclate';
-		const offset = new Vector3(4, 41, -21);
+		const pcb = id === 'pcb' || id === 'equipe';
+		const offset = new Vector3(4, 52, -25);
 		anchors = [];
 		for (const child of model.children) {
 			if (child.name.endsWith('Label')) {
 				const part = child.name.slice(0, -5);
-				if (id !== 'ferme' && (includePms || part !== 'pms5003')) {
+				if (!pcb && id !== 'ferme' && (includePms || part !== 'pms5003')) {
 					const position = child.position.clone();
 					if (exploded) position.add(offset);
 					anchors.push({ id: part, position });
@@ -147,21 +148,31 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 				continue;
 			}
 			child.position.set(0, 0, 0);
-			if (child.name === 'base') {
+			if (pcb) {
+				child.visible = child.name === 'carrier' || (id === 'equipe' && ['components', 'esp32'].includes(child.name));
+			} else if (child.name === 'base') {
 				child.visible = id !== 'soude';
 			} else if (child.name === 'lid') {
 				child.visible = exploded || id === 'ferme';
-				if (exploded) child.position.set(8, 88, -44);
+				if (exploded) child.position.set(8, 110, -52);
 			} else {
 				child.visible = includePms || !['harness', 'pms5003'].includes(child.name);
 				if (exploded) child.position.copy(offset);
 			}
 		}
-		if (id === 'ferme') {
+		if (pcb) {
 			anchors = [
-				{ id: 'bh1750', position: new Vector3(26, 35, -26) },
-				{ id: 'inmp441', position: new Vector3(27, 35, 29) },
-				{ id: 'USB-C', position: new Vector3(-11, 8, 47) }
+				{ id: 'J3 · Micro', position: new Vector3(-32, 15, -14) },
+				{ id: 'J8 · PM', position: new Vector3(-32, 15, 4) },
+				{ id: 'J9 · 5 V', position: new Vector3(-36, 15, 31) },
+				{ id: 'J5–7 · I²C', position: new Vector3(32, 15, -23) },
+				{ id: 'J4 · Radar', position: new Vector3(29, 15, 25) }
+			];
+		} else if (id === 'ferme') {
+			anchors = [
+				{ id: 'bh1750', position: new Vector3(38, 41, -26) },
+				{ id: 'inmp441', position: new Vector3(-42, 41, -26) },
+				{ id: '5 V · J9', position: new Vector3(-37, 13, 66) }
 			];
 		}
 		renderer.shadowMap.needsUpdate = true;
@@ -171,18 +182,23 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 			return;
 		}
 		lastSelection = id;
-		if (exploded) {
-			center.set(4, 62, -22);
+		if (pcb) {
+			center.set(0, 14, 4);
+			perspective.set(55, 360, 170);
+			frameWidth = 124;
+			frameHeight = id === 'pcb' ? 76 : 98;
+		} else if (exploded) {
+			center.set(4, 76, -26);
 			perspective.set(110, 140, 244);
-			frameWidth = 235;
-			frameHeight = 226;
+			frameWidth = 284;
+			frameHeight = 275;
 		} else {
-			center.set(0, 14, 0);
-			perspective.set(66, id === 'ferme' ? 209 : 345, 244);
-			frameWidth = 208;
-			frameHeight = 137;
+			center.set(0, 18, 0);
+			perspective.set(66, id === 'ferme' ? 209 : 382, 244);
+			frameWidth = 253;
+			frameHeight = 184;
 		}
-		view('perspective');
+		view(id === 'pcb' ? 'top' : 'perspective');
 		resize();
 	}
 

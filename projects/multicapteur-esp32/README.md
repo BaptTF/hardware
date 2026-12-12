@@ -66,15 +66,60 @@ flowchart LR
 Placement : BME280 et SCD41 au bout de fils (≥ 5-10 cm), loin de l'ESP32, du LD2410C et du PMS5003 (chaleur) ; SCD41 et PMS5003 avec circulation d'air ;
 BH1750 face à la lumière ; INMP441 trou de micro dégagé ; LD2410C face à la pièce, pas derrière du métal. I2C à 100 kHz, fils courts.
 
-### Variante soudée et boîtier imprimé en 3D
-[Carte soudée](https://hardware.bapttf.com/#soude) · [Boîtier ouvert](https://hardware.bapttf.com/#boitier) · [Fermé](https://hardware.bapttf.com/#boitier-ferme) · [Vue éclatée](https://hardware.bapttf.com/#boitier-eclate)
+### MC-A : carte porteuse, révision de prototype
+[Fabrication et carnet](https://hardware.bapttf.com/#pcb) · [PCB nu](https://hardware.bapttf.com/#pcb-nu) · [Équipé](https://hardware.bapttf.com/#pcb-equipe) · [Faisceaux](https://hardware.bapttf.com/#soude) · [Boîtier ouvert](https://hardware.bapttf.com/#boitier) · [Fermé](https://hardware.bapttf.com/#boitier-ferme) · [Vue éclatée](https://hardware.bapttf.com/#boitier-eclate)
 
-Concept hors panier : carte support sur mesure, modules sur barrettes soudées, PMS5003 optionnel sur faisceau court. Les pistes sont illustratives ; ni le circuit ni la coque ne sont validés pour fabrication.
-Hors tension, relever les dimensions des modules, barrettes, condensateur et fiche USB-C. Prévoir quatre entretoises avec un jeu sous les soudures, vérifier que le couvercle ne touche pas la membrane du SCD41 et ne pince aucun câble.
-Aligner les grilles avec le PMS5003 et la zone BME280/SCD41, la fenêtre avec le BH1750, les perforations avec le véritable orifice du micro. Tester les mesures après une heure en boîtier fermé, notamment l’échauffement par la carte support.
+[Projet KiCad 10](hardware/MC-A.kicad_pro) · [Schéma](hardware/MC-A.kicad_sch) · [PCB](hardware/MC-A.kicad_pcb) · [Pièces hors panier](hardware/MC-A.csv) · [Coque OpenSCAD](enclosure/MC-A.scad).
+**Non testé physiquement.** Les contrôles ERC, DRC, parité et liste des connexions ne valident ni les variantes AliExpress, ni les tensions, ni la RF, ni l’ajustement.
+Le schéma et le PDF du PCB font foi pour les prises ; les dessins de la plaque d’essai ne décrivent pas l’alimentation de la MC-A.
+
+#### Avant le devis
+1. Valider le prototype de la section 6 pendant 24 h. Photographier les deux faces des modules avec une règle, relever références, ordre, entraxes, hauteur avec barrettes, dimensions des connecteurs et orifices.
+2. Imprimer le [gabarit A4](https://hardware.bapttf.com/pcb/MC-A-gabarit.pdf) à 100 % sans ajustement, vérifier 96 × 60 mm puis présenter le DevKit sans forcer. USB en bas, antenne dans l’encoche, J1 à gauche (3V3 → 5V), J2 à droite (GND → CLK). 19 contacts par côté, pas 2,54 mm, longueur entre axes extrêmes 45,72 mm, écartement des rangées 25,40 mm.
+3. Comparer les 38 positions au [DevKitC V4 WROOM](https://documentation.espressif.com/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html) et confirmer l’entrée 5 V de la carte Type-C. La [carte de référence](https://dl.espressif.com/dl/schematics/esp32_devkitc_v4_dimensions.pdf) ne garantit pas les dimensions du clone. Si différent, corriger KiCad, les rendus et les exports.
+4. Ouvrir le ZIP Gerber dans GerbView : contrôler 2 cuivres, 2 masques, 2 sérigraphies, contour avec encoche, perçages PTH et NPTH dont 4 trous Ø 3,2 mm. [Devis de PCB nu](https://jlcpcb.com/help/article/how-to-generate-gerber-and-drill-files-in-kicad-9) : FR-4 1,6 mm, 2 couches 1 oz, vernis vert, sérigraphie blanche, finition sans plomb, ni assemblage ni pochoir. Comparer les frais livrés à Montréal ; monter un exemplaire avant la série.
+
+#### Soudure et câbles
+Hors tension, souder côté inférieur avec extraction et lunettes. Commencer par R1 (100 kΩ SD–GND si absent du module [INMP441](https://product.tdk.com/system/files/dam/doc/product/sw_piezo/mic/mems-mic/data_sheet/inmp441.pdf)). Laisser R2/R3 non peuplées par défaut : n’ajouter les 4,7 kΩ que si les rappels I²C manquent. Vérifier le découplage 100 nF sur le micro.
+Présenter C1–C4, J10 sans cavalier et les embases [JST-XH 2,50 mm](https://www.jst.com/wp-content/uploads/2021/01/eXH.pdf) selon la sérigraphie. Pointer une broche puis contrôler l’alignement. Aligner J1/J2 avec le DevKit, pointer les extrémités, laisser refroidir et retirer le DevKit pour finir. U1 TO-220 languette côté antenne ; C5 bande négative côté J7. J11 reste nu.
+Repérer le contact 1 (carré, à gauche sur les XH, vue de dessus). Prendre des XHP précâblés ; vérifier chaque conducteur par continuité avant raccordement aux inscriptions des modules, isoler et étiqueter. Avec barrettes déjà soudées, utiliser des embouts femelles isolés côté module. Les prises ne garantissent pas la polarité du câble acheté.
+
+| Prise MC-A | Dans l’ordre des contacts 1 → n | Vérification |
+|---|---|---|
+| J3 INMP441 | VDD 3,3 V, GND, SCK, SD, WS, L/R à GND | GPIO32, 33, 25 ; câble 3–5 cm |
+| J4 [LD2410C](https://d.hlktech.net/download/HLK-LD2410C/1/HLK%20LD2410C%20Human%20%20Presence%20Sensor%20Module%20Data%20Sheet%20V1.00.pdf) | 5V, GND, TX radar, RX radar, libre | GPIO16, 17 ; OUT libre. Module vu antennes de face, contacts en haut : TX RX OUT GND VCC |
+| J5 BH1750, J6 BME280, J7 SCD41 | 3,3 V, GND, SCL, SDA | GPIO22 puis 21 ; modules compatibles 3,3 V, ≤ 15 cm, vérifier les niveaux au repos |
+| J8 [PMS5003](https://cdn-shop.adafruit.com/product-files/3686/plantower-pms5003-manual_v2-3.pdf) | 5V, GND, TX PMS, RX PMS, libre | câble du PMS : 1, 2, 5, 4 ; GPIO27, 14 ; 3/6/7/8 libres |
+| J9 entrée | +5 V régulé, GND | 2 A disponibles, vérifier au voltmètre avant connexion ; pas de protection contre l’inversion |
+| J10 RUN | 5V entrée, 5V DevKit | cavalier installé en fonctionnement seulement |
+| J11 points de mesure | 3,3 V capteurs, GND, 5 V | en haut, milieu, bas ; ne pas alimenter par cette prise |
+
+#### Recette MC-A, distincte de la breadboard
+**Jamais d’USB sur le DevKit installé.** Pour flasher en USB, couper J9 et retirer le DevKit. Sur carte : J9 seule et journaux/OTA par le réseau. Enlever J10 ne coupe ni U1 ni les prises capteurs : ne pas laisser les signaux injecter du courant dans un DevKit éteint.
+1. Sans modules, J10 ouvert : loupe, continuité des liaisons et absence de court-circuit persistant entre rails hors tension. Vérifier au voltmètre le cordon de sortie 5 V du chargeur certifié ; jamais de tension secteur dans la coque.
+2. Alimenter J9 seule, si possible sur alimentation de labo limitée à 100 mA à vide. Noir COM sur J11.2, rouge V/Ω en tension continue : J11.3 ≈ 5 V, J11.1 ≈ 3,3 V. Contrôler chaque sortie. Arrêter si surchauffe, limitation persistante, polarité ou tension incorrecte.
+3. Couper J9, fermer J10, vérifier à vide que J1.19 reçoit 5 V puis couper. Passer à la source régulée 5 V / 2 A. Installer le DevKit flashé seul, vérifier Wi-Fi, puis ajouter J5, J6, J7, J3, J4, J8 optionnel, J9 débranchée à chaque intervention. Critères des étapes 7–12, pas leur alimentation USB.
+4. U1 [MCP1826S-3302E/AB](https://ww1.microchip.com/downloads/en/DeviceDoc/22057B.pdf) alimente les capteurs 3,3 V indépendamment de J1.1, non raccordé. Pic [SCD41](https://sensirion.com/media/documents/E0F04247/631EF271/CD_DS_SCD40_SCD41_Datasheet_D1.pdf) 205 mA à 3,3 V ; dissipation instantanée correspondante ≈ 0,35 W dans U1. Réserver > 200 mA à 5 V au radar, 100 mA au PMS. Contrôler les rails en charge, l’échauffement et l’ondulation au SCD41 (< 30 mV crête à crête, oscilloscope pendant CO₂ et Wi-Fi).
+5. Boîtier d’étude 200 × 120 × 40,2 mm hors vis, PCB à 5 mm au-dessus du fond sur 4 plots, entraxes 88 × 52 mm. Vérifier l’encombrement avec faisceaux et le dessous des soudures ; imprimer une éprouvette des supports et avant-trous Ø 2,5 mm avant les deux pièces à plat. Tester le maintien des cartes et ajouter une retenue isolante adaptée avant installation verticale. Immobiliser le cordon avec un collier dans les deux pontets et protéger sa traversée. Marquages du couvercle illustratifs.
+6. Dégager l’antenne, le micro côté orifice et la fenêtre du BH1750. LD2410C face à la pièce. Isoler le flux du PMS et les vibrations du [SCD41](https://sensirion.com/media/documents/0D0C9129/623B1183/Sensirion_CO2_Sensors_SCD4x_design-in_guide.pdf), laisser libres les deux passages d’air. Comparer ouvert/fermé après stabilisation d’une heure, contrôler le radar pièce vide, Wi-Fi, son et CO₂, répéter l’endurance 24 h. Exporter le carnet par appareil.
+
+#### Reproduire les fichiers
+Depuis la racine avec KiCad 10 et ses bibliothèques standard initialisées : `python projects/multicapteur-esp32/hardware/export.py site/static/pcb`. Le script contrôle ERC, DRC, parité, 13 réseaux et 9 GPIO des YAML avant de publier les PDF, la nomenclature et les archives.
+Pour les vues 3D, préparer un répertoire temporaire vide `$work`, puis depuis `projects/multicapteur-esp32/` :
+```bash
+kicad-cli pcb export glb --no-components --include-tracks --include-pads --include-zones --include-silkscreen --include-soldermask --user-origin 138x95mm -o "$work/carrier.glb" hardware/MC-A.kicad_pcb
+gltfpack -i "$work/carrier.glb" -o "$work/rigid.glb" -noq
+openscad -D 'part="base"' -o "$work/base.stl" enclosure/MC-A.scad
+openscad -D 'part="lid"' -o "$work/lid.stl" enclosure/MC-A.scad
+for mode in glb pcb equipe soude ouvert ferme eclate; do blender -b --python-exit-code 1 -P enclosure/render.py -- "$work" "$mode"; done
+gltfpack -i "$work/mca.glb" -o ../../site/static/finition-esp32.glb -kn -cc -ce ext -vp 16
+for mode in pcb equipe soude ouvert ferme eclate; do magick "$work/a-$mode.png" -channel A -level '7%,100%' +channel -modulate '102,105,100' -quality 90 "../../site/static/esp32-$mode.webp"; done
+```
+Blender 5.1, gltfpack 1.1, OpenSCAD 2021.01 ; `MC_FONT` facultatif pour Liberation Sans Bold. Contour, trous et sérigraphie issus de KiCad, coque issue d’OpenSCAD ; composants, câbles, vis et jeux modélisés séparément, à ajuster après mesures.
 
 ## 4. Alimentation
 Chargeur USB 5 V certifié (CSA/UL) + câble. **Jamais de 120 V exposé.** Un module HLK-PM01 (3 W / 600 mA) n'est envisageable que bien encapsulé et monté par une personne compétente ; il est trop juste ici.
+Sur plaque d’essai, vérifier que la carte autorise la charge externe sur 5V/VIN depuis l’USB et mesurer la tension aux bornes du radar. Si insuffisante, ne pas utiliser cette sortie et ne pas rajouter de deuxième alimentation sur VIN.
 Estimation (valeurs de datasheet, non remesurées) : ESP32 WiFi+BLE ≈ 0,25 A (pointes plus hautes), LD2410C ≈ 0,08 A, PMS5003 ≈ 0,1 A, autres ≈ 0,02 A
 → ≈ 0,45-0,5 A à 5 V (≈ 2,5 W). Prendre un chargeur ≥ 1 A (2 A conseillé).
 - Alimentation utilisée : **alimentation 5 V 2 A déjà possédée**.

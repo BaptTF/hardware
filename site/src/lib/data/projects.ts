@@ -568,7 +568,7 @@ YAML
 			'Effectue les contrôles ci-dessous, puis débranche à nouveau l’USB. Réserve deux groupes de cinq trous distincts pour les signaux SDA et SCL.'
 		],
 		check: [
-			'Si un multimètre est disponible : USB branché, ≈ 3,3 V entre rail 3V3 et GND, ≈ 5 V entre rail 5V et GND.',
+			'Vérifie au multimètre les rails 3,3 V et 5 V par rapport à GND. Sur certains DevKit, VIN n’est pas une sortie 5 V exploitable depuis l’USB. Si la tension chute ou si la sortie n’est pas documentée pour cette charge, ne branche pas le radar ni le PMS sur ce rail.',
 			'L’ESP32 démarre toujours normalement (LED allumée, appareil en ligne dans Home Assistant).'
 		],
 		warning: 'Un condensateur électrolytique monté à l’envers chauffe et peut éclater : bande « − » vers GND.'
@@ -782,7 +782,7 @@ YAML
 			'BME280 et SCD41 au bout de fils de 5–10 cm, dans une zone aérée, loin de l’ESP32, du LD2410C et du PMS5003 (ils chauffent).',
 			'LD2410C face à la pièce, derrière du plastique fin (PLA/PETG), jamais derrière du métal.',
 			'BH1750 face à la lumière ambiante ; trou du micro INMP441 dégagé.',
-			'Alimentation : uniquement le chargeur USB 5 V certifié. Les mises à jour suivantes se font en OTA (`esphome run salon.yaml`).'
+			'Sur la plaque d’essai : chargeur USB 5 V certifié. Sur le PCB MC-A : entrée J9 seule, jamais d’USB sur le DevKit installé. Les mises à jour suivantes se font en OTA (`esphome run salon.yaml`).'
 		],
 		check: ['Après 1 h dans le boîtier, les valeurs restent cohérentes avec celles de la breadboard (refaire l’étape 14 si la température a dérivé).']
 	},
