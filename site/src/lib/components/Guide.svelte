@@ -181,6 +181,21 @@
 	.tabs a { height: 62px; border-bottom: 3px solid transparent; padding: 3px 2px 0; }
 	.tabs a[aria-current] { color: var(--accent-text); border-color: var(--accent); font-weight: 750; }
 	.tabs a:hover, .print:hover { color: var(--accent-text); }
+	.tabs nav:has(a:nth-child(8)) { gap: clamp(12px, 1.6vw, 23px); }
+	.tabs nav:has(a:nth-child(8)) a { white-space: nowrap; gap: 5px; }
+	@media (width < 1100px) {
+		.tabs nav:has(a:nth-child(8)) { width: 100%; justify-content: space-between; gap: 7px; }
+		.tabs nav:has(a:nth-child(8)) a { flex-direction: column; font-size: clamp(11px, 1.8vw, 14px); }
+		.tabs nav:has(a:nth-child(8)) + .print { display: none; }
+	}
+	@media (width < 570px) {
+		.tabs nav:has(a:nth-child(8)) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+		.tabs nav:has(a:nth-child(8)) a { flex-direction: row; font-size: clamp(10px, 2.6vw, 13px); height: 38px; justify-content: center; gap: 3px; }
+		.tabs nav:has(a:nth-child(8)) :global(svg) { width: 14px; }
+	}
+	@media (width < 400px) {
+		.tabs nav:has(a:nth-child(8)) :global(svg) { display: none; }
+	}
 	.print { font-size: 14px; }
 	.content { padding: 32px 0 64px; }
 	.guide { display: grid; grid-template-columns: minmax(260px, 24%) 1fr; align-items: start; gap: 28px; }

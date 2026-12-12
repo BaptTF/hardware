@@ -34,7 +34,7 @@
 				<div class="flex flex-wrap gap-3">
 					<a class="button primary" href="{project.href}/#tutoriel">{esp ? 'Tutoriel' : 'Plan de montage'} · {done}/{steps.length} <ArrowRight size={16} /></a>
 					<a class="button" href="{project.href}/#achats">Matériel · {checklist.countChecked(items.map(i => i.id))}/{items.length}</a>
-					{#if !esp}<a class="button" href="{project.href}/">Étude terrain</a>{/if}
+					{#if !esp}<a class="button" href="{project.href}/#montage">Station 3D</a>{/if}
 				</div>
 			</div>
 		</article>

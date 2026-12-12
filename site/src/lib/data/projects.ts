@@ -37,17 +37,17 @@ export const PROJECTS: ProjectSummary[] = [
 		slug: 'niveau-bassin',
 		title: 'Niveau d’eau du bassin — LoRa solaire',
 		shortTitle: 'Niveau Bassin',
-		status: 'idea',
+		status: 'design',
 		platform: 'ESP32-S3 + LoRa 868 MHz (SX1262)',
 		integration: 'Home Assistant (homeassistant, Pi 4)',
 		location: 'Alpes du Sud · 209 m, +26,7 m',
-		budgetSummary: '~130 € (sans solaire) · ~143 € (solaire + A02YYUW)',
+		budgetSummary: 'Dès 115,90 € hors pack, fixation et PCB · scénario C',
 		description:
 			'Mesure autonome du niveau d’eau du bassin en amont de la maison (209 m, pente +26,7 m, zone boisée) via LoRa P2P 868 MHz et sonde ultrasons étanche IP67 A02YYUW, relayée vers Home Assistant par un récepteur ESPHome.',
 		highlights: [
 			'Profil IGN RGE ALTI + orthophoto + ensoleillement PVGIS',
-			'Liaison LoRa SX1262 SF9–10 (~10–30 dB de marge estimée)',
-			'Option sans solaire (2×18650 > 1 an @ 15 min) sans risque gel Li-ion'
+			'Deux Heltec et un essai radio avant fabrication',
+			'Pack 1S2P sans recharge sur place · autonomie à mesurer'
 		],
 		href: '/projets/niveau-bassin'
 	}
@@ -972,12 +972,12 @@ export const BASSIN_BOM: BassinBomItem[] = [
 	{
 		id: 'nb-18650',
 		name: 'Accus LiitoKala 18650 3400 mAh (lot)',
-		role: 'Stockage énergie (1 cellule avec solaire, 2 cellules en parallèle pour scénario C)',
+		role: 'Stockage énergie des variantes solaires uniquement',
 		url: 'https://fr.aliexpress.com/item/1005010576713983.html',
 		unitPrice: 13.99,
-		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { A2: 1, A1: 1, B: 1 },
 		status: 'verified',
-		notes: 'Vérifier le nombre de cellules incluses dans le lot à 13,99 € au panier. Alternative LiFePO4 32700 6000 mAh à 9,99 € (1005011856456378).'
+		notes: 'Vérifier protections et compatibilité du chargeur. Non retenu pour la station C : choisir un pack assemblé et protégé.'
 	},
 	{
 		id: 'nb-box-ip65',
@@ -1032,7 +1032,15 @@ export const BASSIN_BOM: BassinBomItem[] = [
 		unitPrice: null,
 		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
 		status: 'accessory',
-		notes: 'Ajouter un tube/mât ~5 m si le test terrain LoRa montre une marge trop faible à 2 m.'
+		notes: 'Tester plusieurs positions accessibles avant de choisir la fixation. Un seul mât de 5 m ne dégage pas le relief.'
+	},
+	{
+		id: 'nb-bracket',
+		name: 'Potence, traversée SMA à joint et fixations',
+		role: 'Adapter la longueur et les entraxes au bassin, protéger le câble et vérifier la tenue du support.',
+		unitPrice: null,
+		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
+		status: 'accessory'
 	}
 ];
 
@@ -1109,7 +1117,7 @@ export const BASSIN_TUTORIAL: AssemblyStep[] = [
 		title: 'Tester la liaison sur 209 mètres',
 		duration: '1 h',
 		summary: 'Le relief coupe la ligne de vue. Seul un essai sur place permet de savoir si les messages arrivent malgré les arbres.',
-		needs: ['Deux Heltec Wireless Stick Lite V3 en bande EU868, deux antennes 868 MHz et deux alimentations USB.', 'Un programme de test compatible SX1262 avec compteur de paquets, à préparer séparément.'],
+		needs: ['Deux Heltec Wireless Stick Lite V3 en bande EU868, deux antennes 868 MHz et deux alimentations USB.', 'Archive de l’onglet Firmware : maison.yaml sur le récepteur, profil radio sur l’émetteur.'],
 		details: [
 			'Sur table, monte les antennes puis programme une carte en émission et l’autre en réception. Utilise les mêmes fréquence, bande passante (125 kHz), facteur d’étalement (SF9) et codage. Respecte la puissance rayonnée et le temps d’émission autorisés dans la sous-bande choisie.',
 			'Vérifie que le compteur progresse à courte distance. Place ensuite le récepteur côté maison et emporte l’émetteur au bassin. Oriente les deux antennes à la verticale et commence à environ 2 m du sol.',
@@ -1127,13 +1135,13 @@ export const BASSIN_TUTORIAL: AssemblyStep[] = [
 		label: 'Préparer l’émetteur',
 		title: 'Préparer le capteur côté bassin',
 		duration: '1–2 h',
-		summary: 'Parcours de référence : scénario C, capteur A02YYUW sans solaire. Le brochage exact et le programme restent à valider sur la révision reçue.',
+		summary: 'Parcours de référence : scénario C sans solaire. Teste la sonde A02YYUW avec le profil banc avant de préparer le coffret.',
 		details: [
-			'Hors tension, compare le schéma de ta Heltec au câble DFRobot. Identifie Vext 3,3 V, GND et un GPIO libre pour la réception UART. Vext est une sortie commutée, pas le GPIO qui la commande. Confirme le mode de la broche RX du capteur dans sa notice.',
+			'Hors tension, repère Ve et GND en haut à gauche de la Heltec, USB en haut. TX de la sonde va sur GPIO18, neuvième contact de droite. Isole RX pour le mode filtré. Vérifie le dessin dans PCB avant de souder.',
 			'Relie les masses, le TX du capteur à la réception UART de la carte et VCC à la sortie vérifiée. Branche l’antenne, puis alimente par USB, batterie déconnectée. Compare trois distances connues avec une cible plane.',
-			'Pour le programme PlatformIO/Arduino, prévois RadioLib et désactive le Wi-Fi. À chaque réveil, attends trois trames valides du capteur, prends la médiane et envoie distance, tension et compteur avec un contrôle CRC8. Ne publie pas de valeur si la lecture échoue.',
+			'Le programme RadioLib sans Wi-Fi envoie la médiane de trois trames valides, le compteur et un CRC8. Après 2,5 s sans trois mesures, il signale une valeur absente. La tension est réservée au profil bassin.',
 			'Avant le deep sleep : couper `Vext`, passer le SX1262 en veille et mettre les GPIO UART en `INPUT` (haute impédance) pour éviter toute fuite par les diodes de protection du capteur.',
-			'Une fois les essais USB terminés, débranche la carte. Pour le scénario C, vérifie le connecteur et la polarité du pack protégé 1S2P. Ne branche jamais un pack 2S sur une entrée 1S.'
+			'Flashe le profil bassin puis débranche l’USB. Vérifie le connecteur et la polarité au multimètre avant de brancher le pack protégé 1S2P. Ne branche jamais un pack 2S sur une entrée 1S.'
 		],
 		check: ['La distance varie dans le bon sens avec la cible. Le compteur avance à chaque réveil et le capteur est hors tension entre deux mesures.'],
 		warning:
@@ -1163,9 +1171,9 @@ export const BASSIN_TUTORIAL: AssemblyStep[] = [
 		duration: '30 min',
 		summary: 'Déployer la passerelle LoRa → Wi-Fi vers Home Assistant.',
 		details: [
-			'Prépare un fichier ESPHome pour la seconde Heltec. Renseigne les broches SX1262 de la révision reçue, les mêmes paramètres radio que l’émetteur et le Wi-Fi de la maison via `!secret`. Le dépôt ne contient pas encore ce fichier.',
-			'Dans `sx126x` → `on_packet`, vérifie la longueur, le CRC8 et le compteur avant de décoder les millimètres et millivolts. Conserve la date de la dernière trame valide. Expose RSSI et SNR pour le diagnostic.',
-			'Valide le fichier avant le premier flash USB. Antenne branchée, teste avec l’émetteur proche et vérifie dans les journaux que le compteur et la distance correspondent.',
+			'Reprends le récepteur maison.yaml programmé à l’étape 2. Renseigne dans Firmware les distances et seuils réels, télécharge le YAML personnalisé et conserve pond.h et tes secrets locaux.',
+			'Valide le fichier avec `esphome config maison.yaml` puis lance `esphome run maison.yaml` via le réseau. Le récepteur vérifie la trame, le CRC8 et le compteur puis publie la distance, la tension et les diagnostics radio.',
+			'Vérifie la session, le compteur et les millimètres dans les journaux. Le profil radio sans sonde ne doit pas générer de hauteur.',
 			'Place ensuite le récepteur à l’emplacement retenu. Utilise un chargeur USB 5 V dédié, pas un port du Raspberry Pi.'
 		],
 		check: ['La carte rejoint le Wi-Fi et les données décodées correspondent aux mesures de l’émetteur. Un message invalide ne remplace pas la dernière valeur.']
@@ -1180,7 +1188,7 @@ export const BASSIN_TUTORIAL: AssemblyStep[] = [
 		summary: 'Adopter le récepteur et créer les capteurs calculés & alertes.',
 		details: [
 			'Dans Home Assistant, ouvre **Paramètres → Appareils et services → ESPHome**. Ajoute le récepteur et vérifie les entités distance, tension et compteur.',
-			'Crée un capteur modèle : hauteur d’eau en cm = distance au fond en cm − distance mesurée en mm ÷ 10. Si la mesure est absente ou trop ancienne, indique indisponible plutôt que zéro.',
+			'Le profil bassin et le YAML étalonné donnent la hauteur en cm : distance au fond en cm − distance mesurée en mm ÷ 10. Une mesure absente ou trop ancienne doit apparaître inconnue, jamais zéro.',
 			'Teste les seuils bas et haut choisis sur place, la batterie basse (3,4 V à confirmer selon le pack) et l’absence de trames (par exemple 1 h pour une cadence de 15 min). Interromps l’envoi pour vérifier la notification puis sa fin.',
 			'Après validation, fixe le capteur à la verticale. Oriente les presse-étoupes du coffret IP65 vers le bas, ajoute le dessiccant et vérifie à nouveau le niveau avec la règle et la réception radio.'
 		],

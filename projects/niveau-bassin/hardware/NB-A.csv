@@ -1,0 +1,15 @@
+Repère;Qté;Référence;Contrôle avant achat
+TX / RX;2;Heltec HTIT-WSL V3 HF 863–928 MHz;ESP32-S3 + SX1262 sans écran. Comparer les 2 rangées de 20 contacts
+RF;2;Antenne 868 MHz 3,5 dBi et câble IPEX vers SMA;Sortie LoRa E2. Traversée avec joint côté bassin. Vérifier les genres des deux connecteurs
+US;1;DFRobot A02YYUW SEN0311 3,3 V;Câble 4 contacts avec adaptateur pour essai. Mesurer longueur et diamètre de gaine
+Alimentation banc;2;Câble USB-C de données et source USB 5 V;Une source dédiée à la maison. Batterie USB sans coupure automatique pour les essais distants
+BAT;1;Pack assemblé protégé Li-ion 1S2P 3,7 V nominal 6 800 mAh visés;Prise JP1 1,25 mm à confirmer. Vérifier polarité et chargeur 1S compatible. Pas de cellules nues
+Coffrets;1 + 1;Coffret extérieur IP65 150 × 110 × 70 mm et boîtier intérieur non métallique;Mesurer dimensions utiles, plots et joints avant usinage
+Pose;1 lot;Presse-étoupe et traversée SMA étanches, dessiccant, potence rigide et fixations inox;Choisir le serrage selon le câble, le support selon le relevé
+PCB optionnel;1;NB-A FR-4 1,6 mm 2 couches cuivre 35 µm;70 × 64 mm, 4 trous Ø 3,2 mm entraxes 62 × 56 mm
+J1 J2;2;Barrette femelle droite 1×20 au pas 2,54 mm hauteur 8,5 mm;Prévoir deux barrettes mâles sur la Heltec si absentes. Contrôler dégagement JP1
+J3;1;Phoenix Contact MKDS 1,5/4-5,08 horizontal;4 contacts au pas 5,08 mm, entrée des fils vers le bas de la carte. Embouts adaptés au fil souple
+R1;1;Résistance axiale 1 kΩ ¼ W DIN0207 pas 7,62 mm;En série sur le signal, pas un convertisseur de tension
+C1;1;100 nF X7R ≥ 10 V radial entraxe 5 mm;Non polarisé
+Platine;1;Insert PETG 128 × 90 mm et 2 sangles isolantes de 10 mm;Mesurer le pack, tenir les sangles éloignées des soudures
+Visserie;1 lot;4 vis plastique Ø 3 × 6 mm, entretoises et fixations internes adaptées au coffret;Tester un avant-trou de 2,5 mm sur chute. Ne pas traverser le fond du coffret

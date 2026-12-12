@@ -1,6 +1,6 @@
 # Niveau d'eau du bassin — Alpes du Sud
 
-Statut : `idea` — étude de faisabilité et sourcing.
+Statut : `design` — NB-A, scénario C. [Tutoriel](https://hardware.bapttf.com/projets/niveau-bassin/) · [Station 3D](https://hardware.bapttf.com/projets/niveau-bassin/#montage) · [Carnet](https://hardware.bapttf.com/projets/niveau-bassin/#questions). Aucun essai sur matériel ni sur site à ce stade.
 
 Intégration cible : Home Assistant (`homeassistant`, Raspberry Pi 4, `homeassistant.local` — fiche machine dans `BaptTF/infra-private`, `devices/homeassistant.md`).
 
@@ -14,16 +14,16 @@ Données terrain : [`assets/terrain/ign.json`](assets/terrain/ign.json) (profil 
 | Bassin (émetteur) | `[lat], [lon]` — 736,5 m (IGN RGE ALTI) |
 | Distance / cap | 209 m, cap 73° (ENE), dénivelé +26,7 m (pente moyenne 7,3°) |
 | Open-Meteo (~90 m) | 718 m → 738 m |
-| Ligne de vue (LOS) | Bloquée par le relief seul (dépassement jusqu'à 3,7 m vers 105–190 m avec antennes à 2 m). Mât ~5–6 m à une extrémité pour dégager le relief |
+| Ligne de vue (LOS) | Dépassement de 3,66 m vers 125 m avec antennes à 2 m. Pour frôler les 21 points IGN, autre côté à 2 m, il faudrait ≈ 8,1 m au bassin ou 11,2 m à la maison. Ce ne sont pas des consignes de pose. |
 | 1re zone de Fresnel (868 MHz) | Rayon ~4,2 m au milieu — pas de dégagement complet, diffraction tolérée par LoRa |
 | Occupation du sol | Bande boisée dense ~80–100 m côté maison, puis prairie/lande à arbres épars ; bassin en lisière de champ |
-| Bilan de liaison estimé | Perte espace libre ~78 dB + forêt/diffraction ~20–40 dB → réception ~−100 à −120 dBm à 14 dBm TX. Sensibilité SX1262 : −123 dBm (SF7), −132 dBm (SF10). Marge estimée 10–30 dB en SF9–10 (à valider sur le terrain) |
+| Bilan de liaison estimé | À 10 dBm, −68 dBm après 78 dB en espace libre, avant antennes, pertes de câbles, forêt et diffraction. Pas de marge garantie. |
 
 ## 2. Comparatif radio
 
 | Option | Verdict | Notes |
 |---|---|---|
-| **LoRa P2P 868 MHz (SX1262)** | **Recommandé** | Marge estimée 10–30 dB en SF9–10, très faible conso, ~27 €/carte. Composant ESPHome `sx126x` natif (`on_packet`) |
+| **LoRa P2P 868 MHz (SX1262)** | **Recommandé** | Essais SF9–10, ~27 €/carte. Composant ESPHome `sx126x` natif (`on_packet`) |
 | LoRaWAN | Possible | Nécessite une passerelle locale ; couverture TTN/Helium non vérifiée |
 | Meshtastic | Secours | Même matériel, orienté messagerie plutôt que télémétrie HA |
 | Wi-Fi directif / ESP-NOW LR | Non | 2,4 GHz, perte espace libre 86 dB + feuillage + LOS nécessaire ; Wi-Fi gourmand (≥ 80 mA) |
@@ -47,12 +47,12 @@ Duty cycle UE (ETSI, à vérifier selon sous-bande retenue) : `868,0–868,6 MHz
 
 ## 4. Autonomie et énergie
 
-Estimations basées sur Heltec Wireless Stick Lite V3 (deep sleep 13–40 µA typique ; certains montages restent à 0,9–2 mA si un périphérique fuit ; TX LoRa ~187 mA @ 21 dBm ; ~0,033 mAh/cycle) :
+Hypothèses : 40 µA au repos et 0,033 mAh/cycle. Mesurer le montage complet : la [fiche Heltec](https://heltec.org/project/wireless-stick-lite-v2) indique jusqu’à 800 µA en veille ; à ce courant, 6 800 mAh avec 35 % de réserve à 15 min donnent ≈ 198 jours. Pour un an, viser moins de 373 µA avec les mêmes hypothèses, hors froid et vieillissement.
 
 | Cadence d'envoi | Conso estimée | Autonomie sur 1×18650 (3400 mAh) |
 |---|---|---|
-| Toutes les 15 min | ~4,4 mAh/j | ~2 ans théorique, ~1 an avec marge |
-| Toutes les 5 min | ~10,7 mAh/j | 5–10 mois |
+| Toutes les 15 min | 4,13 mAh/j | 535 jours avec 35 % de réserve |
+| Toutes les 5 min | 10,46 mAh/j | 211 jours avec 35 % de réserve |
 
 Solaire (PVGIS-SARAH3, 60° plein sud, hors ombre des arbres) : 4,0 kWh/m²/j en décembre (minimum annuel), 5,92 kWh/m²/j en août. Un panneau ≥ 1 W (5 W retenu pour la marge) suffit hors couvert forestier.
 
@@ -86,15 +86,15 @@ Attention froid : ne jamais charger une cellule Li-ion sous 0 °C (probable en h
 | **A1** | LoRa P2P + JSN-SR04T + boost 5 V + solaire + 18650 | ~121 € |
 | **A2 (recommandé solaire)** | LoRa P2P + A02YYUW + solaire + 18650 | ~143 € |
 | **B** | LoRa P2P + sonde pression 5 V + ADS1115 + boost 5 V + solaire | ~167 € |
-| **C (recommandé simple / hors gel charge)** | LoRa P2P + A02YYUW + lot 18650 sans solaire (> 1 an @ 15 min) | ~130 € |
+| **C (retenu)** | LoRa P2P + A02YYUW sans solaire | 115,90 € hors pack protégé, chargeurs, fixations et PCB |
 
-Accessoires à ajouter hors liens ci-dessus : pack protégé 1S (1S2P pour deux cellules en parallèle, jamais 2S sur une entrée 1S), connecteur adapté à la révision reçue (vérifier pas et polarité), chargeur USB-C 5 V dédié au récepteur maison, sachet dessiccant et éventuel mât ~5 m. L'alternative Heltec IOT Store baisse chaque scénario d'environ 12–13 €.
+Pour C, ne pas acheter le lot de cellules nues. Voir [nomenclature NB-A](hardware/NB-A.csv) pour les quantités, connecteurs et accessoires à chiffrer. Prévoir un pack 1S2P assemblé et protégé, jamais 2S, son chargeur 1S compatible, un chargeur USB 5 V dédié au récepteur et du dessiccant.
 
-Architecture firmware recommandée : **PlatformIO/Arduino + `RadioLib`** côté émetteur bassin (réveil < 1 s sans init Wi-Fi, coupure `Vext` + UART en `INPUT` avant deep sleep) et **ESPHome `sx126x`** côté récepteur maison (`<WIFI_SSID>` → `homeassistant`).
+Architecture : [émetteur PlatformIO/RadioLib](firmware/src/main.cpp) sans Wi-Fi et [récepteur ESPHome](firmware/maison.yaml) via le [composant sx126x](https://esphome.io/components/sx126x/).
 
 ## 7. Recommandation et risques
 
-- **Choix retenu** : LoRa P2P 868 MHz (SX1262) + capteur ultrasons étanche **A02YYUW**, antennes en hauteur (ou mât ~5 m). L'option **C sans solaire** (2×18650) évite le risque de charge lithium sous 0 °C tout en tenant plus d'un an à 15 min d'intervalle.
+- **Choix retenu** : LoRa P2P 868 MHz (SX1262) + **A02YYUW**, option **C sans solaire**. Pas de recharge au bassin. Évaluer couverture et autonomie avant installation.
 - **Risques** : LOS bloquée par le relief (test radio terrain indispensable avant installation définitive), charge lithium sous 0 °C si solaire, qualité inégale des ultrasons premier prix, courant de fuite en deep sleep, variantes vendeurs Heltec, prix AliExpress variables.
 
 ## 8. Questions ouvertes avant prototypage
@@ -109,7 +109,7 @@ Architecture firmware recommandée : **PlatformIO/Arduino + `RadioLib`** côté 
 
 ## 9. Protocole d’essai à valider (scénario C)
 
-Le firmware et le brochage définitif ne sont pas disponibles. [Guide illustré et carnet local](https://hardware.bapttf.com/projets/niveau-bassin/).
+[Guide illustré et carnet local](https://hardware.bapttf.com/projets/niveau-bassin/). Vérifier la révision, en particulier les contacts et la polarité de la batterie, avant alimentation.
 
 | Étape | Contrôle |
 |---|---|
@@ -119,3 +119,44 @@ Le firmware et le brochage définitif ne sont pas disponibles. [Guide illustré 
 | Veille | Hors tension, insérer l’ampèremètre en série sur le positif avec un calibre supportant les pointes. Observer plusieurs cycles, débrancher avant tout changement de calibre. Estimation : 24 × veille (µA) / 1000 + 0,033 × cycles/j en mAh/j ; 65 % de capacité utile. |
 | Maison | Récepteur sur USB dédié, vérifier longueur, CRC8, compteur et unités avant publication ; adopter via ESPHome dans Home Assistant. Tester les seuils, interrompre l’émission et vérifier l’alerte et le retour à la normale. |
 | Pose | Coffret IP65 avec dessiccant et presse-étoupes vers le bas. Recontrôler la hauteur et la réception après fixation. |
+
+## 10. Montage et mise en service
+
+Référence [HTIT-WSL V3 HF, dessin p. 7 et 14](https://resource.heltec.cn/download/Wireless_Stick_Lite_V3/HTIT-WSL_V3%28Rev1.1%29.pdf) · [Schéma](https://resource.heltec.cn/download/Wireless_Stick_Lite_V3/HTIT-WSL_V3_Schematic_Diagram.pdf) · [SEN0311](https://wiki.dfrobot.com/sen0311/) · [Protocole UART](https://wiki.dfrobot.com/sen0311/docs/21651).
+Heltec face blindage, USB en haut ; compter les contacts depuis le haut. La numérotation du PCB diffère de celle de la Heltec.
+
+| Sonde | En direct, sans PCB | Sur NB-A |
+|---|---|---|
+| 1 VCC | Ve, J2.1 gauche, sortie 3,3 V commutée (GPIO36 bas) | J3.1 → J1.1 |
+| 2 GND | J2.2 gauche | J3.2 → J1.2 |
+| 3 RX | Isoler séparément, mode filtré | Laisser J3.3 vide |
+| 4 TX | GPIO18, J3.9 droite, 9 600 8N1 | J3.4 → R1 1 kΩ → J2.9 |
+
+1. Antenne 868 MHz sur **E2 LoRa** de chaque carte avant alimentation, vérifier le marquage, pas l’IPEX Wi-Fi. Câble USB-C de données, une carte à la fois, batterie débranchée. Utiliser le profil générique ESP32-S3 8 Mo avec CP2102, pas le profil de l’ancienne Stick Lite. Si nécessaire maintenir USER, appuyer puis relâcher RESET et relâcher USER au début du flash.
+2. Depuis `firmware/`, avec ESPHome 2026.5.1 : copier `secrets.yaml.example` vers `secrets.yaml`, renseigner Wi-Fi, mot de passe OTA unique et clé API (`openssl rand -base64 32`), conserver `pond.h`. Lancer `esphome config maison.yaml`, puis `esphome run maison.yaml` en USB. Installer sur prise dédiée côté ENE ; `esphome logs maison.yaml` par réseau.
+3. PlatformIO Core 6.1.19 : `pio run -e radio -t upload` sans sonde, `pio device monitor -b 115200`. Contrôler `tx=0` et le même compteur à la maison. Essayer 20 messages consécutifs par position à sec et après pluie. Veille 60 s entre essais, source USB sans extinction automatique. Comparer les pertes et trous consécutifs ; ne pas préparer la pose si la série n’est pas reproductible.
+4. France : 868,1 MHz, 10 dBm conduits, BW 125 kHz, SF9, CR 4/5, préambule 8, CRC, sync privé 0x12 (0x14 0x24 sur SX1262), TCXO 1,8 V, DIO2 RF. GPIO 8/9/10/11/12/13/14 = NSS/SCK/MOSI/MISO/RST/BUSY/DIO1. Pour SF10 modifier `POND_SF` et `sf` sur les deux appareils. Confirmer réglementation locale, gain de l’antenne et temps d’occupation avant émission ; ne pas utiliser ce profil EU868 au Canada.
+5. Hors tension, brancher la sonde avec adaptateur puis `pio run -e banc -t upload`. Cible plane à 30/60/100 cm ; contrôler 300/600/1 000 mm et le sens de variation. Délai 2,5 s pour trois mesures avec somme correcte, médiane, coupure Ve et veille de la radio. À vide, vérifier aussi la paroi la plus proche : rayon indicatif distance × tan(30°), angle nominal 60°, pas une limite nette.
+6. `pio run -e bassin -t upload`, retirer l’USB, vérifier au multimètre la polarité JP1 (2 contacts 1,25 mm à confirmer) puis brancher le pack seul. Veille 900 s après émission. GPIO37 bas active le pont 390 kΩ / 100 kΩ sur GPIO1, tension estimée = mesure ADC × 4,9. Comparer au multimètre. Ne pas charger un pack froid ou humide ; suivre les limites du fabricant.
+7. [Étalonnage](https://hardware.bapttf.com/projets/niveau-bassin/#firmware) : saisir `fond_mm` et `plein_mm` depuis la même face, `bas_cm` et `haut_cm` au-dessus du fond, remplacer `maison.yaml`, refaire `esphome run maison.yaml` via OTA. Garder 30 < plein < fond ≤ 4 500 mm. Hauteur désactivée avec les valeurs initiales nulles et en modes radio/banc.
+8. Home Assistant → Paramètres → Appareils et services → ESPHome : ajouter `bassin-maison.local` ou son IP et la clé API. Copier `alerte.yaml` dans `config/blueprints/automation/bassin/`, recharger les automatisations, créer une instance par défaut avec actions d’alerte et de retour. Tester en retirant la sonde hors tension (profil banc), puis couper l’émetteur avec `silence: 3min` temporaire. Remettre `60min` en production. Les seuils gardent le dernier état mesuré ; vérifier aussi silence et défaut sonde. Confirmer au moins 24 h en place et après pluie.
+
+Trame 12 octets big-endian : `NB`, version/mode 0x11–13, session 16 bits, compteur 16 bits, mm, mV, CRC8 poly 0x07 init 0. Valeur absente 0xFFFF. Les doublons et anciens compteurs d’une même session ne relancent pas le délai. LoRa sans authentification : suivi indicatif, pas d’asservissement. Test local : `g++ -std=c++17 test.cpp -o /tmp/nb-test && /tmp/nb-test`.
+
+## 11. Fabrication optionnelle
+
+- [Projet KiCad](hardware/NB-A.kicad_pro) et [gabarit](https://hardware.bapttf.com/bassin/gabarit.pdf) à 100 %, sans ajustement. Mesurer 70 × 64 mm, 48,26 mm entre 1 et 20, entraxe supposé 20,32 mm, dégagement de la fiche sous le module. Relire les 7 couches et 2 perçages dans GerbView. Après validation seulement, PCB nu FR-4 1,6 mm, deux couches 1 oz, sans assemblage.
+- Souder R1 puis C1, aligner J1/J2 avec la Heltec non alimentée, pointer les extrémités et retirer la carte avant de finir. Souder le bornier entrées vers le bas. Vérifier continuité des rails et absence de court-circuit ; environ 1 kΩ entre J3.4 et J2.9. Monter un exemplaire et refaire les essais.
+- [Platine paramétrique](enclosure/platine.scad) : comparer la place intérieure du coffret 150 × 110 × 70, les plots et le pack au modèle. PETG à plat, buse 0,4 mm, 4 périmètres, couches 0,2 mm. Tester l’avant-trou Ø 2,5 mm et les vis 3 × 6 mm. Fixer sur les plots internes avec jeu sous les sangles ; ne pas percer le fond. Pas de certification de la coque modifiée.
+- Sonde verticale vers l’eau sur potence rigide, vérifier longueur de gaine et absence d’obstacle au niveau le plus bas. Presse-étoupe vers le bas sur gaine, boucle anti-goutte et traversée SMA avec joint. Tester aux projections coffret vide avec papier absorbant, sécher, installer la platine et immobiliser le pack sans écrasement. Contrôler condensation, gel et cohérence de l’écho à chaque visite.
+
+Depuis la racine : `python projects/niveau-bassin/hardware/export.py` avec KiCad 10 et ses bibliothèques, OpenSCAD 2021.01. Vérifie ERC, DRC, parité et quatre réseaux, publie les PDF, CSV et ZIP du site. Pour les rendus Blender 5.1, depuis `projects/niveau-bassin/` avec `$work` temporaire vide et `NB_FONT` facultatif (Liberation Sans Bold) :
+
+```bash
+kicad-cli pcb export glb --no-components --include-tracks --include-pads --include-zones --include-silkscreen --include-soldermask --user-origin 125x97mm -o "$work/raw.glb" hardware/NB-A.kicad_pcb
+gltfpack -i "$work/raw.glb" -o "$work/board.glb" -noq
+openscad -o "$work/platine.stl" enclosure/platine.scad
+for mode in glb all; do blender -b --python-exit-code 1 -P enclosure/render.py -- "$work" "$mode"; done
+gltfpack -i "$work/station.glb" -o ../../site/static/bassin/station.glb -kn -cc -ce ext -vp 16
+for mode in ouvert carte pcb eclate ferme pose maison; do magick "$work/$mode.png" -quality 92 "../../site/static/bassin/$mode.webp"; done
+```
