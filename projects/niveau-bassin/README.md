@@ -61,7 +61,19 @@ Duty cycle UE (ETSI, à vérifier selon sous-bande retenue) : `868,0–868,6 MHz
 
 Les variantes A1 et B avec CN3791 seul sont des comparaisons, pas des plans de pose : aucune coupure de charge à froid garantie.
 
-## 5. Sourcing (prix € TTC livrés en France)
+## 5. Approvisionnement
+
+### Montréal · A2, prix indicatifs avant taxes
+
+| Pièce | Prix | Vérification |
+|---|---|---|
+| [2 Heltec IOT Store](https://www.aliexpress.com/item/1005005164155546.html) et [sonde DFRobot](https://www.aliexpress.com/item/4000312560051.html) | 49,16 + 10,47 de port et 30,70 $ CA | `863-928 V3`, A02YYUW. Antenne et adaptateur illustrés, étanchéité non établie. |
+| [Coffret noir 150 × 110 × 70](https://www.aliexpress.com/item/1005013520647831.html) | 5,19 + 17,45 de port = 22,64 $ CA | Fond utile et plage des presse-étoupes à mesurer. |
+| Alternative : [Addison PUREVOLT 11-34, 091028](https://addison-electronique.com/fr/boitier-en-plastique-abs-etanche-180-x-125-x-66-mm-ivoire.html) et [REDLINK 929323](https://addison-electronique.com/fr/presse-etoupe-en-nylon-pour-cables-de-3-a-6-5-mm-ip68-paquet-de-4-1.html) | 10,99 + 5,99 = 16,98 $ CA en retrait | Ivoire 180 × 125 × 66, intérieur annoncé 170 × 114 × 57 mm. Lot de 4 pour gaines de 3 à 6,5 mm. |
+| [ABRA Montréal](https://abra-electronics.com/montreal-store.html) : [PG7 à l’unité](https://abra-electronics.com/wire-cable-accessories/power-cords-plugs/cg-pg7-b-pg7-ip68-waterproof-nylon-plastic-cable-gland-connector.html) et [1 kΩ ¼ W](https://abra-electronics.com/passive-components/resistors/1-4-watt-carbon-film-5/r1-4-1k-1-4-watt-1k-ohm-resistor-r1-4-1k.html) | 1,09 $ US/pièce et 0,07 $ US/pièce (min. 10 résistances) | Gaines de 3,5 à 6 mm. Prix locaux en CAD à confirmer. |
+| [J3 Phoenix 1715747](https://www.digikey.ca/en/products/detail/phoenix-contact/1715747/260633), [C1 SR215C104KAR](https://www.digikey.ca/en/products/detail/kyocera-avx/SR215C104KAR/936830) | 3,43 et 1,11 $ CA hors port | Grouper la commande. Pas de remplacement sans confirmer empreinte, hauteur et diélectrique. |
+
+### France · Comparatif en euros TTC et kit AxON en dollars US
 
 | Pièce | Lien | Prix indicatif | Statut / Notes |
 |---|---|---|---|
@@ -151,8 +163,16 @@ Trame 12 octets big-endian : `NB`, version/mode 0x11–14 (radio, banc, bassin, 
 
 - [Projet KiCad](hardware/NB-A.kicad_pro) et [gabarit](https://hardware.bapttf.com/bassin/gabarit.pdf) à 100 %, sans ajustement. Mesurer 70 × 64 mm, 48,26 mm entre 1 et 20, entraxe supposé 20,32 mm, dégagement de la fiche sous le module. Relire les 7 couches et 2 perçages dans GerbView. Après validation seulement, PCB nu FR-4 1,6 mm, deux couches 1 oz, sans assemblage.
 - Souder R1 puis C1, aligner J1/J2 avec la Heltec non alimentée, pointer les extrémités et retirer la carte avant de finir. Souder le bornier entrées vers le bas. Vérifier continuité des rails et absence de court-circuit ; environ 1 kΩ entre J3.4 et J2.9. Monter un exemplaire et refaire les essais.
-- [Platine paramétrique](enclosure/platine.scad) : comparer la place intérieure du coffret 150 × 110 × 70, les plots et le pack au modèle. PETG à plat, buse 0,4 mm, 4 périmètres, couches 0,2 mm. Tester l’avant-trou Ø 2,5 mm et les vis 3 × 6 mm. Fixer sur les plots internes avec jeu sous les sangles ; ne pas percer le fond. Pas de certification de la coque modifiée.
-- Sonde verticale vers l’eau sur potence rigide, vérifier longueur de gaine et absence d’obstacle au niveau le plus bas. Presse-étoupe vers le bas sur gaine, boucle anti-goutte et traversée SMA avec joint. Tester aux projections coffret vide avec papier absorbant, sécher, installer la platine et immobiliser le pack sans écrasement. Contrôler condensation, gel et cohérence de l’écho à chaque visite.
+
+### Coffret à préparer à Montréal
+
+1. [Vue éclatée](https://hardware.bapttf.com/projets/niveau-bassin/#eclate-ivoire) · Présenter un gabarit de 128 × 90 mm dans le coffret reçu. Relever les plots, nervures et dégagements avant d’adapter la [platine](enclosure/platine.scad). PETG à plat, buse 0,4 mm, 4 périmètres, couches 0,2 mm. Essayer l’avant-trou Ø 2,5 mm et les vis 3 × 6 mm sur chute. Ne pas traverser le fond. Les rendus ne sont pas des plans de perçage.
+2. Coffret vide, couvercle face à soi : réserver deux entrées en bas (W265 à gauche, sonde à droite). Mesurer chaque gaine et le passage des fiches ; si nécessaire utiliser un presse-étoupe divisible. Percer selon les fiches des raccords reçus, ébavurer, serrer sur la gaine.
+3. [Coupe de la traversée](https://hardware.bapttf.com/projets/niveau-bassin/#antenne) · Sur une surface plane en partie haute, hors du joint de couvercle, monter le coaxial 50 Ω U.FL vers SMA femelle étanche. Vérifier épaisseur admissible, diamètre, côté du joint, rondelle et couple sur le plan fabricant. Empêcher la rotation du coaxial. Visser une antenne extérieure 868 MHz SMA mâle compatible, pas RP-SMA.
+4. Avant l’électronique, fermer avec gaines et antenne montées, papier absorbant à l’intérieur. Tester aux projections, inspecter le couvercle et les trois passages, corriger puis sécher. L’indice IP65 d’origine n’est pas garanti après modification.
+5. Fixer la platine sur les plots internes, NB-A à droite, jonctions du W265 à gauche (voir §12). Hors tension, raccorder J3, clipser sur E2 LoRa en vérifiant le marquage et retenir le coaxial sans pli ni traction. Ajouter le dessiccant et fermer sans pincer de fils. C uniquement : un seul presse-étoupe, immobiliser le pack sans écrasement avec jeu sous les sangles.
+
+### Régénération des fichiers
 
 Depuis la racine : `python projects/niveau-bassin/hardware/export.py` avec KiCad 10 et ses bibliothèques, OpenSCAD 2021.01. Vérifie ERC, DRC, parité et quatre réseaux, publie les PDF, CSV et ZIP du site. Pour les rendus Blender 5.1, depuis `projects/niveau-bassin/` avec `$work` temporaire vide et `NB_FONT` facultatif (Liberation Sans Bold) :
 
@@ -162,7 +182,7 @@ gltfpack -i "$work/raw.glb" -o "$work/board.glb" -noq
 openscad -o "$work/platine.stl" enclosure/platine.scad
 for mode in glb all; do blender -b --python-exit-code 1 -P enclosure/render.py -- "$work" "$mode"; done
 gltfpack -i "$work/station.glb" -o ../../site/static/bassin/station.glb -kn -cc -ce ext -vp 16
-for mode in ouvert carte pcb eclate ferme pose maison solaire alimentation; do magick "$work/$mode.png" -quality 92 "../../site/static/bassin/$mode.webp"; done
+for mode in ouvert carte pcb eclate ferme pose maison solaire alimentation platine antenne sonde eclate-ivoire ferme-ivoire alimentation-ivoire platine-ivoire; do magick "$work/$mode.png" -quality 92 "../../site/static/bassin/$mode.webp"; done
 ```
 
 ## 12. A2 · Recharge solaire au bassin
@@ -170,7 +190,8 @@ for mode in ouvert carte pcb eclate ferme pose maison solaire alimentation; do m
 [Spécifications AxON](https://docs.voltaicsystems.com/axon/) · [Installation](https://docs.voltaicsystems.com/axon/installation/) · [W265](https://voltaicsystems.com/w265). P105 + batterie extérieure V50 sous panneau, sortie régulée M8 5 V / 2 A. Charge limitée à 0–45 °C, sortie −15–60 °C. Jamais de panneau nu sur la carte, de kit CORE 12 V, de deuxième pack ou d’USB simultané.
 
 1. Reflasher d’abord le récepteur avec `maison.yaml` et `pond.h` compatibles 0x14. Débrancher **tout** le faisceau solaire (signal compris) avant chaque flash USB. Profil `solaire` : hauteur active une fois étalonnée, tension inconnue, pas d’alerte batterie. Mesurer sur USB avec compteur Wh sensible pendant 24 h.
-2. Kit débranché, JP1 vide. Ajouter un presse-étoupe bas à gauche et immobiliser les jonctions sur la platine à la place du pack. Retirer la Heltec. Souder le raccord débrochable sous les pastilles libres NB-A J2.1 (5 V) et J2.3 (GND), soit **Heltec J3.1 et J3.3**, jamais J2.2 du PCB (3,3 V). Vérifier continuité, isolation et absence de pont ; ces fils ne figurent pas dans le schéma du PCB nu.
-3. Isoler blanc et jaune séparément. Allumer le kit sans la carte, vérifier +5 V rouge par rapport à noir. Débrancher le M8 avant raccordement rouge vers 5 V et noir vers GND. Antenne en place, tester la station et la tension sous émission (4,7–6 V). Confirmer les Wh sur la ligne 5 V réelle.
+2. À Montréal, câble W265 débranché, JP1 vide. Retirer la Heltec. Souder le raccord débrochable sous les pastilles libres NB-A J2.1 (5 V) et J2.3 (GND), soit **Heltec J3.1 et J3.3**, jamais J2.2 du PCB (3,3 V). Vérifier continuité, isolation et absence de pont ; ces fils ne figurent pas dans le schéma du PCB nu.
+3. Isoler blanc et jaune séparément. Vérifier au multimètre le câblage jusqu’au M8 et la polarité : rouge vers 5 V, noir vers GND. Pour tester sans l’AxON, utiliser une source régulée 5 V compatible avec le brochage M8 vérifié, sans USB, antenne en place. Vérifier la tension à l’entrée de la carte (4,7–6 V) avant fermeture. Ne pas émettre en EU868 à Montréal.
 4. Option `pio run -e solaire-mesure -t upload` : vérifier [la sortie analogique](https://docs.voltaicsystems.com/axon/monitoring/) et le [rapport ½](https://blog.voltaicsystems.com/updated-usb-c-pd-and-always-on-for-v25-v50-v75-batteries/) de la révision reçue. Seulement si confirmé au multimètre (jaune/noir ≈ 1,6–2,1 V), hors tension : jaune via 10 kΩ vers GPIO4 (Heltec J3.20 / NB-A J2.20), 100 nF entre GPIO4 et GND près de la carte, blanc isolé. Comparer la télémétrie au double de la mesure avant alerte. Ne pas déduire le pourcentage en charge.
-5. Poteau dégagé au sud, BK102 à 40° de l’horizontale, deux colliers ou étriers adaptés, câble 1,5 m sans traction, boucle anti-goutte et attaches UV. Tester les joints à vide. Vérifier réception, nuit complète et reprise après coupure. Relever charge et tension à l’aube sur 7 jours puis en hiver. Contrôler neige, ombres et condensations. En secours C, débrancher intégralement l’AxON et reprendre le profil `bassin`.
+5. En France, sans rouvrir le coffret : fixer à l’ombre, entrées en bas. Sonde sur ses oreilles, face horizontale vers l’eau, dégagement à vérifier au niveau bas. Kit AxON préassemblé sur poteau dégagé au sud, BK102 à 40° de l’horizontale, deux colliers ou étriers adaptés. Câble 1,5 m sans traction, boucle anti-goutte et attaches UV. Vérifier la référence de sortie 5 V, brancher le M8 puis allumer la V50.
+6. Vérifier niveau à la règle, réception, nuit complète et reprise après coupure. Surveiller 7 jours puis en hiver. Contrôler neige, ombres, condensation, gel et cohérence de l’écho. En secours C, débrancher intégralement l’AxON et reprendre le profil `bassin`.

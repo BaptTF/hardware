@@ -1214,7 +1214,7 @@ export const BASSIN_TUTORIAL: AssemblyStep[] = [
 			'Dans Home Assistant, ouvre **Paramètres → Appareils et services → ESPHome**. Ajoute le récepteur et vérifie les entités distance, tension et compteur.',
 			'Les profils de terrain et le YAML étalonné donnent la hauteur en cm : distance au fond en cm − distance mesurée en mm ÷ 10. Une mesure absente ou trop ancienne doit apparaître inconnue, jamais zéro.',
 			'Teste les seuils bas et haut, puis le silence radio (1 h à 15 min de cadence). Ne programme une alerte batterie qu’avec une mesure de tension validée : elle est absente du profil solaire de base.',
-			'Après validation, fixe le capteur à la verticale. Oriente les presse-étoupes du coffret IP65 vers le bas, ajoute le dessiccant et vérifie à nouveau le niveau avec la règle et la réception radio.'
+			'À Montréal, prépare et teste le coffret selon la rubrique PCB : traversée SMA à joint, deux presse-étoupes vers le bas, essai d’étanchéité à vide, platine et câblage. Ajoute le dessiccant et ferme le couvercle avant le transport.'
 		],
 		check: ['La mesure concorde avec le relevé manuel. Les alertes de niveau et de perte de liaison se déclenchent puis se réarment.']
 	},
@@ -1227,9 +1227,9 @@ export const BASSIN_TUTORIAL: AssemblyStep[] = [
 		duration: 'Pose et suivi sur 7 jours',
 		summary: 'Le panneau et sa batterie se montent ensemble sur un support séparé, à portée du câble de 1,5 m. Le coffret du capteur reste à l’ombre.',
 		details: [
-			'Teste le kit AxON sur table selon le schéma de la rubrique PCB. Mesure la sortie du câble W265 avant de la relier à la carte. Aucun pack interne ni câble USB.',
+			'En France, fixe la station déjà fermée, presse-étoupes vers le bas. Installe la sonde sur la potence, face parallèle à l’eau, à l’écart de la paroi. Vérifie le dégagement au niveau le plus bas.',
 			'Vise le sud avec le support BK102 à 40° de l’horizontale. Évite les ombres de l’antenne, des branches et du mât. Laisse la batterie derrière le panneau et l’antenne LoRa à distance du métal.',
-			'Fixe les câbles sans traction, entrées par le dessous avec boucle anti-goutte. Vérifie le joint du deuxième presse-étoupe et ferme le coffret après le test à vide.',
+			'Fixe les câbles sans traction avec une boucle anti-goutte. Antenne en place, branche la fiche M8 du W265 sur la sortie 5 V de l’AxON puis allume la V50. Aucune soudure ni ouverture du coffret sur place.',
 			'Vérifie la réception coffret fermé, une nuit complète et le retour du soleil. Surveille la reprise après coupure et note les résultats dans le carnet. Recommence au premier épisode de gel.'
 		],
 		check: ['La tension est stable sous émission, les relevés passent la nuit et le pack se recharge le jour, dans sa plage de température.'],
