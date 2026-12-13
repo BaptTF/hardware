@@ -6,7 +6,7 @@ RUN cd site && bun install --frozen-lockfile
 
 COPY projects ./projects
 COPY site ./site
-RUN cd site && bun run build
+RUN cd site && bun run check && bun run build
 
 FROM ghcr.io/static-web-server/static-web-server:2-alpine
 LABEL org.opencontainers.image.source="https://github.com/BaptTF/hardware"

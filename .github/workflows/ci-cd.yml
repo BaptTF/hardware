@@ -8,7 +8,10 @@ on:
 
 jobs:
   build-check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: site
@@ -20,8 +23,8 @@ jobs:
       - run: bun run build
 
   deploy:
+    # On main the Docker build checks the site before packaging it.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build-check
     runs-on: ubuntu-latest
     permissions:
       contents: read
