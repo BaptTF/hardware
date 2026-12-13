@@ -10,10 +10,12 @@ static_assert(POND_SF == 9 || POND_SF == 10, "SF9 or SF10");
 constexpr auto mode = pond::radio;
 #elif defined(FIELD)
 constexpr auto mode = pond::field;
+#elif defined(AXON)
+constexpr auto mode = pond::solar;
 #else
 constexpr auto mode = pond::bench;
 #endif
-constexpr uint32_t period = mode == pond::field ? 900 : 60;
+constexpr uint32_t period = mode == pond::field || mode == pond::solar ? 900 : 60;
 RTC_DATA_ATTR uint16_t session, sequence;
 SX1262 modem = new Module(cs, irq, resetPin, busy);
 
@@ -33,15 +35,27 @@ uint16_t readProbe() {
   return sensor.median();
 }
 
-uint16_t readBattery() {
-  digitalWrite(adcGate, LOW);
+uint32_t sampleSum(int pin) {
   delay(30);
-  analogReadMilliVolts(adcPin);
+  analogReadMilliVolts(pin);
   uint32_t sum = 0;
   for (int i = 0; i < 16; ++i) {
-    sum += analogReadMilliVolts(adcPin);
+    sum += analogReadMilliVolts(pin);
     delay(2);
   }
+  return sum;
+}
+
+uint16_t readBattery() {
+  if (mode == pond::solar) {
+#if defined(AXON_SENSE)
+    return pond::axonBattery((sampleSum(4) + 8) / 16);
+#else
+    return pond::missing;
+#endif
+  }
+  digitalWrite(adcGate, LOW);
+  const uint32_t sum = sampleSum(adcPin);
   digitalWrite(adcGate, HIGH);
   const uint16_t mv = (sum * 49 + 80) / 160;
   return mv >= 2500 && mv <= 4400 ? mv : pond::missing;
@@ -65,7 +79,7 @@ void setup() {
   if (!state) state = modem.setCRC(2);
   if (!state) {
     pond::Reading reading{mode, session, ++sequence, pond::missing, pond::missing};
-    if (mode == pond::field) reading.battery = readBattery();
+    if (reading.inService()) reading.battery = readBattery();
     if (mode != pond::radio) reading.distance = readProbe();
     uint8_t packet[pond::length];
     reading.encode(packet);

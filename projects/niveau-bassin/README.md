@@ -1,6 +1,6 @@
 # Niveau d'eau du bassin — Alpes du Sud
 
-Statut : `design` — NB-A, scénario C. [Tutoriel](https://hardware.bapttf.com/projets/niveau-bassin/) · [Station 3D](https://hardware.bapttf.com/projets/niveau-bassin/#montage) · [Carnet](https://hardware.bapttf.com/projets/niveau-bassin/#questions). Aucun essai sur matériel ni sur site à ce stade.
+Statut : `design` — NB-A, scénario A2 solaire, C en alternative. [Tutoriel](https://hardware.bapttf.com/projets/niveau-bassin/) · [Station 3D](https://hardware.bapttf.com/projets/niveau-bassin/#montage) · [Carnet](https://hardware.bapttf.com/projets/niveau-bassin/#questions). Aucun essai sur matériel ni sur site à ce stade.
 
 Intégration cible : Home Assistant (`homeassistant`, Raspberry Pi 4, `homeassistant.local` — fiche machine dans `BaptTF/infra-private`, `devices/homeassistant.md`).
 
@@ -47,16 +47,19 @@ Duty cycle UE (ETSI, à vérifier selon sous-bande retenue) : `868,0–868,6 MHz
 
 ## 4. Autonomie et énergie
 
-Hypothèses : 40 µA au repos et 0,033 mAh/cycle. Mesurer le montage complet : la [fiche Heltec](https://heltec.org/project/wireless-stick-lite-v2) indique jusqu’à 800 µA en veille ; à ce courant, 6 800 mAh avec 35 % de réserve à 15 min donnent ≈ 198 jours. Pour un an, viser moins de 373 µA avec les mêmes hypothèses, hors froid et vieillissement.
+**A2 solaire** : [PVGIS-SARAH3 à 40° sud](assets/terrain/pvgis-40.json), inclinaison du [BK102](https://voltaicsystems.com/BK102/) : 3,55 kWh/m²/j en décembre hors ombre locale. L’étude initiale à 60° donne 4,0 ; ne pas confondre.
+
+- [Simulation d’hiver](https://hardware.bapttf.com/projets/niveau-bassin/#comparatifs) : besoin en Wh/j = Wh mesurés sur 24 h au 5 V / 0,85 + 24 × 0,026 ([veille V50](https://docs.voltaicsystems.com/usb-battery-packs/), à confirmer sur le kit). Réserve = 48 Wh × 65 %. Apport quotidien théorique = 5 W × 3,55 h × fraction reçue après ombrage × 50 % de rendement supposé, nul en cas de blocage.
+- Exemple non mesuré : 0,30 Wh/j au 5 V → 0,98 Wh/j sur batterie, 31 jours entiers sans recharge à partir du plein. À 25 % d’ensoleillement résiduel et 14 jours bloqués, bilan théorique de décembre +7,43 Wh avant écrêtage. Ni garantie annuelle ni simulation de la météo réelle.
+
+**C uniquement, sur JP1** : 40 µA au repos et 0,033 mAh/cycle. Mesurer le montage complet : la [fiche Heltec](https://heltec.org/project/wireless-stick-lite-v2) indique jusqu’à 800 µA en veille ; à ce courant, 6 800 mAh avec 35 % de réserve à 15 min donnent ≈ 198 jours. Pour un an, viser moins de 373 µA avec les mêmes hypothèses, hors froid et vieillissement.
 
 | Cadence d'envoi | Conso estimée | Autonomie sur 1×18650 (3400 mAh) |
 |---|---|---|
 | Toutes les 15 min | 4,13 mAh/j | 535 jours avec 35 % de réserve |
 | Toutes les 5 min | 10,46 mAh/j | 211 jours avec 35 % de réserve |
 
-Solaire (PVGIS-SARAH3, 60° plein sud, hors ombre des arbres) : 4,0 kWh/m²/j en décembre (minimum annuel), 5,92 kWh/m²/j en août. Un panneau ≥ 1 W (5 W retenu pour la marge) suffit hors couvert forestier.
-
-Attention froid : ne jamais charger une cellule Li-ion sous 0 °C (probable en hiver à 736 m). Le module CN3791 n'intègre pas de coupure thermique basse température → privilégier soit l'option C sans solaire (2×18650 ou pile Li-SOCl2 / pack remplaçable), soit une sonde NTC / chargeur avec protection froid (ou LiFePO4 + coupure < 0 °C).
+Les variantes A1 et B avec CN3791 seul sont des comparaisons, pas des plans de pose : aucune coupure de charge à froid garantie.
 
 ## 5. Sourcing (prix € TTC livrés en France)
 
@@ -68,7 +71,8 @@ Attention froid : ne jamais charger une cellule Li-ion sous 0 °C (probable en h
 | JSN-SR04T (ultrasons éco) | https://fr.aliexpress.com/item/1005006320348756.html | 2,99 € | Vérifié (port gratuit dès 10 €) |
 | Sonde de pression 0,5–4,5 V / 5 V (1 m) | https://fr.aliexpress.com/item/1005005928682318.html | 46,59 € | Variante à confirmer |
 | Sonde de pression 0–5 V (2 m) | https://fr.aliexpress.com/item/1005005848308192.html | 39,19 € | Alternative |
-| Panneau solaire 5 W 6 V | https://fr.aliexpress.com/item/1005012370859022.html | 9,99 € | Vérifié |
+| AxON K-P105-V50, câble W265 | https://voltaicsystems.com/5-watt-axon/ | 147 $ US | A2, vérifier [livraison en France](https://voltaicsystems.com/shipping/), TVA et stock |
+| Panneau solaire 5 W 6 V | https://fr.aliexpress.com/item/1005012370859022.html | 9,99 € | A1 et B uniquement |
 | Chargeur MPPT CN3791 6 V | https://fr.aliexpress.com/item/1005008744020414.html | 3,19 € | Vérifié (pas de coupure < 0 °C) |
 | Accu LiitoKala 18650 3400 mAh | https://fr.aliexpress.com/item/1005010576713983.html | 13,99 € | Vérifié |
 | Accu LiFePO4 32700 6000 mAh | https://fr.aliexpress.com/item/1005011856456378.html | 9,99 € | Alternative (délai plus long) |
@@ -84,9 +88,9 @@ Attention froid : ne jamais charger une cellule Li-ion sous 0 °C (probable en h
 | Scénario | Architecture | Budget BOM (RCmall) |
 |---|---|---|
 | **A1** | LoRa P2P + JSN-SR04T + boost 5 V + solaire + 18650 | ~121 € |
-| **A2 (recommandé solaire)** | LoRa P2P + A02YYUW + solaire + 18650 | ~143 € |
+| **A2 (retenu)** | LoRa P2P + A02YYUW + AxON 5 W / 48 Wh | 115,90 € + 147 $ US hors accessoires, frais et PCB |
 | **B** | LoRa P2P + sonde pression 5 V + ADS1115 + boost 5 V + solaire | ~167 € |
-| **C (retenu)** | LoRa P2P + A02YYUW sans solaire | 115,90 € hors pack protégé, chargeurs, fixations et PCB |
+| **C (alternative)** | LoRa P2P + A02YYUW sans solaire | 115,90 € hors pack protégé, chargeurs, fixations et PCB |
 
 Pour C, ne pas acheter le lot de cellules nues. Voir [nomenclature NB-A](hardware/NB-A.csv) pour les quantités, connecteurs et accessoires à chiffrer. Prévoir un pack 1S2P assemblé et protégé, jamais 2S, son chargeur 1S compatible, un chargeur USB 5 V dédié au récepteur et du dessiccant.
 
@@ -94,7 +98,7 @@ Architecture : [émetteur PlatformIO/RadioLib](firmware/src/main.cpp) sans Wi-Fi
 
 ## 7. Recommandation et risques
 
-- **Choix retenu** : LoRa P2P 868 MHz (SX1262) + **A02YYUW**, option **C sans solaire**. Pas de recharge au bassin. Évaluer couverture et autonomie avant installation.
+- **Choix retenu** : LoRa P2P 868 MHz (SX1262) + **A02YYUW**, option **A2 solaire**. Évaluer couverture et ombrage avant achat.
 - **Risques** : LOS bloquée par le relief (test radio terrain indispensable avant installation définitive), charge lithium sous 0 °C si solaire, qualité inégale des ultrasons premier prix, courant de fuite en deep sleep, variantes vendeurs Heltec, prix AliExpress variables.
 
 ## 8. Questions ouvertes avant prototypage
@@ -107,7 +111,7 @@ Architecture : [émetteur PlatformIO/RadioLib](firmware/src/main.cpp) sans Wi-Fi
 - Emplacement du récepteur maison (fenêtre/combles côté ENE, portée Wi-Fi `<WIFI_SSID>`, prise 5 V)
 - Seuils d'alarme souhaités dans Home Assistant (niveau bas / débordement)
 
-## 9. Protocole d’essai à valider (scénario C)
+## 9. Protocole d’essai à valider
 
 [Guide illustré et carnet local](https://hardware.bapttf.com/projets/niveau-bassin/). Vérifier la révision, en particulier les contacts et la polarité de la batterie, avant alimentation.
 
@@ -116,7 +120,7 @@ Architecture : [émetteur PlatformIO/RadioLib](firmware/src/main.cpp) sans Wi-Fi
 | Relevé | Depuis la face du capteur, mesurer la distance au fond et au trop-plein sur la même verticale ; comparer à une règle. Hauteur en cm = distance au fond en cm − lecture en mm / 10. |
 | Radio | Fixer les antennes avant alimentation. Comparer SF9 puis SF10 à paramètres identiques sur les deux cartes. Noter hauteur, messages envoyés/reçus, RSSI et SNR ; répéter après pluie. |
 | Émetteur | Vérifier la sortie Vext (distincte du GPIO de commande), GND, TX capteur vers RX UART et mode du capteur sur les fiches des cartes reçues. Tester trois distances sur USB seul ; transmettre la médiane de trois lectures valides, tension, compteur et CRC8. |
-| Veille | Hors tension, insérer l’ampèremètre en série sur le positif avec un calibre supportant les pointes. Observer plusieurs cycles, débrancher avant tout changement de calibre. Estimation : 24 × veille (µA) / 1000 + 0,033 × cycles/j en mAh/j ; 65 % de capacité utile. |
+| Veille | A2 : compteur USB sur 24 h puis mesure sur le 5 V du kit. C : ampèremètre en série sur le positif, calibre supportant les pointes. Toujours débrancher avant changement de calibre. |
 | Maison | Récepteur sur USB dédié, vérifier longueur, CRC8, compteur et unités avant publication ; adopter via ESPHome dans Home Assistant. Tester les seuils, interrompre l’émission et vérifier l’alerte et le retour à la normale. |
 | Pose | Coffret IP65 avec dessiccant et presse-étoupes vers le bas. Recontrôler la hauteur et la réception après fixation. |
 
@@ -137,11 +141,11 @@ Heltec face blindage, USB en haut ; compter les contacts depuis le haut. La num�
 3. PlatformIO Core 6.1.19 : `pio run -e radio -t upload` sans sonde, `pio device monitor -b 115200`. Contrôler `tx=0` et le même compteur à la maison. Essayer 20 messages consécutifs par position à sec et après pluie. Veille 60 s entre essais, source USB sans extinction automatique. Comparer les pertes et trous consécutifs ; ne pas préparer la pose si la série n’est pas reproductible.
 4. France : 868,1 MHz, 10 dBm conduits, BW 125 kHz, SF9, CR 4/5, préambule 8, CRC, sync privé 0x12 (0x14 0x24 sur SX1262), TCXO 1,8 V, DIO2 RF. GPIO 8/9/10/11/12/13/14 = NSS/SCK/MOSI/MISO/RST/BUSY/DIO1. Pour SF10 modifier `POND_SF` et `sf` sur les deux appareils. Confirmer réglementation locale, gain de l’antenne et temps d’occupation avant émission ; ne pas utiliser ce profil EU868 au Canada.
 5. Hors tension, brancher la sonde avec adaptateur puis `pio run -e banc -t upload`. Cible plane à 30/60/100 cm ; contrôler 300/600/1 000 mm et le sens de variation. Délai 2,5 s pour trois mesures avec somme correcte, médiane, coupure Ve et veille de la radio. À vide, vérifier aussi la paroi la plus proche : rayon indicatif distance × tan(30°), angle nominal 60°, pas une limite nette.
-6. `pio run -e bassin -t upload`, retirer l’USB, vérifier au multimètre la polarité JP1 (2 contacts 1,25 mm à confirmer) puis brancher le pack seul. Veille 900 s après émission. GPIO37 bas active le pont 390 kΩ / 100 kΩ sur GPIO1, tension estimée = mesure ADC × 4,9. Comparer au multimètre. Ne pas charger un pack froid ou humide ; suivre les limites du fabricant.
+6. A2 : voir §12, `pio run -e solaire -t upload`. C uniquement : `pio run -e bassin -t upload`, retirer l’USB, vérifier au multimètre la polarité JP1 (2 contacts 1,25 mm à confirmer) puis brancher le pack seul. Veille 900 s après émission. En C, GPIO37 bas active le pont 390 kΩ / 100 kΩ sur GPIO1, tension estimée = mesure ADC × 4,9. Comparer au multimètre.
 7. [Étalonnage](https://hardware.bapttf.com/projets/niveau-bassin/#firmware) : saisir `fond_mm` et `plein_mm` depuis la même face, `bas_cm` et `haut_cm` au-dessus du fond, remplacer `maison.yaml`, refaire `esphome run maison.yaml` via OTA. Garder 30 < plein < fond ≤ 4 500 mm. Hauteur désactivée avec les valeurs initiales nulles et en modes radio/banc.
 8. Home Assistant → Paramètres → Appareils et services → ESPHome : ajouter `bassin-maison.local` ou son IP et la clé API. Copier `alerte.yaml` dans `config/blueprints/automation/bassin/`, recharger les automatisations, créer une instance par défaut avec actions d’alerte et de retour. Tester en retirant la sonde hors tension (profil banc), puis couper l’émetteur avec `silence: 3min` temporaire. Remettre `60min` en production. Les seuils gardent le dernier état mesuré ; vérifier aussi silence et défaut sonde. Confirmer au moins 24 h en place et après pluie.
 
-Trame 12 octets big-endian : `NB`, version/mode 0x11–13, session 16 bits, compteur 16 bits, mm, mV, CRC8 poly 0x07 init 0. Valeur absente 0xFFFF. Les doublons et anciens compteurs d’une même session ne relancent pas le délai. LoRa sans authentification : suivi indicatif, pas d’asservissement. Test local : `g++ -std=c++17 test.cpp -o /tmp/nb-test && /tmp/nb-test`.
+Trame 12 octets big-endian : `NB`, version/mode 0x11–14 (radio, banc, bassin, solaire), session 16 bits, compteur 16 bits, mm, mV, CRC8 poly 0x07 init 0. Valeur absente 0xFFFF. Les doublons et anciens compteurs d’une même session ne relancent pas le délai. LoRa sans authentification : suivi indicatif, pas d’asservissement. Test local : `g++ -std=c++17 test.cpp -o /tmp/nb-test && /tmp/nb-test`.
 
 ## 11. Fabrication optionnelle
 
@@ -158,5 +162,15 @@ gltfpack -i "$work/raw.glb" -o "$work/board.glb" -noq
 openscad -o "$work/platine.stl" enclosure/platine.scad
 for mode in glb all; do blender -b --python-exit-code 1 -P enclosure/render.py -- "$work" "$mode"; done
 gltfpack -i "$work/station.glb" -o ../../site/static/bassin/station.glb -kn -cc -ce ext -vp 16
-for mode in ouvert carte pcb eclate ferme pose maison; do magick "$work/$mode.png" -quality 92 "../../site/static/bassin/$mode.webp"; done
+for mode in ouvert carte pcb eclate ferme pose maison solaire alimentation; do magick "$work/$mode.png" -quality 92 "../../site/static/bassin/$mode.webp"; done
 ```
+
+## 12. A2 · Recharge solaire au bassin
+
+[Spécifications AxON](https://docs.voltaicsystems.com/axon/) · [Installation](https://docs.voltaicsystems.com/axon/installation/) · [W265](https://voltaicsystems.com/w265). P105 + batterie extérieure V50 sous panneau, sortie régulée M8 5 V / 2 A. Charge limitée à 0–45 °C, sortie −15–60 °C. Jamais de panneau nu sur la carte, de kit CORE 12 V, de deuxième pack ou d’USB simultané.
+
+1. Reflasher d’abord le récepteur avec `maison.yaml` et `pond.h` compatibles 0x14. Débrancher **tout** le faisceau solaire (signal compris) avant chaque flash USB. Profil `solaire` : hauteur active une fois étalonnée, tension inconnue, pas d’alerte batterie. Mesurer sur USB avec compteur Wh sensible pendant 24 h.
+2. Kit débranché, JP1 vide. Ajouter un presse-étoupe bas à gauche et immobiliser les jonctions sur la platine à la place du pack. Retirer la Heltec. Souder le raccord débrochable sous les pastilles libres NB-A J2.1 (5 V) et J2.3 (GND), soit **Heltec J3.1 et J3.3**, jamais J2.2 du PCB (3,3 V). Vérifier continuité, isolation et absence de pont ; ces fils ne figurent pas dans le schéma du PCB nu.
+3. Isoler blanc et jaune séparément. Allumer le kit sans la carte, vérifier +5 V rouge par rapport à noir. Débrancher le M8 avant raccordement rouge vers 5 V et noir vers GND. Antenne en place, tester la station et la tension sous émission (4,7–6 V). Confirmer les Wh sur la ligne 5 V réelle.
+4. Option `pio run -e solaire-mesure -t upload` : vérifier [la sortie analogique](https://docs.voltaicsystems.com/axon/monitoring/) et le [rapport ½](https://blog.voltaicsystems.com/updated-usb-c-pd-and-always-on-for-v25-v50-v75-batteries/) de la révision reçue. Seulement si confirmé au multimètre (jaune/noir ≈ 1,6–2,1 V), hors tension : jaune via 10 kΩ vers GPIO4 (Heltec J3.20 / NB-A J2.20), 100 nF entre GPIO4 et GND près de la carte, blanc isolé. Comparer la télémétrie au double de la mesure avant alerte. Ne pas déduire le pourcentage en charge.
+5. Poteau dégagé au sud, BK102 à 40° de l’horizontale, deux colliers ou étriers adaptés, câble 1,5 m sans traction, boucle anti-goutte et attaches UV. Tester les joints à vide. Vérifier réception, nuit complète et reprise après coupure. Relever charge et tension à l’aube sur 7 jours puis en hiver. Contrôler neige, ombres et condensations. En secours C, débrancher intégralement l’AxON et reprendre le profil `bassin`.

@@ -13,7 +13,7 @@
 		['radio', 'Réception sur 209 m confirmée à sec et après pluie.'],
 		['echo', 'Trois distances comparées à la règle, y compris la distance au niveau bas.'],
 		['fit', 'Cotes papier et broches vérifiées. Prise batterie, USB et coaxial accessibles.'],
-		['pack', 'Pack protégé, fiche contrôlée au multimètre et autonomie mesurée suffisante.'],
+		['pack', 'Source unique, polarité et tension vérifiées. Essais de nuit et de recharge concluants.'],
 		['box', 'Platine, presse-étoupe et traversée SMA adaptés aux pièces réelles.']
 	];
 	const rows = bom.trim().split('\n').slice(1).map(line => line.split(';'));
@@ -75,6 +75,27 @@
 	<p>Branche l’antenne sur la prise <strong>LoRa E2</strong>, pas sur celle du Wi-Fi. Confirme le marquage sur ta révision. Branche ensuite l’USB seul et utilise le profil <a class="text-link" href="#firmware">banc</a>. Vérifie Ve pendant la courte phase de lecture. Le fil RX du capteur reste isolé, pas à la masse.</p>
 </section>
 
+<section class="panel sheet space-y-4">
+	<h3>A2 · Raccorder le kit solaire</h3>
+	<p>Le <a class="text-link" href="https://voltaicsystems.com/5-watt-axon/">Voltaic AxON 5 W</a> porte sa propre batterie V50 au dos du panneau. Utilise sa sortie M8 régulée, avec le câble W265 à fils libres. Ni panneau nu, ni kit CORE 12 V. <strong>JP1 reste vide et l’USB débranché.</strong></p>
+	<div class="grid items-center gap-5 md:grid-cols-2">
+		<a href="#alimentation" class="dotted"><img src="/bassin/alimentation.webp" width="1950" height="1300" alt="Deuxième entrée de câble à gauche. Explorer l’alimentation en 3D." /></a>
+		<ol>
+			<li>Kit déconnecté, prépare un raccord débrochable isolé. Isole séparément les fils blanc et jaune. Introduis la gaine dans un presse-étoupe dédié par le bas.</li>
+			<li>Sur la Heltec seule, USB en haut, repère à droite J3.1 (5V) et J3.3 (GND). Sur NB-A, ce sont les soudures <strong>J2.1 et J2.3</strong> sous le support droit. J2.2 est le 3,3 V : ne pas l’utiliser.</li>
+			<li>Avec la carte retirée, soude les deux fils du raccord sous ces pastilles libres, sans pont, puis isole et immobilise le faisceau. Vérifie au multimètre le repérage par continuité depuis le dessus.</li>
+			<li>Carte débranchée, allume le kit. Vérifie environ +5 V entre rouge (+) et noir (GND). Coupe et débranche le M8 avant de raccorder : rouge → 5V, noir → GND. Monte l’antenne avant la mise en service.</li>
+		</ol>
+	</div>
+	<p>Vérifie la tension à la Heltec pendant les réveils (entrée 4,7 à 6 V). Avant tout flash USB, déconnecte le faisceau complet. Le PCB NB-A n’intègre ni chargeur ni entrée solaire : ces fils sont ajoutés sur les contacts du support, pas au bornier J3 de la sonde.</p>
+	<details>
+		<summary>Option · remonter la tension de la V50 dans Home Assistant</summary>
+		<p>Vérifie la <a class="text-link" href="https://docs.voltaicsystems.com/axon/monitoring/">sortie analogique</a> du W265. Au multimètre, jaune par rapport à noir : attends environ 1,6 à 2,1 V et confirme le rapport ½ pour la version reçue. En cas de doute, garde les deux fils isolés et le profil solaire simple.</p>
+		<p class="mt-3">Hors tension, blanc isolé, jaune → résistance 10 kΩ → GPIO4 (Heltec J3.20, NB-A J2.20). Place 100 nF entre GPIO4 et GND près de la carte. Raccorde ce signal sur le même connecteur débrochable. Compare la tension publiée par le profil solaire-mesure au double de la lecture du multimètre. Ne déduis pas un pourcentage de la tension en charge.</p>
+	</details>
+	<div class="actions"><a class="button" href="#etape-7">Poser le panneau</a><a href="#comparatifs" class="text-link">Vérifier la réserve d’hiver</a></div>
+</section>
+
 <section class="panel sheet">
 	<div class="grid gap-6 items-center md:grid-cols-2">
 		<div>
@@ -120,11 +141,11 @@
 	</div>
 	<h3 class="mt-6">04 · Protéger l’ensemble et le poser</h3>
 	<p class="mt-2">Imprime seulement la platine intérieure, à plat, en PETG. Point de départ : buse 0,4 mm, couches 0,2 mm, quatre périmètres. Compare le modèle de 128 × 90 mm au fond utilisable et aux plots du coffret. Essaie les vis sur une chute. Ne perce pas le fond pour fixer la platine.</p>
-	<p class="mt-3">Passe le câble avant de poser ses embouts, serre sur la gaine et forme une boucle vers le bas. Prévois une traversée SMA à joint. Fixe le pack avec les deux sangles, sans l’écraser. Teste le coffret vide, papier absorbant à l’intérieur, avant d’y mettre l’électronique. L’indice IP65 d’origine n’est pas garanti après perçage.</p>
+	<p class="mt-3">Passe les câbles avant de poser les embouts, serre sur la gaine et forme une boucle vers le bas. Prévois une traversée SMA à joint. En A2, fixe les jonctions à gauche à la place du pack. Les sangles du pack ne servent qu’en C. Teste le coffret vide avec du papier absorbant. L’indice IP65 d’origine n’est pas garanti après perçage.</p>
 	<p class="mt-3">Fixe la sonde sur ses deux oreilles, face horizontale vers l’eau. Contrôle sa distance au trop-plein et à la paroi depuis la berge. Compare au relevé manuel après pluie et à niveau bas. En période de gel, l’écho peut indiquer la glace plutôt que l’eau.</p>
 	<div class="actions">
-		<a class="button" href="#eclate">Ordre d’assemblage</a>
-		<a class="button" href="#pose">Position de la sonde</a>
+		<a class="button" href="#alimentation">Arrivée solaire</a>
+		<a class="button" href="#solaire">Position de la sonde</a>
 		<a class="text-link" href="#questions">Consigner les essais</a>
 	</div>
 </section>
