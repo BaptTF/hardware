@@ -21,7 +21,9 @@
 	const profiles = [
 		['radio', 'Essai sans capteur', 'USB seul · compteur et qualité radio, aucune hauteur.'],
 		['banc', 'Essai avec capteur', 'USB seul · médiane en mm, hauteur désactivée.'],
-		['bassin', 'Station autonome', 'Pack 1S seul · mesure, tension et seuils après calibration.']
+		['solaire', 'Solaire', 'AxON 5 V · hauteur et seuils après calibration, sans mesure de batterie.'],
+		['solaire-mesure', 'Solaire + tension', 'AxON 5 V et fil de mesure vérifié sur GPIO4.'],
+		['bassin', 'Pack seul', 'Pack 1S seul · mesure, tension et seuils après calibration.']
 	];
 	let selected = $state(0);
 	const files = $derived([
@@ -32,7 +34,7 @@
 <section class="sheet panel space-y-4">
 	<span class="label-mono">NB-A · Deux cartes, deux programmes</span>
 	<h2 class="title">Tester la liaison avant de mesurer l’eau</h2>
-	<p>Branche une seule carte à la fois pour la programmer. Prépare un câble USB-C de données et identifie chaque Heltec avec une étiquette. Fixe les antennes 868 MHz avant toute alimentation. Le pack reste débranché pendant chaque flash.</p>
+	<p>Débranche entièrement le faisceau solaire et le pack avant de connecter l’USB. Programme le récepteur en premier : les anciens fichiers ne reconnaissent pas le profil solaire. Fixe les antennes 868 MHz avant toute alimentation.</p>
 	<div class="flex gap-4 items-center flex-wrap">
 		<a href="/bassin/NB-A-firmware.zip" download class="button primary"><Download size={17}/>Télécharger les sources</a>
 		<a href="#fabrication" class="text-link">Vérifier le câblage</a>
@@ -49,12 +51,19 @@
 		{/each}
 	</div>
 	<strong>{profiles[selected][2]}</strong>
-	<CodeBlock code={`pio run -e ${profiles[selected][0]} -t upload${selected !== 2 ? '\npio device monitor -b 115200' : ''}`} />
+	<CodeBlock code={`pio run -e ${profiles[selected][0]} -t upload${selected < 2 ? '\npio device monitor -b 115200' : ''}`} />
 	{#if selected === 0}
 		<p>Sur les deux cartes HF en France : 868,1 MHz, 125 kHz, SF9, CR 4/5, préambule 8, CRC radio, réseau privé 0x12. L’émetteur est réglé à 10 dBm. RadioLib écrit les octets 0x14 et 0x24 attendus par ESPHome. Pour essayer SF10, change <code>POND_SF</code> dans platformio.ini et <code>sf</code> dans maison.yaml puis reflashe les deux cartes.</p>
 		<p>À chaque réveil, vérifie <code>tx=0</code>, puis compare les compteurs de la même session. Une minute de veille sépare les essais. Au bassin, utilise une alimentation USB qui ne se coupe pas à faible courant. <a href="#questions" class="text-link">Noter le taux de réception</a>.</p>
 	{:else if selected === 1}
 		<p>Hors tension, branche la sonde. À chaque réveil, trois trames UART valides sont attendues en 2,5 s. Essaie une cible plane à 30, 60 puis 100 cm : attends environ 300, 600 et 1 000 mm. <code>65535</code> indique une donnée absente, jamais une cuve vide. Vérifie Ve, GND et le sens TX → GPIO18 si la mesure manque.</p>
+	{:else if selected === 2 || selected === 3}
+		<p>Retire l’USB. Laisse JP1 vide. Raccorde le <a class="text-link" href="#fabrication">faisceau 5 V AxON</a>. Vérifie « Solaire » puis un relevé environ toutes les 15 min.</p>
+		{#if selected === 2}
+			<p>Blanc et jaune isolés séparément. « Tension pack » inconnue est normal : la sortie régulée à 5 V ne mesure pas l’état de la batterie.</p>
+		{:else}
+			<p>Seulement après vérification de la sortie jaune et câblage du filtre sur GPIO4. Le programme double la mesure du signal et ignore les entrées hors de 1,55 à 2,15 V. Compare au multimètre avant toute alerte.</p>
+		{/if}
 	{:else}
 		<p>Après le flash, retire le câble USB puis branche le pack protégé en vérifiant sa polarité. La carte émet puis dort 15 minutes. Compare la tension publiée au multimètre : le calcul suppose le pont 390 kΩ / 100 kΩ du schéma V3. En l’absence de tension cohérente, vérifie la révision avant d’utiliser une alerte batterie.</p>
 	{/if}
@@ -81,7 +90,7 @@
 		<CodeBlock code={yaml} filename="maison.yaml · personnalisé" downloadName="maison.yaml" maxHeight="max-h-60" />
 	{/if}
 	<h3>04 · Intégrer à Home Assistant</h3>
-	<p>Dans Paramètres → Appareils et services → ESPHome, ajoute <code>bassin-maison.local</code> ou son IP et la clé API. Contrôle le profil, le compteur, le RSSI et le SNR. Au profil Bassin, la hauteur vaut (fond − distance) ÷ 10. Le pourcentage mesure une hauteur, pas un volume.</p>
+	<p>Dans Paramètres → Appareils et services → ESPHome, ajoute <code>bassin-maison.local</code> ou son IP et la clé API. Contrôle le profil, le compteur, le RSSI et le SNR. En profil Solaire ou Bassin, la hauteur vaut (fond − distance) ÷ 10. Le pourcentage mesure une hauteur, pas un volume.</p>
 	<p>Copie <code>alerte.yaml</code> dans <code>config/blueprints/automation/bassin/</code> sur Home Assistant. Recharge les automatisations. Dans Paramètres → Automatisations et scènes, crée une automatisation à partir du plan pour chaque défaut : silence, mesure à vérifier, dernier niveau bas et dernier niveau haut. Sélectionne les actions de notification et de retour. Ajoute un seuil de tension séparé après étalonnage du pack.</p>
 	<p>En mode banc, débranche la sonde hors tension puis redémarre : attends un défaut, pas zéro cm. Pour tester le silence rapidement, règle <code>silence: 3min</code> sur le récepteur, vérifie une réception puis coupe l’émetteur. Après rétablissement, remets <code>60min</code> avant le passage à 15 minutes. Les deux indicateurs de seuil conservent le dernier état connu en cas de défaut.</p>
 	{#each files as [name, code]}

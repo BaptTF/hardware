@@ -11,6 +11,7 @@
 	import PondBuild from '$lib/components/PondBuild.svelte';
 	import PondFirmware from '$lib/components/PondFirmware.svelte';
 	import { station } from '$lib/data/station';
+	import { solarInputs, winter } from '$lib/data/solar';
 	import { BASSIN_BOM, BASSIN_OPEN_QUESTIONS as questions, BASSIN_SCENARIOS as scenarios, BASSIN_TUTORIAL as steps, computeBassinScenarioTotal, type BassinScenarioId } from '$lib/data/projects';
 	import { checklist } from '$lib/stores/checklist.svelte';
 	import orthoImg from '../../../../../projects/niveau-bassin/assets/terrain/ortho.jpg';
@@ -34,8 +35,8 @@
 			caption: 'Principe à valider : alimentation commutée Vext, masse commune et liaison UART.'
 		},
 		{
-			nodes: [{ icon: Battery, label: 'Pack 1S', value: 'Borne positive' }, { icon: Zap, label: 'Ampèremètre', value: 'Entrée courant → COM' }, { icon: Cpu, label: 'Émetteur', value: 'Entrée positive' }],
-			caption: 'Retour direct du négatif de la carte au négatif du pack. Ne mesure jamais un courant en parallèle.'
+			nodes: [{ icon: Battery, label: 'Source USB', value: '5 V' }, { icon: Zap, label: 'Compteur', value: 'Wh sur 24 h' }, { icon: Cpu, label: 'Émetteur', value: 'Profil solaire' }],
+			caption: 'Mesure sur USB seul pour le premier essai, sans alimentation extérieure.'
 		},
 		{
 			nodes: [{ icon: Radio, label: 'LoRa', value: 'Trame radio' }, { icon: Cpu, label: 'ESPHome', value: 'Contrôle du message' }, { icon: Wifi, label: 'Wi-Fi', value: 'Réseau de la maison' }],
@@ -44,6 +45,10 @@
 		{
 			nodes: [{ icon: Ruler, label: 'Distance', value: '550 mm = 55 cm' }, { icon: Waves, label: 'Hauteur', value: '160 − 55 = 105 cm' }, { icon: Bell, label: 'Alerte', value: 'Selon les seuils' }],
 			caption: 'Exemple uniquement. Une hauteur en pourcentage ne donne pas le volume d’un bassin irrégulier.'
+		},
+		{
+			nodes: [{ icon: Zap, label: 'Panneau', value: '5 W · 40° sud' }, { icon: Battery, label: 'AxON V50', value: '48 Wh' }, { icon: Cpu, label: 'Heltec', value: '5 V régulés' }],
+			caption: 'La protection thermique agit sans Wi-Fi ni logiciel. Aucun pack supplémentaire dans la station.'
 		}
 	];
 	const radioOptions = [
@@ -54,14 +59,16 @@
 		['4G et LTE-M', 'Couverture au bassin non testée et abonnement à prévoir.']
 	];
 	const eur = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
-	let scenario = $state<BassinScenarioId>('C');
+	let scenario = $state<BassinScenarioId>('A2');
 	const active = $derived(scenarios.find(s => s.id === scenario)!);
 	const items = $derived(BASSIN_BOM.filter(item => item.qtyByScenario[scenario]));
 	const itemIds = $derived(items.map(i => i.id));
 	const questionIds = questions.map(q => q.id);
 	const storage = 'hardware-bassin-notes-v1';
 	let notes = $state<Record<string, string>>({});
-	const illustrations = ['pose', 'maison', 'carte', 'ouvert', 'maison', 'ferme'];
+	const illustrations = ['solaire', 'maison', 'carte', 'alimentation', 'maison', 'alimentation', 'solaire'];
+	const solar = $derived(winter(notes));
+	const wh = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' Wh';
 	const cadenceMin = $derived(Number(notes.cadence ?? 15));
 	const batteryCount = $derived(Number(notes.pack ?? 2));
 	const sleep = $derived(notes.sleep === '' ? undefined : Number(notes.sleep ?? 40));
@@ -73,7 +80,7 @@
 	const practicalMonths = $derived(theoreticalDays * 0.65 / 30.4);
 	const trials = ['Sec · SF9', 'Après pluie · SF9', 'Sec · SF10', 'Après pluie · SF10'];
 	const fields = ['Lieu et hauteur', 'Envoyés', 'Reçus', 'RSSI / SNR', 'Pertes consécutives'];
-	const keys = [...questionIds, 'cadence', 'pack', 'sleep', 'charge', 'fond', 'plein', 'bas', 'haut',
+	const keys = [...questionIds, ...solarInputs.map(f => f.id), 'cadence', 'pack', 'sleep', 'charge', 'fond', 'plein', 'bas', 'haut',
 		...trials.flatMap((_, i) => fields.map((_, j) => `trial-${i}-${j}`))];
 	function rate(i: number) {
 		const sent = Number(notes[`trial-${i}-1`]);
@@ -88,7 +95,10 @@
 			...questions.map(q => `[${checklist.isChecked(q.id) ? 'x' : ' '}] ${q.title} : ${notes[q.id] ?? ''}`),
 			...trials.map((title, i) => [title, rate(i), ...fields.map((f, j) => `${f} : ${notes[`trial-${i}-${j}`] ?? ''}`)].join(' · ')),
 			`Fond / plein (mm) : ${notes.fond ?? '—'} / ${notes.plein ?? '—'} ; bas / haut (cm) : ${notes.bas ?? '—'} / ${notes.haut ?? '—'}`,
-			`Simulation : ${cadenceMin} min · ${batteryCount * 3400} mAh · ${sleep ?? '—'} µA · ${charge || '—'} mAh/cycle · ${dailyMah ? dailyMah.toFixed(2) : '—'} mAh/j`
+			`C sans panneau : ${cadenceMin} min · ${batteryCount * 3400} mAh · ${sleep ?? '—'} µA · ${charge || '—'} mAh/cycle · ${dailyMah ? dailyMah.toFixed(2) : '—'} mAh/j`,
+			'A2 · simulation décembre · AxON 5 W / 48 Wh · sud 40°',
+			...solarInputs.map(f => `${f.name} : ${notes[f.id] ?? f.initial + ' (hypothèse)'}`),
+			solar ? `Besoin : ${wh(solar.usage)}/j · réserve : ${solar.days} j · bilan mensuel : ${wh(solar.balance)}` : 'Paramètres à corriger'
 		];
 		const link = document.createElement('a');
 		link.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
@@ -118,9 +128,9 @@
 
 <!-- Hero -->
 <Guide {steps} {sections} title="Niveau du" accent="bassin" eyebrow="Station NB-A · Conception"
-	description="Construis une station autonome sur site. Deux cartes LoRa relaient la hauteur d’eau sur 209 m jusqu’à Home Assistant, sans Wi-Fi au bassin."
+	description="Construis une station solaire sur site. Le panneau de 5 W recharge la batterie et deux cartes LoRa relaient le niveau sur 209 m jusqu’à Home Assistant."
 	facts={[{ icon: MapPin, label: 'LoRa' }, { icon: Radio, label: 'LoRa 868 MHz' }]}
-	image="/bassin.webp" alt="Illustration de la liaison radio entre le capteur au-dessus du bassin et la maison, à travers les arbres"
+	image="/bassin/solaire.webp" alt="Panneau solaire sur son support, coffret LoRa et sonde au-dessus du bassin"
 	completion="Parcours terminé. Conserve les mesures de référence et surveille les premières semaines de fonctionnement.">
 	<!-- Step-by-step prototyping tutorial -->
 	{#snippet visual(step)}
@@ -136,15 +146,15 @@
 		<div class="mt-4 flex flex-wrap gap-4 text-sm">
 			<a class="text-link" href="#montage">Station complète</a>
 			{#if step.number >= 2}<a class="text-link" href="#firmware">Firmware et étalonnage</a>{/if}
-			{#if step.number === 3 || step.number === 6}<a class="text-link" href="#fabrication">Câblage et fabrication</a>{/if}
-			{#if step.number === 1 || step.number === 6}
+			{#if [3, 6, 7].includes(step.number)}<a class="text-link" href="#fabrication">Câblage et fabrication</a>{/if}
+			{#if [1, 6, 7].includes(step.number)}
 				<a class="text-link" href="#questions">Ouvrir le carnet de terrain</a>
 			{/if}
 			{#if step.number <= 2}
 				<a class="text-link" href="#terrain">Simuler la hauteur des antennes</a>
 			{:else if step.number === 3}
 				<a class="text-link" href="#achats">Comparer les quatre scénarios</a>
-			{:else if step.number === 4}
+			{:else if step.number === 4 || step.number === 7}
 				<a class="text-link" href="#comparatifs">Calculer l’autonomie avec ma mesure</a>
 			{/if}
 		</div>
@@ -189,11 +199,11 @@
 				<!-- Scenarios & Interactive BOM -->
 				<section class="panel sheet">
 					<h2 class="title">Choisir le matériel</h2>
-					<p class="lead">Le tutoriel suit le scénario C. Teste les deux radios avant d’acheter la suite. <a class="text-link" href="#fabrication">Pièces du PCB et du support en option</a>.</p>
+					<p class="lead">Objectif A2 : recharger sur place. Teste les radios et l’ensoleillement avant d’acheter le kit. <a class="text-link" href="#fabrication">Câblage et pièces du PCB</a>.</p>
 					<div class="options">
 						{#each scenarios as choice}
 							<button class="button" type="button" aria-pressed={choice === active} onclick={() => scenario = choice.id}>
-								{choice.id} · {choice.name.split(' — ')[1]} · {eur(computeBassinScenarioTotal(choice.id))}
+								{choice.id} · {choice.name.split(' — ')[1]} · {eur(computeBassinScenarioTotal(choice.id))}{choice.id === 'A2' ? ' + kit' : ''}
 							</button>
 						{/each}
 					</div>
@@ -208,14 +218,19 @@
 							</div>
 						{/each}
 					</div>
-					{#if scenario !== 'C'}<p class="mt-4 font-bold text-[var(--accent-text)]">Le CN3791 seul ne coupe pas la charge sous 0 °C. Ne charge jamais un accu Li-ion sous 0 °C. Prévois une protection thermique adaptée avant installation.</p>{/if}
+					{#if scenario === 'A2'}
+						<p class="mt-4"><a href="#comparatifs" class="text-link">Simuler la réserve d’hiver</a> · <a href="#alimentation" class="text-link">Voir le coffret sans batterie interne</a></p>
+					{:else if scenario !== 'C'}
+						<p class="mt-4 font-bold text-[var(--accent-text)]">Comparaison uniquement. Le CN3791 seul ne protège pas contre la charge à froid. Ne pas installer tel quel.</p>
+					{/if}
 					<!-- BOM summary bar -->
 					<div class="summary flex flex-wrap items-center justify-between gap-3">
 						<span class="price">{eur(computeBassinScenarioTotal(scenario))} TTC</span>
+						{#if scenario === 'A2'}<strong>+ kit à 147 $ US hors frais</strong>{/if}
 						<span>{checklist.countChecked(itemIds)} / {items.length} articles prêts</span>
 						{#if checklist.countChecked(itemIds)}<button type="button" class="text-link" onclick={() => checklist.resetKeys(itemIds)}>Tout décocher</button>{/if}
 					</div>
-					<p class="meta mb-4">Prix indicatifs pour la France. Port renseigné inclus une fois par ligne. Les accessoires sans prix, la protection thermique et un éventuel mât ne sont pas comptés.</p>
+					<p class="meta mb-4">Sous-total indicatif des lignes en euros. Port renseigné inclus une fois par ligne. Pièces à chiffrer, PCB et mât non inclus. Pour le kit, confirmer port, TVA et disponibilité en France.</p>
 					<!-- BOM Table -->
 					{#each items as item (item.id)}
 						{@const qty = item.qtyByScenario[scenario]!}
@@ -235,11 +250,51 @@
 					{/each}
 				</section>
 			{:else if section === 'comparatifs'}
+				<section class="panel sheet">
+					<h2 class="title">Le solaire passera-t-il l’hiver ?</h2>
+					<p class="lead">A2 · AxON 5 W et batterie de 48 Wh. Remplace les exemples par tes relevés. Mets 100 % pour un panneau dégagé, 25 % si les arbres bloquent trois quarts de l’énergie. Le gel et la neige peuvent empêcher toute recharge pendant plusieurs jours.</p>
+					<div class="trial solar">
+						{#each solarInputs as field}
+							<label>{field.name}<input inputmode="decimal" value={notes[field.id] ?? field.initial} oninput={e => record(field.id, e.currentTarget.value)} /></label>
+						{/each}
+					</div>
+					<div class="summary" aria-live="polite">
+						{#if solar}
+							<div class="grid gap-3 sm:grid-cols-3">
+								<div>Besoin quotidien<div class="price">{wh(solar.usage)}</div></div>
+								<div>Apport par jour de recharge<div class="price">{wh(solar.harvest)}</div></div>
+								<div>Réserve sans recharge<div class="price">{solar.days} jours</div></div>
+							</div>
+							<p class="mt-4"><strong>Décembre : {wh(solar.balance)} de bilan théorique.</strong>
+								{#if solar.blocked > solar.days}
+									La réserve prévue ne couvre pas cette coupure, même en partant à pleine charge.
+								{:else if solar.balance <= 0}
+									Apport insuffisant ou sans marge. Cherche une exposition plus dégagée.
+								{:else}
+									Le bilan est positif dans cette simulation, pas une garantie sur site.
+								{/if}
+								{#if solar.blocked > 0 && solar.recovery !== null && solar.days >= solar.blocked}
+									Après la coupure, environ {solar.recovery} jour(s) de recharge seraient nécessaires pour rattraper le déficit.
+								{/if}
+							</p>
+						{:else}
+							Vérifie les valeurs : de 0,001 à 240 Wh, de 0 à 100 % et de 0 à 31 jours entiers.
+						{/if}
+					</div>
+					<p>Base PVGIS de décembre à 40° : 3,55 heures de plein soleil équivalent par jour, avant ombre locale. Hypothèses : 50 % de rendement jusqu’au stockage, 85 % à la sortie, <a class="text-link" href="https://docs.voltaicsystems.com/usb-battery-packs/">26 mW de veille V50</a> et 35 % de capacité réservée. Le surplus n’est pas stockable au-delà de 48 Wh.</p>
+					<p class="meta mt-2">Ce calcul ne simule ni la météo jour par jour ni le vieillissement. L’orientation à 60° de l’ancienne étude ne correspond pas au support BK102. Charge uniquement de 0 à 45 °C ; la sortie peut se couper sous −15 °C.</p>
+					<div class="options">
+						<a class="button primary" href="#etape-4">Mesurer sur 24 h</a>
+						<a class="button" href="#solaire">Voir la pose</a>
+						<a class="button" href="#questions">Carnet et export</a>
+					</div>
+					<SolarChart />
+				</section>
 				<!-- Radio, sensors & autonomy calculator -->
 				<section class="panel sheet">
 					<!-- Interactive autonomy calculator -->
-					<h2 class="title">Autonomie sans solaire</h2>
-					<p class="lead">Change la cadence, la capacité et le courant de veille pour estimer l’intervalle entre deux recharges.</p>
+					<h2 class="title">C · Alternative sans solaire</h2>
+					<p class="lead">Simulation indépendante, uniquement pour le pack branché sur JP1. Mesure le courant en série côté batterie, USB et solaire absents. Débranche avant de changer de calibre. Ne place jamais l’ampèremètre entre les bornes du pack.</p>
 					<h3 class="mt-6">Une mesure toutes les…</h3>
 					<div class="options">
 						{#each [5, 15, 30, 60] as minutes}
@@ -263,10 +318,9 @@
 					</div>
 					<p class="meta">{cyclesPerDay} cycles par jour, plus la veille sur 24 h. Estimation, pas une durée garantie : ni vieillissement, ni autodécharge, ni pertes dues au froid ne sont modélisés. Le calculateur ne modifie pas le firmware.</p>
 					<p class="mt-3">À 15 min et 0,033 mAh par réveil, le pack de 6 800 mAh avec 35 % de réserve tient environ 198 jours si la veille atteint 800 µA. Pour viser un an, reste sous 373 µA dans ces hypothèses. Mesure avant de choisir la fréquence d’entretien.</p>
-					<a href="#etape-4" class="text-link mt-3 inline-block">Mesurer le courant de veille</a>
+					<a href="#ouvert" class="text-link mt-3 inline-block">Voir la version sur pack</a>
 				</section>
 				<!-- Solar chart -->
-				<SolarChart />
 			{:else}
 				<!-- Open questions checklist -->
 				<section class="panel sheet">
@@ -311,6 +365,7 @@
 	.station-link span { display: flex; align-items: center; gap: 6px; color: var(--accent-text); font-weight: 750; font-size: 14px; }
 	fieldset { min-width: 0; margin-top: 22px; }
 	.trial { display: grid; grid-template-columns: 2fr 1fr 1fr 1.3fr 1.4fr; gap: 10px; }
+	.solar { grid-template-columns: repeat(3, minmax(0,1fr)); }
 	.trial label { min-width: 0; font-size: 14px; font-weight: 700; flex-direction: column; justify-content: end; }
 	.trial input { width: 100%; min-width: 0; padding: 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--subtle); font: 500 16px var(--font-sans); }
 	@media (width < 820px) {

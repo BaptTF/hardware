@@ -52,10 +52,16 @@ inline uint8_t crc8(const uint8_t *p, size_t n) {
   return crc;
 }
 
-enum Mode : uint8_t { radio = 1, bench = 2, field = 3 };
+inline uint16_t axonBattery(uint32_t senseMv) {
+  return senseMv >= 1550 && senseMv <= 2150 ? senseMv * 2 : missing;
+}
+
+enum Mode : uint8_t { radio = 1, bench = 2, field = 3, solar = 4 };
 struct Reading {
   Mode mode;
   uint16_t session, sequence, distance, battery;
+
+  bool inService() const { return mode == field || mode == solar; }
 
   void encode(uint8_t *p) const {
     p[0] = 'N';
@@ -75,11 +81,11 @@ struct Receiver {
   Reading last{};
   bool accept(const uint8_t *p, size_t n) {
     if (n != length || p[0] != 'N' || p[1] != 'B' || p[2] < 0x11 ||
-        p[2] > 0x13 || crc8(p, 11) != p[11]) return false;
+        p[2] > 0x14 || crc8(p, 11) != p[11]) return false;
     auto word = [p](int i) -> uint16_t { return (p[i] << 8) | p[i + 1]; };
     Reading next{Mode(p[2] & 15), word(3), word(5), word(7), word(9)};
     if (next.distance != missing && (!measurable(next.distance) || next.mode == radio)) return false;
-    if (next.battery != missing && (next.mode != field || next.battery < 2500 || next.battery > 4400)) return false;
+    if (next.battery != missing && (!next.inService() || next.battery < 2500 || next.battery > 4400)) return false;
     if (last.mode && last.session == next.session) {
       const uint16_t delta = next.sequence - last.sequence;
       if (!delta || delta >= 0x8000) return false;

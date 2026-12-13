@@ -34,7 +34,7 @@
 </script>
 
 <section class="sheet panel">
-	<span class="label-mono">Scénario C · NB-A · Conception à tester</span>
+	<span class="label-mono">NB-A · {['ouvert', 'ferme', 'eclate', 'pose'].includes(active.id) ? 'C · Sans panneau' : 'A2 · Solaire'} · Conception à tester</span>
 	<h2 class="title mt-1">Du bassin au récepteur</h2>
 	<div class="station">
 		<nav aria-label="Vues de la station">
@@ -64,7 +64,7 @@
 					<button type="button" title="Zoom avant" onclick={() => viewer?.zoom(1.25)}><Plus size={16} /></button>
 				</div>
 			{:else}
-				<p role="status">{failed ? '3D indisponible. Les sept illustrations restent accessibles.' : 'Chargement de la vue 3D…'}</p>
+				<p role="status">{failed ? '3D indisponible. Les illustrations restent accessibles.' : 'Chargement de la vue 3D…'}</p>
 			{/if}
 		</div>
 	</div>
@@ -77,6 +77,7 @@
 	<div class="flex flex-wrap gap-4 mt-5">
 		<a href="#fabrication" class="button primary">Câbler et fabriquer</a>
 		<a href="#firmware" class="button">Programmer les cartes</a>
+		<a href="#comparatifs" class="button">Simuler l’hiver</a>
 	</div>
 </section>
 

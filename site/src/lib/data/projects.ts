@@ -41,13 +41,13 @@ export const PROJECTS: ProjectSummary[] = [
 		platform: 'ESP32-S3 + LoRa 868 MHz (SX1262)',
 		integration: 'Home Assistant (homeassistant, Pi 4)',
 		location: 'Alpes du Sud · 209 m, +26,7 m',
-		budgetSummary: 'Dès 115,90 € hors pack, fixation et PCB · scénario C',
+		budgetSummary: '115,90 € de matériel chiffré + kit solaire 147 $ US, hors frais et accessoires',
 		description:
-			'Mesure autonome du niveau d’eau du bassin en amont de la maison (209 m, pente +26,7 m, zone boisée) via LoRa P2P 868 MHz et sonde ultrasons étanche IP67 A02YYUW, relayée vers Home Assistant par un récepteur ESPHome.',
+			'Station solaire de 5 W avec batterie de 48 Wh. La sonde à ultrasons mesure le niveau du bassin et transmet les relevés par LoRa jusqu’à la maison, à 209 m.',
 		highlights: [
 			'Profil IGN RGE ALTI + orthophoto + ensoleillement PVGIS',
 			'Deux Heltec et un essai radio avant fabrication',
-			'Pack 1S2P sans recharge sur place · autonomie à mesurer'
+			'Recharge solaire avec coupure au gel · pack 1S2P en alternative'
 		],
 		href: '/projets/niveau-bassin'
 	}
@@ -831,9 +831,23 @@ export interface BassinScenario {
 
 export const BASSIN_SCENARIOS: BassinScenario[] = [
 	{
+		id: 'A2',
+		name: 'Scénario A2 — Solaire + A02YYUW',
+		badge: 'Installation visée · solaire',
+		summary: 'La batterie extérieure du kit AxON se recharge au soleil et fournit 5 V à la station. Pas d’accus à changer chaque année si le bilan d’hiver se confirme.',
+		pros: [
+			'Recharge et alimentation simultanées, même avec un émetteur qui dort entre les mesures',
+			'Charge bloquée hors de 0 à 45 °C, sortie utilisable de −15 à 60 °C selon Voltaic'
+		],
+		cons: [
+			'Kit à chiffrer livré en France. Prévoir un emplacement dégagé au sud.',
+			'Le convertisseur consomme même au repos. Vérifier la réserve pendant le gel ou sous la neige.'
+		]
+	},
+	{
 		id: 'C',
 		name: 'Scénario C — Sans solaire (2×18650)',
-		badge: 'Recommandé simple',
+		badge: 'Alternative sans panneau',
 		summary: 'LoRa P2P 868 MHz + A02YYUW IP67 + pack 18650 (pas de panneau ni chargeur MPPT).',
 		pros: [
 			'Pas de recharge sur place en hiver',
@@ -843,20 +857,6 @@ export const BASSIN_SCENARIOS: BassinScenario[] = [
 		cons: ['Remplacement ou recharge manuelle du pack, fréquence à confirmer']
 	},
 	{
-		id: 'A2',
-		name: 'Scénario A2 — Solaire + A02YYUW',
-		badge: 'Recommandé solaire',
-		summary: 'LoRa P2P 868 MHz + A02YYUW IP67 + panneau 5 W 6 V + CN3791 + 18650.',
-		pros: [
-			'Potentiel solaire même en hiver (PVGIS : 4,0 kWh/m²/j en décembre, hors ombre locale)',
-			'Capteur A02YYUW étanche IP67 fiable et sans contact (zone aveugle 3 cm)'
-		],
-		cons: [
-			'CN3791 sans coupure thermique : protection contre la charge à froid indispensable',
-			'Dépend de l’ombrage réel des arbres au bord du bassin'
-		]
-	},
-	{
 		id: 'A1',
 		name: 'Scénario A1 — Solaire + JSN-SR04T',
 		summary: 'LoRa P2P 868 MHz + JSN-SR04T économique + boost 5 V + solaire + 18650.',
@@ -864,7 +864,7 @@ export const BASSIN_SCENARIOS: BassinScenario[] = [
 		cons: [
 			'Zone aveugle ~20–25 cm',
 			'Qualité variable selon les lots, nécessite 5 V (~30 mA)',
-			'Même contrainte de charge < 0 °C que A2'
+			'Pas de protection contre la charge à froid dans ce montage'
 		]
 	},
 	{
@@ -951,12 +951,31 @@ export const BASSIN_BOM: BassinBomItem[] = [
 		status: 'unverified'
 	},
 	{
+		id: 'nb-axon',
+		name: 'Voltaic AxON 5 W · K-P105-V50 avec câble W265',
+		role: 'Panneau P105, batterie V50 48 Wh sous le panneau, support BK102 et câble M8 vers fils libres.',
+		url: 'https://voltaicsystems.com/5-watt-axon/',
+		unitPrice: null,
+		qtyByScenario: { A2: 1 },
+		status: 'unverified',
+		notes: '147 $ US au catalogue, hors port et taxes. Confirmer la livraison en France et le câble W265. Ne pas ajouter de chargeur ni de pack interne.'
+	},
+	{
+		id: 'nb-solar-harness',
+		name: 'Fixation et faisceau 5 V',
+		role: 'Deux colliers ou étriers adaptés au poteau, attaches UV, deuxième presse-étoupe, deux jonctions isolées et connecteur détrompé débrochable.',
+		unitPrice: null,
+		qtyByScenario: { A2: 1 },
+		status: 'accessory',
+		notes: 'En option pour lire la tension : 10 kΩ en série et 100 nF vers la masse sur GPIO4. Vérifier le signal avant raccordement.'
+	},
+	{
 		id: 'nb-solar',
 		name: 'Panneau solaire 5 W 6 V',
 		role: 'Recharge batterie (PVGIS min. 4,0 kWh/m²/j en déc.)',
 		url: 'https://fr.aliexpress.com/item/1005012370859022.html',
 		unitPrice: 9.99,
-		qtyByScenario: { A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { A1: 1, B: 1 },
 		status: 'verified'
 	},
 	{
@@ -965,7 +984,7 @@ export const BASSIN_BOM: BassinBomItem[] = [
 		role: 'Régulation charge 1S Li-ion',
 		url: 'https://fr.aliexpress.com/item/1005008744020414.html',
 		unitPrice: 3.19,
-		qtyByScenario: { A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { A1: 1, B: 1 },
 		status: 'verified',
 		notes: 'Attention : pas de coupure de charge < 0 °C intégrée.'
 	},
@@ -975,7 +994,7 @@ export const BASSIN_BOM: BassinBomItem[] = [
 		role: 'Stockage énergie des variantes solaires uniquement',
 		url: 'https://fr.aliexpress.com/item/1005010576713983.html',
 		unitPrice: 13.99,
-		qtyByScenario: { A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { A1: 1, B: 1 },
 		status: 'verified',
 		notes: 'Vérifier protections et compatibilité du chargeur. Non retenu pour la station C : choisir un pack assemblé et protégé.'
 	},
@@ -1021,7 +1040,7 @@ export const BASSIN_BOM: BassinBomItem[] = [
 		name: 'Pack protégé 1S · support et câble compatibles',
 		role: 'Vérifier la prise batterie sur la révision reçue de la Heltec V3',
 		unitPrice: null,
-		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { C: 1, A1: 1, B: 1 },
 		status: 'accessory',
 		notes: 'Confirmer le pas et la polarité au multimètre avant branchement. Pour deux cellules, utiliser un pack 1S2P assemblé et protégé, jamais 2S.'
 	},
@@ -1071,7 +1090,12 @@ export const BASSIN_OPEN_QUESTIONS = [
 	{
 		id: 'nb-q4',
 		title: 'Ombrage réel au bassin',
-		detail: 'Vérifier l’ensoleillement direct en hiver (sous couvert forestier, le solaire perd l’essentiel de son intérêt → scénario C).'
+		detail: 'Relève en décembre les heures de soleil direct, la neige et les températures du pack. À défaut de soleil, déplace le panneau ou envisage le scénario C.'
+	},
+	{
+		id: 'nb-q-solar',
+		title: 'Essais de recharge et de reprise',
+		detail: 'Note les Wh livrés sur 24 h et la tension à l’aube pendant une semaine. Vérifie que la station passe la nuit sans interruption, reprend après coupure et récupère sa charge au soleil. À refaire en hiver.'
 	},
 	{
 		id: 'nb-q5',
@@ -1135,32 +1159,32 @@ export const BASSIN_TUTORIAL: AssemblyStep[] = [
 		label: 'Préparer l’émetteur',
 		title: 'Préparer le capteur côté bassin',
 		duration: '1–2 h',
-		summary: 'Parcours de référence : scénario C sans solaire. Teste la sonde A02YYUW avec le profil banc avant de préparer le coffret.',
+		summary: 'Teste la sonde A02YYUW avec le profil banc sur USB avant de raccorder l’alimentation solaire.',
 		details: [
 			'Hors tension, repère Ve et GND en haut à gauche de la Heltec, USB en haut. TX de la sonde va sur GPIO18, neuvième contact de droite. Isole RX pour le mode filtré. Vérifie le dessin dans PCB avant de souder.',
 			'Relie les masses, le TX du capteur à la réception UART de la carte et VCC à la sortie vérifiée. Branche l’antenne, puis alimente par USB, batterie déconnectée. Compare trois distances connues avec une cible plane.',
-			'Le programme RadioLib sans Wi-Fi envoie la médiane de trois trames valides, le compteur et un CRC8. Après 2,5 s sans trois mesures, il signale une valeur absente. La tension est réservée au profil bassin.',
+			'Le programme RadioLib sans Wi-Fi envoie la médiane de trois trames valides, le compteur et un CRC8. Après 2,5 s sans trois mesures, il signale une valeur absente.',
 			'Avant le deep sleep : couper `Vext`, passer le SX1262 en veille et mettre les GPIO UART en `INPUT` (haute impédance) pour éviter toute fuite par les diodes de protection du capteur.',
-			'Flashe le profil bassin puis débranche l’USB. Vérifie le connecteur et la polarité au multimètre avant de brancher le pack protégé 1S2P. Ne branche jamais un pack 2S sur une entrée 1S.'
+			'Mets à jour le récepteur avec le nouveau maison.yaml et pond.h. Flashe ensuite le profil `solaire` sur l’émetteur. Garde l’USB seul pour l’essai de consommation.'
 		],
 		check: ['La distance varie dans le bon sens avec la cible. Le compteur avance à chaque réveil et le capteur est hors tension entre deux mesures.'],
 		warning:
-			'Avec le scénario A2 (solaire), ne jamais charger une cellule Li-ion sous 0 °C : ajouter un thermostat/NTC de coupure ou préférer le scénario C sans solaire.'
+			'En solaire, laisse la prise batterie JP1 vide. Débranche entièrement le faisceau solaire avant toute connexion USB au PC.'
 	},
 	{
 		id: 'nb-step-4',
 		number: 4,
 		phase: 'Prototype sur table',
-		label: 'Mesurer la veille',
-		title: 'Mesurer le courant au repos',
-		duration: '30 min',
-		summary: 'S’assurer qu’aucun composant ne maintient un courant de fuite de plusieurs mA.',
+		label: 'Dimensionner le solaire',
+		title: 'Mesurer la consommation sur 24 heures',
+		duration: '24 h de relevé',
+		summary: 'La station solaire passe par le 5 V, pas par la prise batterie. Mesure son énergie réelle à 5 V, réveils compris.',
 		details: [
-			'USB et batterie débranchés, vérifie que le multimètre et son fusible supportent les pointes au réveil. Utilise COM et l’entrée courant protégée, calibre continu adapté aux pointes. Insère le multimètre **en série**, jamais directement entre les bornes du pack.',
-			'Alimente le montage et distingue le réveil de la veille sur plusieurs cycles. Pour lire quelques µA sans saturer au réveil, utilise un analyseur de consommation adapté. Coupe le courant avant de changer de borne ou de calibre.',
-			'Cible : **15–50 µA** en veille profonde. Si la mesure reste à 1–5 mA, vérifier que `Vext` est bien coupé, que le SX1262 est en sleep et que les broches UART vers l’A02YYUW ne réalimentent pas le capteur par les diodes de clamp.'
+			'Antenne et sonde branchées, intercale un compteur USB en Wh assez sensible aux faibles courants entre un chargeur secteur et la Heltec. Remets le compteur à zéro. N’utilise pas un ordinateur qui se met en veille.',
+			'Après 24 h, reporte les Wh dans Autonomie et vérifie les réveils dans Home Assistant. Le compteur USB donne une première approximation : confirme ensuite en série sur la sortie 5 V du kit.',
+			'Teste une semaine, puis à nouveau en hiver. Compare la tension chaque matin à la même heure et surveille les interruptions. Si la charge ne remonte pas, cherche une zone moins ombragée avant de changer de panneau.'
 		],
-		check: ['Le courant de veille est reproductible et l’appareil redémarre à la cadence prévue. Remets le cordon rouge sur V/Ω après la mesure.']
+		check: ['La dépense sur 24 h est notée. La simulation couvre les périodes sans recharge envisagées, à confirmer au bassin.']
 	},
 	{
 		id: 'nb-step-5',
@@ -1188,11 +1212,28 @@ export const BASSIN_TUTORIAL: AssemblyStep[] = [
 		summary: 'Adopter le récepteur et créer les capteurs calculés & alertes.',
 		details: [
 			'Dans Home Assistant, ouvre **Paramètres → Appareils et services → ESPHome**. Ajoute le récepteur et vérifie les entités distance, tension et compteur.',
-			'Le profil bassin et le YAML étalonné donnent la hauteur en cm : distance au fond en cm − distance mesurée en mm ÷ 10. Une mesure absente ou trop ancienne doit apparaître inconnue, jamais zéro.',
-			'Teste les seuils bas et haut choisis sur place, la batterie basse (3,4 V à confirmer selon le pack) et l’absence de trames (par exemple 1 h pour une cadence de 15 min). Interromps l’envoi pour vérifier la notification puis sa fin.',
+			'Les profils de terrain et le YAML étalonné donnent la hauteur en cm : distance au fond en cm − distance mesurée en mm ÷ 10. Une mesure absente ou trop ancienne doit apparaître inconnue, jamais zéro.',
+			'Teste les seuils bas et haut, puis le silence radio (1 h à 15 min de cadence). Ne programme une alerte batterie qu’avec une mesure de tension validée : elle est absente du profil solaire de base.',
 			'Après validation, fixe le capteur à la verticale. Oriente les presse-étoupes du coffret IP65 vers le bas, ajoute le dessiccant et vérifie à nouveau le niveau avec la règle et la réception radio.'
 		],
 		check: ['La mesure concorde avec le relevé manuel. Les alertes de niveau et de perte de liaison se déclenchent puis se réarment.']
+	},
+	{
+		id: 'nb-step-7',
+		number: 7,
+		phase: 'Maison et installation',
+		label: 'Poser le panneau',
+		title: 'Installer la station solaire',
+		duration: 'Pose et suivi sur 7 jours',
+		summary: 'Le panneau et sa batterie se montent ensemble sur un support séparé, à portée du câble de 1,5 m. Le coffret du capteur reste à l’ombre.',
+		details: [
+			'Teste le kit AxON sur table selon le schéma de la rubrique PCB. Mesure la sortie du câble W265 avant de la relier à la carte. Aucun pack interne ni câble USB.',
+			'Vise le sud avec le support BK102 à 40° de l’horizontale. Évite les ombres de l’antenne, des branches et du mât. Laisse la batterie derrière le panneau et l’antenne LoRa à distance du métal.',
+			'Fixe les câbles sans traction, entrées par le dessous avec boucle anti-goutte. Vérifie le joint du deuxième presse-étoupe et ferme le coffret après le test à vide.',
+			'Vérifie la réception coffret fermé, une nuit complète et le retour du soleil. Surveille la reprise après coupure et note les résultats dans le carnet. Recommence au premier épisode de gel.'
+		],
+		check: ['La tension est stable sous émission, les relevés passent la nuit et le pack se recharge le jour, dans sa plage de température.'],
+		warning: 'Pas de panneau nu sur la Heltec. La batterie AxON bloque la charge hors de 0 à 45 °C. Sous −15 °C, la sortie peut se couper.'
 	}
 ];
 

@@ -8,7 +8,7 @@
 		idea: 'Étude', design: 'Conception', prototype: 'Prototype', deployed: 'Déployé', archived: 'Archivé'
 	};
 	const tools = TOOLING_ITEMS.filter(item => item.category === 'essential' || item.category === 'iron60');
-	const pondParts = BASSIN_BOM.filter(item => item.qtyByScenario.C);
+	const pondParts = BASSIN_BOM.filter(item => item.qtyByScenario.A2);
 </script>
 
 <svelte:head>

@@ -6,10 +6,22 @@ const outside = ['base', 'radio', 'probe'];
 
 export const station: View[] = [
 	{
-		id: 'ouvert', title: 'Coffret ouvert', groups: [...inside, ...outside],
+		id: 'solaire', title: 'Station solaire', groups: ['site', 'support', 'panel'],
+		target: [-45, 88, 5], angle: [165, 237, 460], width: 403,
+		labels: [['5 W', -191, -29, 150], ['Coffret', -131, 0, 111], ['Sonde', -32, 0, 83], ['Écho', -32, 0, 26]],
+		detail: 'A2 · Panneau orienté au sud à 40°, pack de 48 Wh protégé au dos. Fais pivoter la vue pour le voir. Le panneau peut être déporté pour chercher le soleil sans déplacer la sonde ni masquer l’antenne.'
+	},
+	{
+		id: 'alimentation', title: 'Arrivée 5 V', groups: ['board', 'sockets', 'stick', 'plate', 'feed', ...outside],
+		target: [25, 24, -19], angle: [49, 460, 175], width: 373,
+		labels: [['W265', -39, -70, 40], ['Jonctions', -41, 1, 32], ['Heltec', 33, 15, 36], ['Sonde', 114, -15, 34]],
+		detail: 'A2 · Le câble solaire entre à gauche, la sonde à droite. Les deux jonctions isolées alimentent la Heltec par le dessous. Blanc et jaune isolés séparément, sans mesure de tension. L’emplacement batterie interne reste libre.'
+	},
+	{
+		id: 'ouvert', title: 'Secours sur pack', groups: [...inside, ...outside],
 		target: [25, 24, -19], angle: [49, 460, 175], width: 373,
 		labels: [['Pack 1S2P', -46, 0, 35], ['Heltec', 33, 15, 36], ['A02YYUW', 114, -15, 34], ['868 MHz', 50, 108, 40]],
-		detail: 'Le pack est sanglé à gauche. La platine porte la carte à droite et laisse passer les fils sous l’USB. La sonde est présentée à côté du coffret pour montrer ses deux transducteurs. En service, ils regardent l’eau.'
+		detail: 'C · Alternative sans solaire. Débranche tout le faisceau solaire et l’USB avant de brancher le pack 1S2P sur JP1. Ce n’est pas une seconde batterie à raccorder en parallèle.'
 	},
 	{
 		id: 'carte', title: 'Carte équipée', groups: ['board', 'sockets', 'stick'],

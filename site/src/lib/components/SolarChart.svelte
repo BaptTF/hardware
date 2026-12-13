@@ -1,5 +1,5 @@
 <script lang="ts">
-	import pvgisData from '../../../../projects/niveau-bassin/assets/terrain/pvgis.json';
+	import pvgisData from '../../../../projects/niveau-bassin/assets/terrain/pvgis-40.json';
 
 	const MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 	const monthly = pvgisData.outputs.monthly.fixed;
@@ -12,7 +12,7 @@
 	<div class="mb-3 flex flex-wrap items-start justify-between gap-2">
 		<div>
 			<h3 class="text-sm font-semibold text-stone-900 dark:text-slate-100">
-				Ensoleillement PVGIS-SARAH3 (panneau 60° plein sud, hors ombre locale)
+				Ensoleillement PVGIS-SARAH3 (panneau 40° plein sud, hors ombre locale)
 			</h3>
 			<p class="text-xs text-stone-500 dark:text-slate-400">
 				Irradiation quotidienne moyenne <code class="font-mono">H(i)_d</code> en kWh/m²/j · Moyenne annuelle : {avgH.toFixed(2)} kWh/m²/j.

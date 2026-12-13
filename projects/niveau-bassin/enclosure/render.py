@@ -1,6 +1,6 @@
 import os
 import sys
-from math import pi
+from math import pi, radians
 from pathlib import Path
 
 import bpy
@@ -412,6 +412,73 @@ def site():
             cyl(x, 65 - i * 6, 35 + i * 4, 1.68, 8, material("bd7138"), 0.8)
 
 
+def solar():
+    group("support")
+    cyl(-191, 0, 97, 4.6, 194, steel, 0.45)
+    box(-191, -5, 167, 22, 1, 30, steel, 0.4)
+    for z in (159, 175):
+        cyl(-191, 0, z, 5.4, 2.8, tin, 0.2)
+        box(-191, -5.7, z, 21, 1.3, 2.8, tin, 0.2)
+        box(-186, -6.5, z, 5, 1.8, 3.5, steel, 0.3)
+    cable(
+        [
+            (-190, -15, 132),
+            (-188, -7, 117),
+            (-187, -6, 89),
+            (-156, -14, 80),
+            (-141, -12, 96),
+        ],
+        0.85,
+        black,
+    )
+    for z in (91, 113):
+        cyl(-191, 0, z, 6.3, 1.2, rubber)
+    panel = group("panel")
+    panel.location = (-191, -27.3, 134.6)
+    panel.rotation_euler.x = radians(40)
+    box(0, 0, -1, 35, 55, 0.65, steel, 0.2)
+    box(0, 0, 0, 34.25, 55.5, 1, rubber, 0.45)
+    glass = material("122945", 0.34, 0.25)
+    bar = material("456484", 0.3, 0.32)
+    for i in range(2):
+        for j in range(6):
+            x, y = (i - 0.5) * 15.6, (j - 2.5) * 8.33
+            box(x, y, 0.54, 15.32, 8.09, 0.13, glass, 0.06)
+            for d in (-5, 0, 5):
+                box(x + d, y, 0.62, 0.12, 8, 0.04, bar)
+    for x in (-15, 15):
+        for y in (-26, 26):
+            screw(x, y, 0.69, 1.1)
+    box(0, 2, -6.1, 23.75, 32.75, 9.25, rim, 1.6)
+    box(0, 2, -10.7, 23, 32, 1.2, ink, 0.58)
+    cable([(0, -20, -0.9), (0, -22, -7), (0, -14, -8)], 0.6, red)
+    group("feed")
+    for y, r in [(-54, 9), (-60, 7), (-68, 8.5), (-73, 6)]:
+        cyl(-39, y, 41, r, 6, rubber, 0.4, 6 if r > 8 else 26, True)
+    cable([(-39, -86, 41), (-39, -44, 41), (-40, -25, 29)], 2.6, black)
+    for i, m in enumerate([red, black]):
+        x = -49 + i * 17
+        box(x, -3, 19, 13, 19, 9, rim, 1.25)
+        for dx in [-3, 3]:
+            box(x + dx, -5, 24, 4, 13, 2, orange, 0.8)
+        cable([(-40 + i * 2, -25, 29), (x - 3, -20, 20), (x - 3, -12, 19)], 0.85, m)
+        cable(
+            [
+                (x + 3, -12, 19),
+                (x + 8, -16, 20),
+                (x + 9, 23, 22),
+                (5, 43 - 3 * i, 19),
+                (35 - i * 4, 41 - 5 * i, 13),
+                (41.16, 28.5 - i * 5.08, 15),
+            ],
+            0.85,
+            m,
+        )
+    for x, m in [(-51, white), (-28, yellow)]:
+        cable([(-40, -25, 29), (x, -28, 22), (x, -31, 22)], 0.61, m)
+        cyl(x, -32, 22, 1.25, 5, rubber, 0.3, 24, True)
+
+
 def export():
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active = next(
@@ -453,6 +520,13 @@ def render(name):
         ),
         "maison": ("house receiver", (4, 40, 13), (75, -194, 430), 275),
         "pose": ("site", (-13, 0, 56), (178, -391, 228), 359),
+        "solaire": ("site panel support", (-45, -5, 88), (165, -460, 237), 403),
+        "alimentation": (
+            "board sockets stick base plate radio probe feed",
+            (25, 19, 24),
+            (49, -175, 460),
+            373,
+        ),
     }
     names, target, direction, width = views[name]
     for key, g in groups.items():
@@ -507,13 +581,24 @@ pcb()
 outdoor()
 indoor()
 site()
+solar()
 for obj in list(scene.objects):
     if obj.hide_render:
         bpy.data.objects.remove(obj, do_unlink=True)
 if mode == "glb":
     export()
 elif mode in ("all", "testall"):
-    for view in ("ouvert", "carte", "pcb", "maison", "pose", "ferme", "eclate"):
+    for view in (
+        "ouvert",
+        "carte",
+        "pcb",
+        "maison",
+        "pose",
+        "solaire",
+        "alimentation",
+        "ferme",
+        "eclate",
+    ):
         render(view)
 else:
     render(mode.removeprefix("test"))

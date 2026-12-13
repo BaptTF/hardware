@@ -3,7 +3,10 @@ TX / RX;2;Heltec HTIT-WSL V3 HF 863–928 MHz;ESP32-S3 + SX1262 sans écran. Com
 RF;2;Antenne 868 MHz 3,5 dBi et câble IPEX vers SMA;Sortie LoRa E2. Traversée avec joint côté bassin. Vérifier les genres des deux connecteurs
 US;1;DFRobot A02YYUW SEN0311 3,3 V;Câble 4 contacts avec adaptateur pour essai. Mesurer longueur et diamètre de gaine
 Alimentation banc;2;Câble USB-C de données et source USB 5 V;Une source dédiée à la maison. Batterie USB sans coupure automatique pour les essais distants
-BAT;1;Pack assemblé protégé Li-ion 1S2P 3,7 V nominal 6 800 mAh visés;Prise JP1 1,25 mm à confirmer. Vérifier polarité et chargeur 1S compatible. Pas de cellules nues
+A2 solaire;1;Voltaic AxON 5 W K-P105-V50 avec W265 fils libres;P105 et V50 48 Wh avec BK102. Charge 0–45 °C, sortie 5 V M8. Aucun pack sur JP1
+A2 pose;1 lot;Deux colliers ou étriers de mât, attaches UV, presse-étoupe dédié, deux jonctions isolées et connecteur détrompé;Vérifier diamètre du mât et longueur du câble 1,5 m. Rouge vers NB-A J2.1 et noir J2.3 après contrôle
+A2 tension optionnelle;1 lot;10 kΩ et 100 nF pour la mesure sur GPIO4;Seulement si signal jaune confirmé à demi-tension. Blanc isolé. Sinon isoler les deux séparément
+C uniquement;1;Pack assemblé protégé Li-ion 1S2P 3,7 V nominal 6 800 mAh visés;Alternative sans solaire. Vérifier prise JP1, polarité et chargeur 1S. Pas de cellules nues
 Coffrets;1 + 1;Coffret extérieur IP65 150 × 110 × 70 mm et boîtier intérieur non métallique;Mesurer dimensions utiles, plots et joints avant usinage
 Pose;1 lot;Presse-étoupe et traversée SMA étanches, dessiccant, potence rigide et fixations inox;Choisir le serrage selon le câble, le support selon le relevé
 PCB optionnel;1;NB-A FR-4 1,6 mm 2 couches cuivre 35 µm;70 × 64 mm, 4 trous Ø 3,2 mm entraxes 62 × 56 mm

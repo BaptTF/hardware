@@ -41,4 +41,21 @@ int main() {
   v.distance = missing;
   v.encode(p);
   assert(rx.accept(p, length));
+  v = {solar, 6, 1, 550, missing};
+  v.encode(p);
+  assert(rx.accept(p, length) && rx.last.inService() && rx.last.battery == missing);
+  assert(axonBattery(1900) == 3800);
+  assert(axonBattery(0) == missing && axonBattery(2500) == missing);
+  ++v.sequence;
+  v.battery = axonBattery(2050);
+  v.encode(p);
+  assert(rx.accept(p, length) && rx.last.battery == 4100);
+  ++v.sequence;
+  v.battery = 5000;
+  v.encode(p);
+  assert(!rx.accept(p, length));
+  v.mode = bench;
+  v.battery = 3600;
+  v.encode(p);
+  assert(!rx.accept(p, length));
 }

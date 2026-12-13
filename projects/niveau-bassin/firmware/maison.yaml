@@ -71,7 +71,7 @@ sx126x:
         id(power_dbm).publish_state(rssi);
         id(quality_db).publish_state(snr);
         id(batt).publish_state(v.battery == pond::missing ? NAN : v.battery / 1000.f);
-        id(profile).publish_state(v.mode == pond::radio ? "Radio" : v.mode == pond::bench ? "Banc" : "Bassin");
+        id(profile).publish_state(v.mode == pond::radio ? "Radio" : v.mode == pond::bench ? "Banc" : v.mode == pond::solar ? "Solaire" : "Bassin");
         ESP_LOGI("bassin", "session=%u seq=%u mm=%u RSSI=%.1f SNR=%.1f", v.session, v.sequence, v.distance, rssi, snr);
         const bool echo = pond::measurable(v.distance);
         id(distance_mm).publish_state(echo ? float(v.distance) : NAN);
@@ -80,11 +80,11 @@ sx126x:
         const float low = ${bas_cm};
         const float high = ${haut_cm};
         const bool calibrated = full > 30 && full < bottom && bottom <= 4500;
-        const bool valid = v.mode == pond::field && calibrated && echo && v.distance <= bottom;
+        const bool valid = v.inService() && calibrated && echo && v.distance <= bottom;
         const float cm = valid ? (bottom - v.distance) / 10.f : NAN;
         id(level).publish_state(cm);
         id(fill).publish_state(valid ? fminf(100.f, cm * 1000.f / (bottom - full)) : NAN);
-        if (v.mode == pond::field) {
+        if (v.inService()) {
           id(fault).publish_state(!valid);
           if (valid && low > 0 && high > low && high <= (bottom - full) / 10.f) {
             id(low_alarm).publish_state(cm <= low);
