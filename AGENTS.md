@@ -15,6 +15,8 @@ Run `bun install --frozen-lockfile`, `bun run check` and `bun run build` from `s
 
 Production caches static files for 24 hours. Version model URLs when loading from `site/static/` and test the switch from the poster to WebGL with a previously cached model.
 
+Restart `bun run preview` after rebuilding the site. A running preview can return 404 for the new hashed JavaScript files even when they exist in `build/`.
+
 For MC-A edits, run `python projects/multicapteur-esp32/hardware/export.py site/static/pcb` from the root with KiCad 10 and the standard libraries. This verifies ERC, DRC, schematic parity, connector nets and firmware GPIOs before generating the downloadable fabrication files. Regenerate the 3D model after layout or enclosure changes using the project README.
 
 For NB-A edits, run `python projects/niveau-bassin/hardware/export.py` from the root with KiCad 10 and OpenSCAD to refresh the download archives, including firmware. The pond README covers the five PlatformIO profiles, ESPHome receiver, protocol test and 3D exports.

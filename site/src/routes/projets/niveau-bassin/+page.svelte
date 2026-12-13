@@ -10,7 +10,7 @@
 	import Station from '$lib/components/Station.svelte';
 	import PondBuild from '$lib/components/PondBuild.svelte';
 	import PondFirmware from '$lib/components/PondFirmware.svelte';
-	import { station } from '$lib/data/station';
+	import { station, stationAnchors, stationImage } from '$lib/data/station';
 	import { solarInputs, winter } from '$lib/data/solar';
 	import { BASSIN_BOM, BASSIN_OPEN_QUESTIONS as questions, BASSIN_SCENARIOS as scenarios, BASSIN_TUTORIAL as steps, computeBassinScenarioTotal, type BassinScenarioId } from '$lib/data/projects';
 	import { checklist } from '$lib/stores/checklist.svelte';
@@ -21,7 +21,7 @@
 		{ id: 'achats', label: 'Matériel', icon: Package },
 		{ id: 'comparatifs', label: 'Autonomie', icon: Battery },
 		{ id: 'questions', label: 'Carnet', icon: ClipboardList },
-		{ id: 'montage', label: 'Vue 3D', icon: Box, anchors: station.map(item => item.id) },
+		{ id: 'montage', label: 'Vue 3D', icon: Box, anchors: stationAnchors },
 		{ id: 'fabrication', label: 'PCB', icon: CircuitBoard },
 		{ id: 'firmware', label: 'Firmware', icon: CodeXml }
 	];
@@ -66,7 +66,14 @@
 	const questionIds = questions.map(q => q.id);
 	const storage = 'hardware-bassin-notes-v1';
 	let notes = $state<Record<string, string>>({});
-	const illustrations = ['solaire', 'maison', 'carte', 'alimentation', 'maison', 'alimentation', 'solaire'];
+	const illustrations = ['solaire', 'antenne', 'sonde', 'alimentation', 'maison', 'ferme', 'solaire'];
+	const callouts = [
+		{ name: '868 MHz', id: 'antenne', x: 531, y: 115, path: 'M531 115L591 55H704', left: 68, top: 2 },
+		{ name: 'Heltec V3', id: 'carte', x: 447, y: 294, path: 'M447 294H583L650 227H795', left: 74, top: 30 },
+		{ name: 'M8 · 5 V', id: 'alimentation', x: 128, y: 475, path: 'M128 475L72 419V377', left: 1, top: 55 },
+		{ name: 'A02YYUW', id: 'sonde', x: 707, y: 448, path: 'M707 448L757 398H861', left: 84, top: 58 },
+		{ name: 'Platine PETG', id: 'platine', x: 272, y: 208, path: 'M272 208L176 112H42', left: 5, top: 11 }
+	];
 	const solar = $derived(winter(notes));
 	const wh = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' Wh';
 	const cadenceMin = $derived(Number(notes.cadence ?? 15));
@@ -128,15 +135,25 @@
 
 <!-- Hero -->
 <Guide {steps} {sections} title="Niveau du" accent="bassin" eyebrow="Station NB-A · Conception"
-	description="Construis une station solaire sur site. Le panneau de 5 W recharge la batterie et deux cartes LoRa relaient le niveau sur 209 m jusqu’à Home Assistant."
+	description="Prépare le coffret à Montréal et installe-le sur site. Le kit solaire de 5 W alimente la sonde et la radio LoRa qui transmet le niveau à la maison, à 209 m."
 	facts={[{ icon: MapPin, label: 'LoRa' }, { icon: Radio, label: 'LoRa 868 MHz' }]}
-	image="/bassin/solaire.webp" alt="Panneau solaire sur son support, coffret LoRa et sonde au-dessus du bassin"
+	image={stationImage('alimentation')} alt="Coffret NB-A ouvert, fiche M8 à gauche, antenne LoRa en haut et sonde A02YYUW à droite"
 	completion="Parcours terminé. Conserve les mesures de référence et surveille les premières semaines de fonctionnement.">
+	{#snippet annotations()}
+		{#each callouts as point}
+			<a class="callout" href="#{point.id}" style:left="{point.left}%" style:top="{point.top}%">{point.name}</a>
+			<svg viewBox="0 0 900 600" aria-hidden="true">
+				<path d={point.path} stroke="currentColor" stroke-width="1.6" fill="none" />
+				<circle cx={point.x} cy={point.y} r="7" stroke="white" stroke-width="2" fill="var(--accent)" />
+			</svg>
+		{/each}
+	{/snippet}
 	<!-- Step-by-step prototyping tutorial -->
 	{#snippet visual(step)}
-		<a class="station-link dotted" href="#{illustrations[step.number-1]}">
-			<img src="/bassin/{illustrations[step.number-1]}.webp" alt="Illustration du montage, étape {step.number}" width="1950" height="1300" />
-			<span><Box size={16} />Explorer en 3D</span>
+		{@const view = station.find(item => item.id === illustrations[step.number-1])!}
+		<a class="station-link dotted" href="#{view.id}">
+			<img src={stationImage(view.id)} alt={view.detail} width="1950" height="1300" />
+			<span><Box size={16} />{view.title} · Explorer en 3D</span>
 		</a>
 		{#if step.number === 1}
 			<MeasureLevel />
@@ -144,7 +161,8 @@
 			<FlowDiagram {...diagrams[step.number - 2]} />
 		{/if}
 		<div class="mt-4 flex flex-wrap gap-4 text-sm">
-			<a class="text-link" href="#montage">Station complète</a>
+			<a class="text-link" href="#eclate">Vue éclatée</a>
+			<a class="text-link" href="#solaire">Station installée</a>
 			{#if step.number >= 2}<a class="text-link" href="#firmware">Firmware et étalonnage</a>{/if}
 			{#if [3, 6, 7].includes(step.number)}<a class="text-link" href="#fabrication">Câblage et fabrication</a>{/if}
 			{#if [1, 6, 7].includes(step.number)}
@@ -196,6 +214,32 @@
 					{/each}
 				</section>
 			{:else if section === 'achats'}
+				<section class="panel sheet">
+					<span class="label-mono text-[var(--accent-text)]">Montréal · $ CA avant taxes</span>
+					<h2 class="title mt-1">Quel coffret pour la platine ?</h2>
+					<div class="grid gap-5 mt-4 md:grid-cols-2">
+						<div>
+							<a href="#alimentation-ivoire" class="station-link dotted">
+								<img src={stationImage('alimentation-ivoire')} width="1950" height="1300" alt="Platine de 128 × 90 mm dans le coffret ivoire" />
+								<span><Box size={16} />Addison · 180 × 125 × 66 mm</span>
+							</a>
+							<p class="mt-3"><strong>16,98 $ en retrait.</strong> <a class="text-link" href="https://addison-electronique.com/fr/boitier-en-plastique-abs-etanche-180-x-125-x-66-mm-ivoire.html">PUREVOLT 11-34</a> à 10,99 $ et <a class="text-link" href="https://addison-electronique.com/fr/presse-etoupe-en-nylon-pour-cables-de-3-a-6-5-mm-ip68-paquet-de-4-1.html">4 REDLINK</a> à 5,99 $. Volume utile annoncé : 170 × 114 × 57 mm, hors contraintes des plots.</p>
+						</div>
+						<div>
+							<a href="#alimentation" class="station-link dotted">
+								<img src={stationImage('alimentation')} width="1950" height="1300" alt="Même platine dans le coffret noir" />
+								<span><Box size={16} />AliExpress · 150 × 110 × 70 mm</span>
+							</a>
+							<p class="mt-3"><strong>22,64 $ livré.</strong> <a class="text-link" href="https://www.aliexpress.com/item/1005013520647831.html">Coffret noir</a> à 5,19 $ et 17,45 $ de port. Les presse-étoupes figurent sur l’annonce ; vérifie leur plage de serrage et le fond disponible à réception.</p>
+						</div>
+					</div>
+					<p class="meta mt-4">Économie indicative : 5,66 $ si les deux gaines font 3 à 6,5 mm et si les fiches passent. Prix et stock à revérifier. Traversée SMA étanche à prévoir dans les deux cas. Ces options remplacent le coffret du comparatif en euros.</p>
+					<details class="mt-4">
+						<summary class="font-bold">ABRA et composants à acheter séparément</summary>
+						<p class="mt-3"><a class="text-link" href="https://abra-electronics.com/montreal-store.html">ABRA · 5465, chemin de la Côte-de-Liesse</a> : <a class="text-link" href="https://abra-electronics.com/wire-cable-accessories/power-cords-plugs/cg-pg7-b-pg7-ip68-waterproof-nylon-plastic-cable-gland-connector.html">PG7 à l’unité</a> pour gaines de 3,5 à 6 mm (1,09 $ US) et <a class="text-link" href="https://abra-electronics.com/passive-components/resistors/1-4-watt-carbon-film-5/r1-4-1k-1-4-watt-1k-ohm-resistor-r1-4-1k.html">1 kΩ ¼ W</a> (0,07 $ US, minimum 10). Confirme le prix en dollars canadiens avant le déplacement.</p>
+						<p class="mt-3">Pour la NB-A, demande le <a class="text-link" href="https://www.digikey.ca/en/products/detail/phoenix-contact/1715747/260633">bornier 1715747</a> et le <a class="text-link" href="https://www.digikey.ca/en/products/detail/kyocera-avx/SR215C104KAR/936830">100 nF X7R SR215C104KAR</a>. Disponibilité locale non confirmée. Chez DigiKey, regroupe les achats pour amortir les <a class="text-link" href="https://www.digikey.ca/en/help-support/delivery-information/delivery-time-and-cost">frais de livraison</a>.</p>
+					</details>
+				</section>
 				<!-- Scenarios & Interactive BOM -->
 				<section class="panel sheet">
 					<h2 class="title">Choisir le matériel</h2>
