@@ -140,6 +140,10 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 		render();
 	}
 
+	function hasAssembly(config: Assembly) {
+		return config.groups.every(name => model.children.some(child => child.name === name));
+	}
+
 	function showAssembly(config: Assembly) {
 		for (const child of model.children) {
 			child.visible = config.groups.includes(child.name);
@@ -283,5 +287,5 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 		lighting.dispose();
 		renderer.dispose();
 	}, { once: true });
-	return { display, showFinish, showAssembly, view, zoom };
+	return { display, showFinish, hasAssembly, showAssembly, view, zoom };
 }

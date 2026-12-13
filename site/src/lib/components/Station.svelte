@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { version } from '$app/environment';
 	import { page } from '$app/state';
 	import { Download, Minus, Plus, RotateCcw, Tags } from '@lucide/svelte';
 	import { station } from '$lib/data/station';
@@ -8,8 +9,10 @@
 	const active = $derived(station.find(item => `#${item.id}` === page.url.hash) ?? station[0]);
 	const poster = $derived(`/bassin/${active.id}.webp`);
 	let canvas: HTMLCanvasElement;
-	let viewer = $state.raw<Awaited<ReturnType<typeof loadMontage>>>();
-	let markers = $state.raw<Marker[]>([]);
+	let model = $state.raw<Awaited<ReturnType<typeof loadMontage>>>();
+	const viewer = $derived(model?.hasAssembly(active) ? model : undefined);
+	let markers = $state.raw<Marker[]>();
+	const ready = $derived(!!viewer && markers !== undefined);
 	let failed = $state(false);
 	let labels = $state(false);
 
@@ -19,13 +22,13 @@
 		function fallback() {
 			if (signal.aborted) return;
 			failed = true;
-			viewer = undefined;
+			model = undefined;
 			controller.abort();
 		}
 		canvas.addEventListener('webglcontextlost', fallback, { signal });
 		import('$lib/montage')
-			.then(({ loadMontage }) => signal.aborted ? undefined : loadMontage(canvas, points => markers = points, signal, true, '/bassin/station.glb'))
-			.then(scene => { if (!signal.aborted) viewer = scene; })
+			.then(({ loadMontage }) => signal.aborted ? undefined : loadMontage(canvas, points => markers = points, signal, true, `/bassin/station.glb?v=${version}`))
+			.then(scene => { if (!signal.aborted) model = scene; })
 			.catch(fallback);
 		return () => controller.abort();
 	});
@@ -46,9 +49,9 @@
 		</nav>
 		<div class="viewport">
 			<div class="stage dotted">
-				<img class:hidden={viewer} src={poster} width="1950" height="1300" alt={active.title} />
-				<canvas bind:this={canvas} class:ready={viewer} aria-label="Vue interactive · {active.title}"></canvas>
-				{#if viewer && labels}
+				<img class:hidden={ready} src={poster} width="1950" height="1300" alt={active.title} />
+				<canvas bind:this={canvas} class:ready aria-label="Vue interactive · {active.title}"></canvas>
+				{#if ready && labels && markers}
 					{#each markers as point}
 						<span class="tag" style:left="{point.x}%" style:top="{point.y}%">{point.id}</span>
 					{/each}
@@ -64,7 +67,7 @@
 					<button type="button" title="Zoom avant" onclick={() => viewer?.zoom(1.25)}><Plus size={16} /></button>
 				</div>
 			{:else}
-				<p role="status">{failed ? '3D indisponible. Les illustrations restent accessibles.' : 'Chargement de la vue 3D…'}</p>
+				<p role="status">{failed || model ? '3D indisponible. Les illustrations restent accessibles.' : 'Chargement de la vue 3D…'}</p>
 			{/if}
 		</div>
 	</div>
