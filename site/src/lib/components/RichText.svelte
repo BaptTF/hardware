@@ -23,7 +23,7 @@
 </script>
 
 {#each tokens as t, i (i)}{#if t.kind === 'code'}<code
-			class="rounded bg-stone-200/70 px-1 py-px font-mono text-[0.95em] text-stone-800 dark:bg-slate-800 dark:text-slate-200"
+			class="rounded border border-[var(--line)] bg-[var(--subtle)] px-1 py-px font-mono text-[0.95em] text-[var(--ink)]"
 			>{t.value}</code
-		>{:else if t.kind === 'bold'}<strong class="font-semibold text-stone-900 dark:text-white">{t.value}</strong
+		>{:else if t.kind === 'bold'}<strong>{t.value}</strong
 		>{:else}{t.value}{/if}{/each}
