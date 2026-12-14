@@ -1,12 +1,20 @@
 <script lang="ts">
-	import { ArrowRight, ZoomIn, ZoomOut } from '@lucide/svelte';
+	import { ArrowRight, Box, Cable, ZoomIn, ZoomOut } from '@lucide/svelte';
 	import { CC1101, COULEURS, SCHEMAS, WT32, decrire, type Extremite, type Fil, type Schema as Vue } from './montage';
+	import Montage3D from './Montage3D.svelte';
 	import Schema from './Schema.svelte';
 
-	let { vue }: { vue: Vue } = $props();
+	let { vue, interactive = false }: { vue: Vue; interactive?: boolean } = $props();
 	const schema = $derived(SCHEMAS[vue]);
 	let selection = $state.raw<Fil>();
+	let failed = $state(false);
+	let show3D = $state(true);
+	const active = $derived(interactive && show3D && !failed);
 	let zoom = $state(false);
+
+	$effect.pre(() => {
+		if (selection && !schema.fils.includes(selection)) selection = undefined;
+	});
 
 	function repere(e: Extremite) {
 		if (e.cote === 'adaptateur') return `CH340G · ${e.broche}`;
@@ -19,11 +27,24 @@
 	<figure class="dotted">
 		<div class="tools">
 			<strong>{schema.titre} · {schema.fils.length} fils</strong>
-			<button type="button" class="square" aria-pressed={zoom} aria-label={zoom ? 'Réduire le schéma' : 'Agrandir le schéma'} onclick={() => zoom = !zoom}>
-				{#if zoom}<ZoomOut size={18} />{:else}<ZoomIn size={18} />{/if}
-			</button>
+			{#if interactive && !failed}
+				<div class="switch print:hidden">
+					<button type="button" aria-pressed={active} onclick={() => show3D = true}><Box size={16} />Montage 3D</button>
+					<button type="button" aria-pressed={!active} onclick={() => show3D = false}><Cable size={16} />Schéma 2D</button>
+				</div>
+			{/if}
+			{#if !active}
+				<button type="button" class="square" aria-pressed={zoom} aria-label={zoom ? 'Réduire le schéma' : 'Agrandir le schéma'} onclick={() => zoom = !zoom}>
+					{#if zoom}<ZoomOut size={18} />{:else}<ZoomIn size={18} />{/if}
+				</button>
+			{/if}
 		</div>
-		<div class="overflow-x-auto" class:zoom>
+		{#if active}
+			<Montage3D {vue} {selection} fallback={() => failed = true} />
+		{:else if failed}
+			<p class="px-4" role="status">3D indisponible sur cet appareil. Le schéma 2D reste interactif.</p>
+		{/if}
+		<div class="overflow-x-auto" class:zoom class:printOnly={active}>
 			<Schema fils={schema.fils} titre={schema.titre} {selection} />
 		</div>
 		<figcaption aria-live="polite">
@@ -35,7 +56,7 @@
 			{/if}
 		</figcaption>
 	</figure>
-	<p>WT32 vue de dessous, prise RJ45 à droite. Compte depuis 1 à gauche de chaque rangée. <span class="print:hidden">Choisis un fil pour l’isoler, puis reclique pour tout afficher.</span></p>
+	<p>{active ? 'Vue initiale : WT32 côté inscriptions, RJ45 à droite. Géométrie indicative.' : 'WT32 vue de dessous, prise RJ45 à droite.'} Compte depuis 1 à gauche de chaque rangée. <span class="print:hidden">Choisis un fil pour l’isoler, puis reclique pour tout afficher.</span></p>
 	<div class="wires">
 		{#each schema.fils as fil}
 			<button type="button" aria-pressed={selection === fil} onclick={() => selection = selection === fil ? undefined : fil}>
@@ -50,7 +71,11 @@
 <style>
 	.wiring { margin: 20px 0; font-size: 14px; color: var(--body); }
 	figure { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; break-inside: avoid; }
-	.tools { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 0; color: var(--ink); }
+	.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; color: var(--ink); }
+	.switch { display: inline-flex; gap: 4px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+	.switch button { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 7px; font-size: 13px; font-weight: 700; }
+	.switch button[aria-pressed=true] { color: var(--accent-text); }
+	@media screen { .printOnly { display: none; } }
 	.overflow-x-auto :global(svg) { max-width: 910px; margin: auto; }
 	.zoom :global(svg) { width: max(950px, 135%); max-width: none; }
 	figcaption { background: var(--subtle); border-top: 1px solid var(--line); padding: 10px 16px; }
@@ -68,6 +93,7 @@
 		b { font-size: 11px; }
 	}
 	@media print {
+		.switch { display: none; }
 		.zoom :global(svg) { width: 100%; }
 		.wires button { break-inside: avoid; }
 	}

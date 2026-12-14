@@ -13,6 +13,7 @@ export type Assembly = {
 	target: [number, number, number];
 	angle: [number, number, number];
 	width: number;
+	height?: number;
 	labels: [string, number, number, number][];
 	lift?: Record<string, number>;
 };
@@ -21,6 +22,7 @@ function release(group: Group) {
 	group.traverse(object => {
 		if (object instanceof Mesh) {
 			object.geometry.dispose();
+			object.material.map?.dispose();
 			object.material.dispose();
 		}
 	});
@@ -35,16 +37,20 @@ function path(wire: Connection) {
 	return pins;
 }
 
-export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers: Marker[]) => void, signal: AbortSignal, finished: boolean, asset?: string) {
-	const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
-	if (!context) throw new Error('WebGL 2');
+async function loadAsset(url: string, signal: AbortSignal) {
 	const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
 		import('three/addons/loaders/GLTFLoader.js'),
 		import('three/addons/libs/meshopt_decoder.module.js')
 	]);
-	if (signal.aborted) return;
+	signal.throwIfAborted();
 	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-	const { scene: model } = await loader.loadAsync(asset ?? (finished ? '/finition-esp32.glb' : '/montage-esp32.glb'));
+	return (await loader.loadAsync(url)).scene;
+}
+
+export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers: Marker[]) => void, signal: AbortSignal, finished: boolean, asset?: string | (() => Group)) {
+	const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
+	if (!context) throw new Error('WebGL 2');
+	const model = typeof asset === 'function' ? asset() : await loadAsset(asset ?? (finished ? '/finition-esp32.glb' : '/montage-esp32.glb'), signal);
 	if (signal.aborted) {
 		release(model);
 		return;
@@ -144,7 +150,7 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 		return config.groups.every(name => model.children.some(child => child.name === name));
 	}
 
-	function showAssembly(config: Assembly) {
+	function showAssembly(config: Assembly, keepView = false) {
 		for (const child of model.children) {
 			child.visible = config.groups.includes(child.name);
 			child.position.y = config.lift?.[child.name] ?? 0;
@@ -153,10 +159,10 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 		center.set(...config.target);
 		perspective.set(...config.angle);
 		frameWidth = config.width;
-		frameHeight = config.width * 2 / 3;
+		frameHeight = config.height ?? config.width * 2 / 3;
 		floor.visible = false;
 		renderer.shadowMap.needsUpdate = true;
-		view('perspective');
+		if (!keepView) view('perspective');
 		resize();
 	}
 

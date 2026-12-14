@@ -2,12 +2,34 @@ import { describe, expect, test } from 'bun:test';
 import { COMMANDE, MATERIEL, VOLETS, budget } from './src/lib/somfy/installation';
 import { CC1101, ENTREE_SEULE, FILS_FLASH, FILS_RADIO, FILS_SERVICE, REGLAGES_RADIO, WT32, decrire, gpio, type Extremite, type Fil } from './src/lib/somfy/montage';
 import { ETAPES } from './src/lib/somfy/tutoriel';
+import { assembly, filId, pin, trajet } from './src/lib/somfy/implantation';
 
 const cle = (e: Extremite) => JSON.stringify(e);
 const bout = (fils: Fil[], cote: Extremite['cote']) => fils.flatMap((f) => [f.de, f.a]).filter((e) => e.cote === cote);
 const nom = (e: Extremite) => (e.cote === 'wt32' ? WT32[e.rangee][e.i].nom : '');
 
 describe('montage du boîtier des volets', () => {
+	test('les trois vues 3D suivent les connecteurs et les fils du schéma', () => {
+		const scenes = [
+			['flash', FILS_FLASH, ['wt32', 'adaptateur']],
+			['radio', FILS_RADIO, ['wt32', 'cc1101']],
+			['service', FILS_SERVICE, ['wt32', 'adaptateur', 'cc1101']]
+		] as const;
+		for (const [vue, fils, cartes] of scenes) {
+			const noms = assembly(vue).groups;
+			expect(new Set(noms).size).toBe(cartes.length + fils.length);
+			for (const fil of fils) {
+				expect(noms).toContain(filId(fil));
+				expect(new Set(assembly(vue, fil).groups)).toEqual(new Set([...cartes, filId(fil)]));
+				const chemin = trajet(fil);
+				for (const [point, broche] of [[chemin[0], fil.de], [chemin.at(-1)!, fil.a]] as const) {
+					const [x, , z] = pin(broche);
+					expect(point).toEqual([x, 10, z]);
+				}
+			}
+		}
+	});
+
 	test('chaque broche du CC1101 a un fil, une seule fois', () => {
 		expect(bout(FILS_RADIO, 'cc1101').map((e) => (e.cote === 'cc1101' ? e.n : 0)).sort()).toEqual(CC1101.map((b) => b.n));
 	});
