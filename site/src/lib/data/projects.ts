@@ -1,7 +1,9 @@
+import { budget as somfyBudget } from '../somfy/installation';
+
 export type ProjectStatus = 'idea' | 'design' | 'prototype' | 'deployed' | 'archived';
 
 export interface ProjectSummary {
-	slug: string;
+	slug: 'multicapteur-esp32' | 'niveau-bassin' | 'volets-somfy';
 	title: string;
 	shortTitle: string;
 	status: ProjectStatus;
@@ -50,6 +52,19 @@ export const PROJECTS: ProjectSummary[] = [
 			'Recharge solaire avec coupure au gel · pack 1S2P en alternative'
 		],
 		href: '/projets/niveau-bassin'
+	},
+	{
+		slug: 'volets-somfy',
+		title: 'Volets Somfy RTS',
+		shortTitle: 'Volets Somfy RTS',
+		status: 'deployed',
+		platform: 'WT32-ETH01 + CC1101 · ESPSomfy-RTS',
+		integration: 'Home Assistant + Alexa via Matter Hub',
+		location: 'Appartement · salon et chambre',
+		budgetSummary: `${somfyBudget} pour les quatre références commandées, hors port et accessoires`,
+		description: 'Une passerelle Wi-Fi commande les trois volets de l’appartement en radio RTS. Les télécommandes d’origine restent utilisables.',
+		highlights: ['Trois volets appairés', 'Radio 433,42 MHz', 'Câblage sur fils Dupont'],
+		href: '/projets/volets-somfy'
 	}
 ];
 

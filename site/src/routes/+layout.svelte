@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ChevronDown, Cpu, Droplets, LayoutGrid, Moon, Sun, Wrench } from '@lucide/svelte';
+	import { Blinds, ChevronDown, Cpu, Droplets, LayoutGrid, Moon, Sun, Wrench } from '@lucide/svelte';
 	import { checklist } from '$lib/stores/checklist.svelte';
 	import { theme } from '$lib/stores/theme.svelte';
 	import './layout.css';
@@ -15,7 +15,8 @@
 	const projects = [
 		{ href: '/projets/', label: 'Tous les projets', icon: LayoutGrid },
 		{ href: '/projets/multicapteur-esp32/', label: 'Multicapteur ESP32', icon: Cpu },
-		{ href: '/projets/niveau-bassin/', label: 'Niveau du bassin', icon: Droplets }
+		{ href: '/projets/niveau-bassin/', label: 'Niveau du bassin', icon: Droplets },
+		{ href: '/projets/volets-somfy/', label: 'Volets Somfy RTS', icon: Blinds }
 	];
 
 	onMount(() => {
