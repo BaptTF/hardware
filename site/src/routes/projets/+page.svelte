@@ -2,13 +2,19 @@
 	import { ArrowRight, Wrench } from '@lucide/svelte';
 	import { BASSIN_BOM, BASSIN_TUTORIAL, MULTICAPTEUR_TUTORIAL, PROJECTS, TOOLING_ITEMS, type ProjectStatus } from '$lib/data/projects';
 	import { materials, isComplete } from '$lib/data/guide';
+	import { MATERIEL } from '$lib/somfy/installation';
+	import { ETAPES } from '$lib/somfy/tutoriel';
 	import { checklist } from '$lib/stores/checklist.svelte';
 
 	const statuses: Record<ProjectStatus, string> = {
 		idea: 'Étude', design: 'Conception', prototype: 'Prototype', deployed: 'Déployé', archived: 'Archivé'
 	};
 	const tools = TOOLING_ITEMS.filter(item => item.category === 'essential' || item.category === 'iron60');
-	const pondParts = BASSIN_BOM.filter(item => item.qtyByScenario.A2);
+	const guides = $derived({
+		'multicapteur-esp32': { image: '/multicapteur.webp', items: materials(), steps: MULTICAPTEUR_TUTORIAL },
+		'niveau-bassin': { image: '/bassin.webp', items: BASSIN_BOM.filter(item => item.qtyByScenario.A2), steps: BASSIN_TUTORIAL },
+		'volets-somfy': { image: '/somfy.svg', items: MATERIEL, steps: ETAPES }
+	});
 </script>
 
 <svelte:head>
@@ -16,15 +22,13 @@
 </svelte:head>
 
 <h1 class="title">Tous les projets</h1>
-<div class="mt-7 grid gap-6 md:grid-cols-2">
+<div class="mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
 	{#each PROJECTS as project}
-		{@const esp = project.slug === 'multicapteur-esp32'}
-		{@const items = esp ? materials() : pondParts}
-		{@const steps = esp ? MULTICAPTEUR_TUTORIAL : BASSIN_TUTORIAL}
-		{@const done = esp ? MULTICAPTEUR_TUTORIAL.filter(isComplete).length : checklist.countChecked(steps.map(s => s.id))}
+		{@const { image, items, steps } = guides[project.slug]}
+		{@const done = steps.filter(isComplete).length}
 		<article class="panel flex flex-col overflow-hidden">
 			<a class="dotted" href="{project.href}/" aria-label={project.title}>
-				<img class="h-56 w-full object-contain" src={esp ? '/multicapteur.webp' : '/bassin.webp'} alt="" />
+				<img class="h-56 w-full object-contain" src={image} alt="" />
 			</a>
 			<div class="flex flex-1 flex-col gap-4 p-6">
 				<span class="label-mono text-[var(--accent-text)]">{statuses[project.status]}</span>
@@ -32,9 +36,10 @@
 				<p class="flex-1 text-[15px] leading-relaxed text-[var(--body)]">{project.description}</p>
 				<div class="text-sm font-semibold">{project.budgetSummary}</div>
 				<div class="flex flex-wrap gap-3">
-					<a class="button primary" href="{project.href}/#tutoriel">{esp ? 'Tutoriel' : 'Plan de montage'} · {done}/{steps.length} <ArrowRight size={16} /></a>
+					<a class="button primary" href="{project.href}/#tutoriel">{project.slug === 'niveau-bassin' ? 'Plan de montage' : 'Tutoriel'} · {done}/{steps.length} <ArrowRight size={16} /></a>
 					<a class="button" href="{project.href}/#achats">Matériel · {checklist.countChecked(items.map(i => i.id))}/{items.length}</a>
-					{#if !esp}<a class="button" href="{project.href}/#montage">Station 3D</a>{/if}
+					{#if project.slug === 'niveau-bassin'}<a class="button" href="{project.href}/#montage">Station 3D</a>{/if}
+					{#if project.slug === 'volets-somfy'}<a class="button" href="{project.href}/#installation">Installation</a>{/if}
 				</div>
 			</div>
 		</article>
