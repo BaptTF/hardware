@@ -4,6 +4,8 @@
 
 La passerelle Wi-Fi ESPSomfy-RTS agit comme une télécommande supplémentaire pour trois moteurs **RTS**, pas io-homecontrol. Les télécommandes physiques restent utilisables. Les trois volets sont appairés et intégrés à Home Assistant. Alexa passe par Matter Hub.
 
+[Câblage interactif](https://hardware.bapttf.com/projets/volets-somfy/#cablage) : choisir Flash USB, Radio ou En service, puis sélectionner un fil pour isoler ses deux extrémités. La vue 3D et le schéma 2D utilisent le même brochage. Dimensions et courbures indicatives ; vérifier les inscriptions sur les cartes.
+
 ## Matériel
 
 Références de la commande de l’appartement, prix TTC relevés le 26 novembre 2026 sur Amazon.fr. **36,31 €** pour les quatre lots chiffrés, hors port. Les variantes peuvent changer : contrôler les sérigraphies avant de brancher.

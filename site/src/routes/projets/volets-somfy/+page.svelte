@@ -129,7 +129,7 @@
 						<a href="#{id}" class="button" aria-current={vue === id ? 'true' : undefined}>{SCHEMAS[id].titre}</a>
 					{/each}
 				</div>
-				{#key vue}<Cablage {vue} />{/key}
+				<Cablage {vue} interactive />
 				<a class="text-link" href="#etape-{views.indexOf(vue) + 2}">Reprendre cette étape du montage</a>
 			{:else if section === 'firmware'}
 				<h2 class="title">ESPSomfy-RTS {FIRMWARE.version}</h2>
