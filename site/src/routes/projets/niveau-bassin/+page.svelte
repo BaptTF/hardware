@@ -14,7 +14,6 @@
 	import { solarInputs, winter } from '$lib/data/solar';
 	import { BASSIN_BOM, BASSIN_OPEN_QUESTIONS as questions, BASSIN_SCENARIOS as scenarios, BASSIN_TUTORIAL as steps, computeBassinScenarioTotal, type BassinScenarioId } from '$lib/data/projects';
 	import { checklist } from '$lib/stores/checklist.svelte';
-	import orthoImg from '../../../../../projects/niveau-bassin/assets/terrain/ortho.jpg';
 
 	const sections = [
 		{ id: 'terrain', label: 'Terrain', icon: Mountain },
@@ -98,7 +97,7 @@
 	}
 	function download() {
 		const lines = [
-			`Bassin LoRa · NB-A · ${new Date().toLocaleString('fr-FR')}`,
+			`Station bassin · NB-A · ${new Date().toLocaleString('fr-FR')}`,
 			...questions.map(q => `[${checklist.isChecked(q.id) ? 'x' : ' '}] ${q.title} : ${notes[q.id] ?? ''}`),
 			...trials.map((title, i) => [title, rate(i), ...fields.map((f, j) => `${f} : ${notes[`trial-${i}-${j}`] ?? ''}`)].join(' · ')),
 			`Fond / plein (mm) : ${notes.fond ?? '—'} / ${notes.plein ?? '—'} ; bas / haut (cm) : ${notes.bas ?? '—'} / ${notes.haut ?? '—'}`,
@@ -130,13 +129,13 @@
 </script>
 
 <svelte:head>
-	<title>Niveau du bassin sur site — Hardware Journey</title>
+	<title>Niveau du bassin LoRa solaire — Hardware Journey</title>
 </svelte:head>
 
 <!-- Hero -->
 <Guide {steps} {sections} title="Niveau du" accent="bassin" eyebrow="Station NB-A · Conception"
-	description="Prépare le coffret à Montréal et installe-le sur site. Le kit solaire de 5 W alimente la sonde et la radio LoRa qui transmet le niveau à la maison, à 209 m."
-	facts={[{ icon: MapPin, label: 'LoRa' }, { icon: Radio, label: 'LoRa 868 MHz' }]}
+	description="Station autonome LoRa 868 MHz alimentée par un kit solaire de 5 W. La sonde à ultrasons mesure le niveau du bassin et transmet les relevés jusqu’à la maison, à 209 m."
+	facts={[{ icon: MapPin, label: '209 m · +26,7 m' }, { icon: Radio, label: 'LoRa 868 MHz' }]}
 	image={stationImage('alimentation')} alt="Coffret NB-A ouvert, fiche M8 à gauche, antenne LoRa en haut et sonde A02YYUW à droite"
 	completion="Parcours terminé. Conserve les mesures de référence et surveille les premières semaines de fonctionnement.">
 	{#snippet annotations()}
@@ -193,19 +192,13 @@
 					<p>Déplace les curseurs pour voir si le relief coupe le trajet direct. Le modèle IGN ne tient pas compte de la hauteur des arbres. Une ligne dégagée ne garantit pas la réception.</p>
 					<ElevationProfile />
 				</section>
-				<!-- Orthophoto + Link budget & HA integration -->
-				<section class="panel sheet grid gap-6 lg:grid-cols-2">
-					<figure>
-						<a href={orthoImg} target="_blank" rel="noreferrer"><img src={orthoImg} width="1200" height="700" alt="Orthophoto IGN : hameau à gauche, bois puis prairie à droite. Ouvrir en grand." class="rounded-xl" /></a>
-						<figcaption class="meta mt-3">Orthophoto IGN · Maison : [lat] / [lon] · Bassin : [lat] / [lon]. Sélectionne l’image pour l’agrandir.</figcaption>
-					</figure>
-					<div class="space-y-3">
-						<h3>Ce que le relief change</h3>
-						<p>Le bassin est 26,7 m plus haut. Une bande boisée occupe les 80 à 100 premiers mètres depuis la maison. À 868 MHz, le rayon de la première zone de Fresnel atteint environ 4,2 m à mi-chemin.</p>
-						<p>À 2 m de chaque côté, le relief dépasse la ligne de 3,66 m vers 125 m. En laissant l’autre antenne à 2 m, il faudrait environ 8,1 m côté bassin ou 11,2 m côté maison pour frôler le seul relief échantillonné. Ce ne sont pas des hauteurs de pose recommandées.</p>
-						<p>À 10 dBm, les 78 dB de perte en espace libre donnent environ −68 dBm avant gains, câbles et obstacles. La forêt et la diffraction rendent une prédiction incertaine. Compare plusieurs emplacements accessibles avant d’envisager un mât.</p>
-						<a href="#etape-2" class="text-link">Préparer le test radio</a>
-					</div>
+				<!-- Link budget & Fresnel notes -->
+				<section class="panel sheet space-y-3">
+					<h3>Ce que le relief change</h3>
+					<p>Le bassin est 26,7 m plus haut, à 209 m de la maison (cap 73° ENE). Une bande boisée occupe les 80 à 100 premiers mètres depuis la maison. À 868 MHz, le rayon de la première zone de Fresnel atteint environ 4,2 m à mi-chemin.</p>
+					<p>À 2 m de chaque côté, le relief dépasse la ligne de 3,66 m vers 125 m. En laissant l’autre antenne à 2 m, il faudrait environ 8,1 m côté bassin ou 11,2 m côté maison pour frôler le seul relief échantillonné. Ce ne sont pas des hauteurs de pose recommandées.</p>
+					<p>À 10 dBm, les 78 dB de perte en espace libre donnent environ −68 dBm avant gains, câbles et obstacles. La forêt et la diffraction rendent une prédiction incertaine. Compare plusieurs emplacements accessibles avant d’envisager un mât.</p>
+					<a href="#etape-2" class="text-link">Préparer le test radio</a>
 				</section>
 				<section class="panel sheet">
 					<h3 class="mb-4">Choisir la technologie radio</h3>

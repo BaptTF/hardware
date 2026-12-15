@@ -41,13 +41,13 @@ export const PROJECTS: ProjectSummary[] = [
 		shortTitle: 'Niveau Bassin',
 		status: 'design',
 		platform: 'ESP32-S3 + LoRa 868 MHz (SX1262)',
-		integration: 'Home Assistant (homeassistant, Pi 4)',
+		integration: 'Home Assistant (récepteur ESPHome sur Pi 4)',
 		location: 'Alpes du Sud · 209 m, +26,7 m',
 		budgetSummary: '115,90 € de matériel chiffré + kit solaire 147 $ US, hors frais et accessoires',
 		description:
 			'Station solaire de 5 W avec batterie de 48 Wh. La sonde à ultrasons mesure le niveau du bassin et transmet les relevés par LoRa jusqu’à la maison, à 209 m.',
 		highlights: [
-			'Profil IGN RGE ALTI + orthophoto + ensoleillement PVGIS',
+			'Profil IGN RGE ALTI + ensoleillement PVGIS',
 			'Deux Heltec et un essai radio avant fabrication',
 			'Recharge solaire avec coupure au gel · pack 1S2P en alternative'
 		],
@@ -1062,7 +1062,7 @@ export const BASSIN_BOM: BassinBomItem[] = [
 	{
 		id: 'nb-psu-rx',
 		name: 'Chargeur USB-C 5 V dédié (récepteur maison) + sachet dessiccant',
-		role: 'Alim indépendante du Pi 4 homeassistant + protection condensation coffret IP65',
+		role: 'Alim indépendante du Pi 4 homeassistant-eyg + protection condensation coffret IP65',
 		unitPrice: null,
 		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
 		status: 'accessory',
@@ -1120,7 +1120,7 @@ export const BASSIN_OPEN_QUESTIONS = [
 	{
 		id: 'nb-q6',
 		title: 'Emplacement du récepteur maison',
-		detail: 'Pièce ou combles orientés ENE (cap 73°) avec prise 5 V et réception Wi-Fi `<WIFI_SSID>` vers `homeassistant`.'
+		detail: 'Pièce ou combles orientés ENE (cap 73°) avec prise 5 V et réception Wi-Fi locale vers Home Assistant.'
 	},
 	{
 		id: 'nb-q7',

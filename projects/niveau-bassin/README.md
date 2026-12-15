@@ -1,17 +1,17 @@
-# Niveau d'eau du bassin — Alpes du Sud
+# Niveau d'eau du bassin — Liaison LoRa solaire
 
 Statut : `design` — NB-A, scénario A2 solaire, C en alternative. [Tutoriel](https://hardware.bapttf.com/projets/niveau-bassin/) · [Station 3D](https://hardware.bapttf.com/projets/niveau-bassin/#montage) · [Carnet](https://hardware.bapttf.com/projets/niveau-bassin/#questions). Aucun essai sur matériel ni sur site à ce stade.
 
-Intégration cible : Home Assistant (`homeassistant`, Raspberry Pi 4, `homeassistant.local` — fiche machine dans `BaptTF/infra-private`, `devices/homeassistant.md`).
+Intégration cible : Home Assistant local (Raspberry Pi 4 — coordonnées exactes, orthophoto, SSID Wi-Fi et fiche machine privée dans `BaptTF/infra-private`, `devices/niveau-bassin.md` et `devices/homeassistant-eyg.md`).
 
-Données terrain : [`assets/terrain/ign.json`](assets/terrain/ign.json) (profil IGN RGE ALTI), [`assets/terrain/open-meteo.json`](assets/terrain/open-meteo.json) (altitudes Open-Meteo), [`assets/terrain/pvgis.json`](assets/terrain/pvgis.json) (ensoleillement PVGIS-SARAH3), [`assets/terrain/ortho.jpg`](assets/terrain/ortho.jpg) (orthophoto IGN).
+Données terrain anonymisées : [`assets/terrain/ign.json`](assets/terrain/ign.json) (profil d’altitude IGN RGE ALTI sans coordonnées GPS), [`assets/terrain/open-meteo.json`](assets/terrain/open-meteo.json) (altitudes Open-Meteo), [`assets/terrain/pvgis.json`](assets/terrain/pvgis.json) et [`assets/terrain/pvgis-40.json`](assets/terrain/pvgis-40.json) (ensoleillement PVGIS-SARAH3, Alpes du Sud).
 
 ## 1. Terrain et bilan de liaison
 
 | Paramètre | Valeur |
 |---|---|
-| Maison (récepteur) | `[lat], [lon]` — 709,7 m (IGN RGE ALTI) |
-| Bassin (émetteur) | `[lat], [lon]` — 736,5 m (IGN RGE ALTI) |
+| Maison (récepteur) | 709,7 m (IGN RGE ALTI — coordonnées exactes dans `infra-private`) |
+| Bassin (émetteur) | 736,5 m (IGN RGE ALTI — coordonnées exactes dans `infra-private`) |
 | Distance / cap | 209 m, cap 73° (ENE), dénivelé +26,7 m (pente moyenne 7,3°) |
 | Open-Meteo (~90 m) | 718 m → 738 m |
 | Ligne de vue (LOS) | Dépassement de 3,66 m vers 125 m avec antennes à 2 m. Pour frôler les 21 points IGN, autre côté à 2 m, il faudrait ≈ 8,1 m au bassin ou 11,2 m à la maison. Ce ne sont pas des consignes de pose. |
@@ -30,7 +30,7 @@ Données terrain : [`assets/terrain/ign.json`](assets/terrain/ign.json) (profil 
 | Zigbee / Thread | Non | 10–30 m par saut en forêt, pas d'alimentation pour répéteurs |
 | 4G / LTE-M / NB-IoT | Non vérifié | 2 antennes sur la commune (Bouygues, SFR 4G), couverture au bassin non testée, coût SIM |
 
-Récepteur maison : carte LoRa ESPHome alimentée par un chargeur USB 5 V dédié (ne pas l'alimenter sur un port USB du Raspberry Pi 4 `homeassistant` pour éviter les chutes de tension et pouvoir placer le récepteur au meilleur endroit côté ENE, relié en Wi-Fi sur `<WIFI_SSID>`).
+Récepteur maison : carte LoRa ESPHome alimentée par un chargeur USB 5 V dédié (ne pas l'alimenter sur un port USB du Raspberry Pi 4 Home Assistant pour éviter les chutes de tension et pouvoir placer le récepteur au meilleur endroit côté ENE, relié au Wi-Fi local).
 
 Duty cycle UE (ETSI, à vérifier selon sous-bande retenue) : `868,0–868,6 MHz` 1 % / 25 mW (14 dBm) ; `868,7–869,2 MHz` 0,1 % ; `869,4–869,65 MHz` 10 % / 500 mW. Un paquet de 12 octets en SF9 dure ~0,15 s : un envoi toutes les 5–15 min reste très loin de 1 %.
 
@@ -120,7 +120,7 @@ Architecture : [émetteur PlatformIO/RadioLib](firmware/src/main.cpp) sans Wi-Fi
 - Support de fixation disponible au-dessus du bassin (marge de ≥ 3 cm au-dessus du niveau max pour A02YYUW)
 - Ensoleillement réel au bassin (ombre des arbres en hiver)
 - Fréquence de mesure souhaitée (5 min / 15 min / 30 min) et précision attendue
-- Emplacement du récepteur maison (fenêtre/combles côté ENE, portée Wi-Fi `<WIFI_SSID>`, prise 5 V)
+- Emplacement du récepteur maison (fenêtre/combles côté ENE, portée Wi-Fi locale, prise 5 V)
 - Seuils d'alarme souhaités dans Home Assistant (niveau bas / débordement)
 
 ## 9. Protocole d’essai à valider

@@ -1,14 +1,22 @@
 # AGENTS.md
 
-Monorepo for personal hardware, electronics, and DIY home automation projects (custom devices, ESPHome/microcontroller firmware, wiring, PCBs, 3D-printed enclosures, and BOMs).
+**Public** monorepo for personal hardware, electronics, and DIY home automation projects (custom devices, ESPHome/microcontroller firmware, wiring, PCBs, 3D-printed enclosures, and BOMs).
 
 Read `README.md` and the target project's `README.md` before changing anything.
+
+## Public repository & privacy boundary
+
+This repository and the site deployed at `https://hardware.bapttf.com` are **public** (same public/private split as `BaptTF/vps-infra` + `BaptTF/infra-private`):
+
+- **Everything safe to share lives here**: designs, schematics, KiCad/OpenSCAD files, firmwares, 3D renders, anonymized terrain/solar curves (relative elevation, distance, generic region), BOMs, and build tutorials.
+- **Everything private or site-identifying lives in `BaptTF/infra-private`** (`devices/`, `tailscale/README.md`): exact GPS coordinates (`lat`/`lon`), street addresses, exact village or property names, aerial/satellite orthophotos, Wi-Fi SSIDs, private hostnames/subdomains, LAN/Tailscale IPs, MAC addresses, and tailnet ACLs. Link to `BaptTF/infra-private` instead of duplicating them here.
+- **Secrets** (Wi-Fi passwords, API/OTA/MQTT keys, Home Assistant tokens) never go in Git — keep them in local gitignored files (`secrets.yaml`, `.env`) or Infisical, and commit `*.example` templates only.
 
 ## Repo layout
 
 - `README.md` -- project index, conventions, and repo-level notes
 - `projects/<name>/` -- one self-contained directory per hardware project
-- `site/` -- SvelteKit 5 + Tailwind v4 static site (`@sveltejs/adapter-static`, served by `static-web-server`) published at `https://hardware.bapttf.com` behind Authelia (`group:family`)
+- `site/` -- SvelteKit 5 + Tailwind v4 public static site (`@sveltejs/adapter-static`, served by `static-web-server`) published at `https://hardware.bapttf.com`
 - `Dockerfile` & `.github/workflows/ci-cd.yml` -- builds and pushes `ghcr.io/bapttf/hardware` on push to `main` (Flux Image Automation in `BaptTF/vps-infra` tracks the `latest` digest)
 
 Run `bun install --frozen-lockfile`, `bun run check` and `bun run build` from `site/`. The static build imports firmware and terrain assets from `../projects/`.
@@ -60,9 +68,10 @@ Any manual step performed outside code or config (soldering notes, jumper/resist
 - Describe the current state: what is built, wired, configured, and what to know to reproduce or operate it. Not a log: no dated narrative ("renamed on…", "was…"), no list of steps already done, no backup files. Git history keeps that.
 - Keep it short: one fact per line, tables over prose, link to another doc instead of repeating it.
 - No rationale that does not help build or operate the device (e.g. why a project has its name).
-- If a device connects to the tailnet, link to `BaptTF/infra-private` (`devices/`, `tailscale/README.md`) instead of restating tailnet grants or machine sheets here.
+- If a device connects to the tailnet or depends on private site details (GPS coordinates, orthophotos, Wi-Fi SSIDs, private hostnames), store those in `BaptTF/infra-private` (`devices/`, `tailscale/README.md`) and link there instead of restating them here.
 
 ## Never
 
 - Commit secrets: Wi-Fi passwords, API keys, OTA/MQTT passwords, Home Assistant tokens, encryption keys. Keep them in ignored local files (`secrets.yaml`, `.env`) or Infisical, and commit `*.example` files with placeholders.
+- Commit private site-identifying data: exact GPS coordinates (`lat`/`lon` in Markdown or JSON terrain files), street addresses, exact village/property names, aerial/satellite orthophotos, Wi-Fi SSIDs, private hostnames, LAN/Tailscale IPs, or personal identifiers. Those belong in `BaptTF/infra-private`.
 - Commit build artifacts, firmware binaries, or tool caches (`.esphome/`, `.pio/`, `build/`, `target/`, KiCad backups).
