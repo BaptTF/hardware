@@ -1,5 +1,10 @@
+<script lang="ts">
+	import { t } from '$lib/stores/language.svelte';
+	import { ADAPTATEUR } from './montage';
+</script>
+
 <figure class="dotted">
-	<svg viewBox="0 0 524 242" role="img" aria-label="Repérage du CH340G : cavalier S1 côté 3V3 pour les signaux, sortie 5V distincte pour alimenter la carte">
+	<svg viewBox="0 0 524 242" role="img" aria-label={t('Repérage du CH340G : cavalier S1 côté 3V3 pour les signaux, sortie 5V distincte pour alimenter la carte', 'CH340G layout: S1 jumper set to 3V3 for signals, separate 5V output for board power')}>
 		<defs>
 			<linearGradient id="plug">
 				<stop stop-color="#9399a0" /><stop offset=".55" stop-color="#eceeef" /><stop offset="1" stop-color="#aaafb2" />
@@ -21,20 +26,20 @@
 			<rect x="228" y="-2" width="40" height="26" rx="3" fill="#f27c37" stroke="#fed098" stroke-width="2" />
 			<text x="247" y="41" text-anchor="middle" font-size="13" fill="white">3V3</text>
 			<text x="281" y="41" text-anchor="middle" font-size="13" fill="white">5V</text>
-			{#each ['5V', '3V3', 'TXD', 'RXD', 'GND'] as pin, i}
+			{#each ADAPTATEUR as pin, i}
 				<rect x="309" y={-19+i*25} width="20" height="20" rx="3" fill="#191c1d" />
 				<rect x="327" y={-13+i*25} width="34" height="8" rx="1" fill="#e1b55c" />
 				<text x="374" y={-3+i*25} font-size="17" fill="var(--ink)">{pin}</text>
 			{/each}
 		</g>
 		<g fill="var(--accent-text)" font-size="16" font-weight="bold">
-			<text x="25" y="30">Signaux : S1 sur 3V3</text>
+			<text x="25" y="30">{t('Signaux : S1 sur 3V3', 'Signals: S1 on 3V3')}</text>
 			<path d="M234 25H270V71M465 64V39" stroke="currentColor" color="var(--accent)" fill="none" stroke-width="2"/>
-			<text x="497" y="30" text-anchor="end">Alim. 5 V</text>
+			<text x="497" y="30" text-anchor="end">{t('Alim. 5 V', '5 V supply')}</text>
 			<text x="447" y="77">→ WT32</text>
 			<text x="447" y="177">→ WT32</text>
 		</g>
-		<text x="262" y="224" text-anchor="middle" font-size="14" fill="var(--body)">Repères de principe · vérifie les inscriptions</text>
+		<text x="262" y="224" text-anchor="middle" font-size="14" fill="var(--body)">{t('Repères de principe · vérifie les inscriptions', 'Layout for reference · check the labels')}</text>
 	</svg>
 </figure>
 

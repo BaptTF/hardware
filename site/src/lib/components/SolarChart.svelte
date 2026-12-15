@@ -1,24 +1,25 @@
 <script lang="ts">
+	import { decimal, t } from '$lib/stores/language.svelte';
 	import pvgisData from '../../../../projects/niveau-bassin/assets/terrain/pvgis-40.json';
 
-	const MONTHS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+	const MONTHS = $derived(['Jan', t('Fév', 'Feb'), 'Mar', t('Avr', 'Apr'), t('Mai', 'May'), t('Juin', 'Jun'), t('Juil', 'Jul'), t('Août', 'Aug'), 'Sep', 'Oct', 'Nov', t('Déc', 'Dec')]);
 	const monthly = pvgisData.outputs.monthly.fixed;
 	const maxH = Math.max(...monthly.map((m) => m['H(i)_d']));
 	const minH = Math.min(...monthly.map((m) => m['H(i)_d']));
 	const avgH = pvgisData.outputs.totals.fixed['H(i)_d'];
-	const fmt = (value: number) => value.toFixed(2).replace('.', ',');
+	const fmt = (value: number) => decimal(value, 2);
 </script>
 
 <div class="chart">
 	<div class="mb-3 flex flex-wrap items-start justify-between gap-2">
 		<div>
-			<h3>Ensoleillement au fil des mois</h3>
+			<h3>{t('Ensoleillement au fil des mois', 'Sunlight by month')}</h3>
 			<p class="meta">
-				PVGIS-SARAH3 · 40° plein sud, sans ombre locale · Moyenne : {fmt(avgH)} kWh/m²/j.
+				{t('PVGIS-SARAH3 · 40° plein sud, sans ombre locale · Moyenne :', 'PVGIS-SARAH3 · 40° due south, no local shading · Average:')} {fmt(avgH)} {t('kWh/m²/j.', 'kWh/m²/day.')}
 			</p>
 		</div>
 		<span class="minimum">
-			Min. déc. : {fmt(minH)} kWh/m²/j
+			{t('Min. déc. :', 'Dec. minimum:')} {fmt(minH)} {t('kWh/m²/j', 'kWh/m²/day')}
 		</span>
 	</div>
 
@@ -32,7 +33,7 @@
 					<div
 						class="bar"
 						style="height: {pct}%"
-						title="{MONTHS[idx]} : {fmt(val)} kWh/m²/j (prod. {fmt(m.E_d)} kWh/j pour 1 kWc)"
+						title="{MONTHS[idx]} : {fmt(val)} {t('kWh/m²/j (prod.', 'kWh/m²/day (yield:')} {fmt(m.E_d)} {t('kWh/j pour 1 kWc)', 'kWh/day for 1 kWp)')}"
 					></div>
 				</div>
 				<span>{MONTHS[idx]}</span>
@@ -41,7 +42,7 @@
 	</div>
 
 	<p class="mt-4 meta">
-		Le panneau envisagé fait 5 W. Vérifie la production réelle sous les arbres et prévois une coupure thermique : <strong>ne jamais charger une batterie Li-ion sous 0 °C</strong>.
+		{t('Le panneau envisagé fait 5 W. Vérifie la production réelle sous les arbres et prévois une coupure thermique :', 'The proposed panel is rated at 5 W. Check actual output under the trees and provide a temperature cutoff:')} <strong>{t('ne jamais charger une batterie Li-ion sous 0 °C', 'never charge a Li-ion battery below 0 °C')}</strong>.
 	</p>
 </div>
 

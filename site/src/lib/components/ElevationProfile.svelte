@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { decimal, t } from '$lib/stores/language.svelte';
 	import ignData from '../../../../projects/niveau-bassin/assets/terrain/ign.json';
 	import openMeteoData from '../../../../projects/niveau-bassin/assets/terrain/open-meteo.json';
 
@@ -83,33 +84,33 @@
 <div class="profile">
 	<div class="mb-4 flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h3>Profil du terrain à 868 MHz</h3>
+			<h3>{t('Profil du terrain à 868 MHz', 'Terrain profile at 868 MHz')}</h3>
 			<p class="meta">
-				Maison 709,7 m → Bassin 736,5 m · 209 m, cap 73° (ENE), pente moyenne 7,3°.
+				{t('Maison 709,7 m → Bassin 736,5 m · 209 m, cap 73° (ENE), pente moyenne 7,3°.', 'House 709.7 m → Pond 736.5 m · 209 m, bearing 73° (ENE), average slope 7.3°.')}
 			</p>
 		</div>
 		<span class="status" class:clear={!clearanceStats.blocked} aria-live="polite">
 			{#if clearanceStats.blocked}
-				Ligne de vue bloquée ({Math.abs(clearanceStats.minClearance).toFixed(1).replace('.', ',')} m vers {Math.round(clearanceStats.worstDist)} m)
+				{t('Ligne de vue bloquée (', 'Line of sight blocked (')}{decimal(Math.abs(clearanceStats.minClearance), 1)} {t('m vers', 'm at about')} {Math.round(clearanceStats.worstDist)} m)
 			{:else}
-				Ligne de vue dégagée (+{clearanceStats.minClearance.toFixed(1).replace('.', ',')} m au point critique)
+				{t('Ligne de vue dégagée (+', 'Clear line of sight (+')}{decimal(clearanceStats.minClearance, 1)} {t('m au point critique)', 'm at the critical point)')}
 			{/if}
 		</span>
 	</div>
 
 	<div class="controls">
 		<label>
-			<span>Hauteur de l’antenne · Maison <b>{houseMast.toFixed(1).replace('.', ',')} m</b></span>
+			<span>{t('Hauteur de l’antenne · Maison', 'Antenna height · House')} <b>{decimal(houseMast, 1)} m</b></span>
 			<input type="range" min="1" max="8" step="0.5" bind:value={houseMast} />
 		</label>
 		<label>
-			<span>Hauteur de l’antenne · Bassin <b>{basinMast.toFixed(1).replace('.', ',')} m</b></span>
+			<span>{t('Hauteur de l’antenne · Bassin', 'Antenna height · Pond')} <b>{decimal(basinMast, 1)} m</b></span>
 			<input type="range" min="1" max="8" step="0.5" bind:value={basinMast} />
 		</label>
 	</div>
 
 	<div bind:clientWidth={width}>
-		<svg viewBox="0 0 {W} {H}" class="w-full select-none" role="img" aria-label="Profil altimétrique entre la maison et le bassin">
+		<svg viewBox="0 0 {W} {H}" class="w-full select-none" role="img" aria-label={t('Profil altimétrique entre la maison et le bassin', 'Elevation profile between the house and the pond')}>
 			<rect x="0" y="0" width={W} height={H} rx="10" fill="var(--subtle)" />
 
 			<!-- Wooded zone shading (0 - 95 m) -->
@@ -121,7 +122,7 @@
 				fill="var(--terrain)" fill-opacity=".07"
 			/>
 			<text x={(xOf(0) + xOf(95)) / 2} y={padT + 14} text-anchor="middle" fill="var(--terrain)">
-				{W < 540 ? 'Zone boisée' : 'Bande boisée dense (~80–100 m)'}
+				{W < 540 ? t('Zone boisée', 'Woodland') : t('Bande boisée dense (~80–100 m)', 'Dense woodland (~80–100 m)')}
 			</text>
 
 			<!-- Grid lines -->
@@ -160,16 +161,16 @@
 			<circle cx={xOf(TOTAL_DIST)} cy={yOf(endZ)} r="4" fill="var(--accent-text)" />
 
 			<!-- Labels -->
-			<text x={xOf(0) + 6} y={yOf(startZ) - 10} class="endpoint">Maison</text>
-			<text x={xOf(TOTAL_DIST) - 6} y={yOf(endZ) - 10} text-anchor="end" class="endpoint">Bassin</text>
+			<text x={xOf(0) + 6} y={yOf(startZ) - 10} class="endpoint">{t('Maison', 'House')}</text>
+			<text x={xOf(TOTAL_DIST) - 6} y={yOf(endZ) - 10} text-anchor="end" class="endpoint">{t('Bassin', 'Pond')}</text>
 		</svg>
 	</div>
 
 	<div class="legend">
-		<span><i class="terrain"></i>Relief IGN RGE ALTI</span>
+		<span><i class="terrain"></i>{t('Relief IGN RGE ALTI', 'IGN RGE ALTI terrain')}</span>
 		<span><i class="meteo"></i>Open-Meteo (~90 m)</span>
-		<span><i class="zone"></i>1re zone de Fresnel (r ≈ 4,2 m)</span>
-		<span><i></i>Ligne de vue</span>
+		<span><i class="zone"></i>{t('1re zone de Fresnel (r ≈ 4,2 m)', 'First Fresnel zone (r ≈ 4.2 m)')}</span>
+		<span><i></i>{t('Ligne de vue', 'Line of sight')}</span>
 	</div>
 </div>
 

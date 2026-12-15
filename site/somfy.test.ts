@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import { CatmullRomCurve3, Vector3 } from 'three';
 import { COMMANDE, MATERIEL, VOLETS, budget } from './src/lib/somfy/installation';
-import { CC1101, ENTREE_SEULE, FILS_FLASH, FILS_RADIO, FILS_SERVICE, REGLAGES_RADIO, WT32, decrire, gpio, type Extremite, type Fil } from './src/lib/somfy/montage';
+import { CC1101, ENTREE_SEULE, FILS_FLASH, FILS_RADIO, FILS_SERVICE, REGLAGES_RADIO, WT32, USB_EN_HAUT, decrire, gpio, pinId, type Extremite, type Fil } from './src/lib/somfy/montage';
 import { ETAPES } from './src/lib/somfy/tutoriel';
-import { assembly, filId, pin, trajet } from './src/lib/somfy/implantation';
+import { assembly, filId, pin, trajet, RAYON, SORTIE } from './src/lib/somfy/implantation';
 
-const cle = (e: Extremite) => JSON.stringify(e);
 const bout = (fils: Fil[], cote: Extremite['cote']) => fils.flatMap((f) => [f.de, f.a]).filter((e) => e.cote === cote);
 const nom = (e: Extremite) => (e.cote === 'wt32' ? WT32[e.rangee][e.i].nom : '');
 
@@ -22,9 +22,15 @@ describe('montage du boîtier des volets', () => {
 				expect(noms).toContain(filId(fil));
 				expect(new Set(assembly(vue, fil).groups)).toEqual(new Set([...cartes, filId(fil)]));
 				const chemin = trajet(fil);
-				for (const [point, broche] of [[chemin[0], fil.de], [chemin.at(-1)!, fil.a]] as const) {
-					const [x, , z] = pin(broche);
-					expect(point).toEqual([x, 10, z]);
+				const { labels } = assembly(vue, fil);
+				for (const [i, broche] of [fil.de, fil.a].entries()) {
+					const [x, y, z] = pin(broche);
+					const end = i ? chemin.slice(-2).reverse() : chemin;
+					expect(end[0]).toEqual([x, y + SORTIE, z]);
+					expect(end[1][0]).toBe(x);
+					expect(end[1][2]).toBe(z);
+					expect(end[1][1]).toBeGreaterThan(end[0][1]);
+					expect(labels[i].slice(1)).toEqual([x, -z, y + SORTIE]);
 				}
 			}
 		}
@@ -36,8 +42,48 @@ describe('montage du boîtier des volets', () => {
 
 	test('une broche de la WT32 ne reçoit qu’un fil par schéma', () => {
 		for (const fils of [FILS_FLASH, FILS_RADIO, FILS_SERVICE]) {
-			const ks = bout(fils, 'wt32').map(cle);
+			const ks = bout(fils, 'wt32').map(pinId);
 			expect(ks.filter((k, i) => ks.indexOf(k) !== i)).toEqual([]);
+		}
+	});
+
+	test('positions numérotées, détrompeurs et couleurs du guide', () => {
+		expect(USB_EN_HAUT).toEqual(['GND', 'RXD', 'TXD', '3V3', '5V']);
+		expect(FILS_FLASH.map(f => [pinId(f.de), pinId(f.a), f.couleur])).toEqual([
+			['ch340g-5V', 'wt32-haut-12', 'blanc'], ['ch340g-GND', 'wt32-haut-11', 'noir'],
+			['ch340g-TXD', 'wt32-bas-2', 'vert'], ['ch340g-RXD', 'wt32-bas-1', 'bleu'],
+			['wt32-bas-3', 'wt32-bas-4', 'marron']
+		]);
+		expect(FILS_RADIO.map(f => [pinId(f.a), f.couleur])).toEqual([
+			['wt32-bas-13', 'noir'], ['wt32-haut-10', 'rouge'], ['wt32-bas-12', 'jaune'],
+			['wt32-bas-9', 'orange'], ['wt32-bas-8', 'violet'], ['wt32-bas-7', 'bleu'],
+			['wt32-bas-11', 'vert'], ['wt32-bas-10', 'gris']
+		]);
+		for (const [i, { de }] of FILS_RADIO.entries()) {
+			expect(pin(de)).toEqual([i % 2 ? -15 : -11, 1, 30 - Math.floor(i / 2) * 4]);
+		}
+		const all = [...FILS_FLASH, ...FILS_RADIO];
+		expect(new Set(all.map(filId)).size).toBe(all.length);
+		expect(filId({ ...all[0], a: all[1].a })).not.toBe(filId(all[0]));
+	});
+
+	test('les gaines ne se croisent pas et survolent les cartes et les fiches', () => {
+		for (const wires of [FILS_FLASH, FILS_SERVICE]) {
+			const curves = wires.map(w => new CatmullRomCurve3(trajet(w).map(p => new Vector3(...p))).getSpacedPoints(320));
+			for (const [i, points] of curves.entries()) {
+				for (const p of points) {
+					// Below this plane only the two straight exits may enter their own collars.
+					if (p.y < 1 + SORTIE + RAYON) {
+						const ends = [points[0], points.at(-1)!];
+						expect(ends.some(q => Math.hypot(p.x - q.x, p.z - q.z) < .25)).toBe(true);
+					}
+				}
+				for (const other of curves.slice(0, i)) {
+					let min = Infinity;
+					for (const p of points) for (const q of other) min = Math.min(min, p.distanceToSquared(q));
+					expect(Math.sqrt(min)).toBeGreaterThan(2 * RAYON + .4);
+				}
+			}
 		}
 	});
 
@@ -76,17 +122,17 @@ describe('montage du boîtier des volets', () => {
 	});
 
 	test('les quatre références et les trois volets de l’appartement', () => {
-		expect(COMMANDE.length).toBe(4);
-		expect(budget).toBe('36,31 €');
-		expect(VOLETS.map((v) => v.nom)).toEqual(['Volet salon 1', 'Volet salon 2', 'Volet de la chambre']);
-		expect(VOLETS.every((v) => v.nom.length <= 20)).toBe(true);
+		expect(COMMANDE.fr.length).toBe(4);
+		expect(budget).toEqual({ fr: '36,31 €', en: '€36.31' });
+		expect(VOLETS.fr.map((v) => v.nom)).toEqual(['Volet salon 1', 'Volet salon 2', 'Volet de la chambre']);
+		expect([...VOLETS.fr, ...VOLETS.en].every((v) => v.nom.length <= 20)).toBe(true);
 	});
 
 	test('progressions indépendantes et navigation dans les huit étapes', () => {
-		const ids = [...MATERIEL, ...ETAPES].map(item => item.id);
+		const ids = [...MATERIEL.fr, ...ETAPES.fr].map(item => item.id);
 		expect(new Set(ids).size).toBe(ids.length);
 		expect(ids.every(id => id.startsWith('somfy-'))).toBe(true);
-		expect(ETAPES.map(step => step.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+		expect(ETAPES.fr.map(step => step.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 	});
 
 	test('descriptions lisibles', () => {

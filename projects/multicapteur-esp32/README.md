@@ -74,7 +74,7 @@ BH1750 face à la lumière ; INMP441 trou de micro dégagé ; LD2410C face à la
 Le schéma et le PDF du PCB font foi pour les prises ; les dessins de la plaque d’essai ne décrivent pas l’alimentation de la MC-A.
 
 #### Avant le devis
-1. Valider le prototype de la section 6 pendant 24 h. Photographier les deux faces des modules avec une règle, relever références, ordre, entraxes, hauteur avec barrettes, dimensions des connecteurs et orifices.
+1. Valider le prototype de la section 6 pendant 24 h. Photographier les deux faces des modules avec une règle, relever références, ordre, entraxes, hauteur avec barrettes, dimensions des connecteurs et orifices. Vérifier que les appuis du micro passent entre les deux rangées de soudures et que ses fils contournent les appuis.
 2. Imprimer le [gabarit A4](https://hardware.bapttf.com/pcb/MC-A-gabarit.pdf) à 100 % sans ajustement, vérifier 96 × 60 mm puis présenter le DevKit sans forcer. USB en bas, antenne dans l’encoche, J1 à gauche (3V3 → 5V), J2 à droite (GND → CLK). 19 contacts par côté, pas 2,54 mm, longueur entre axes extrêmes 45,72 mm, écartement des rangées 25,40 mm.
 3. Comparer les 38 positions au [DevKitC V4 WROOM](https://documentation.espressif.com/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html) et confirmer l’entrée 5 V de la carte Type-C. La [carte de référence](https://dl.espressif.com/dl/schematics/esp32_devkitc_v4_dimensions.pdf) ne garantit pas les dimensions du clone. Si différent, corriger KiCad, les rendus et les exports.
 4. Ouvrir le ZIP Gerber dans GerbView : contrôler 2 cuivres, 2 masques, 2 sérigraphies, contour avec encoche, perçages PTH et NPTH dont 4 trous Ø 3,2 mm. [Devis de PCB nu](https://jlcpcb.com/help/article/how-to-generate-gerber-and-drill-files-in-kicad-9) : FR-4 1,6 mm, 2 couches 1 oz, vernis vert, sérigraphie blanche, finition sans plomb, ni assemblage ni pochoir. Comparer les frais livrés à Montréal ; monter un exemplaire avant la série.
@@ -107,6 +107,8 @@ Repérer le contact 1 (carré, à gauche sur les XH, vue de dessus). Prendre des
 Depuis la racine avec KiCad 10 et ses bibliothèques standard initialisées : `python projects/multicapteur-esp32/hardware/export.py site/static/pcb`. Le script contrôle ERC, DRC, parité, 13 réseaux et 9 GPIO des YAML avant de publier les PDF, la nomenclature et les archives.
 Pour les vues 3D, préparer un répertoire temporaire vide `$work`, puis depuis `projects/multicapteur-esp32/` :
 ```bash
+blender -b --python-exit-code 1 -P enclosure/render.py -- "$work" breadboard
+gltfpack -i "$work/cablage.glb" -o ../../site/static/montage-esp32.glb -kn -cc -ce ext -vp 16
 kicad-cli pcb export glb --no-components --include-tracks --include-pads --include-zones --include-silkscreen --include-soldermask --user-origin 138x95mm -o "$work/carrier.glb" hardware/MC-A.kicad_pcb
 gltfpack -i "$work/carrier.glb" -o "$work/rigid.glb" -noq
 openscad -D 'part="base"' -o "$work/base.stl" enclosure/MC-A.scad
@@ -204,8 +206,8 @@ Module isolé hors tension : cordons COM et V/Ω, vérifier le bip entre chaque 
 | 8 | BME280 | VIN 3V3, SDA GPIO21, SCL GPIO22 ; sur les modules six broches, CSB haut et SDO bas pour `0x76` (vérifier les rappels de la carte) | `0x76` au scan ; humidité réactive |
 | 9 | SCD41 | VIN 3V3, SDA GPIO21, SCL GPIO22 | `0x62` au scan ; CO2 après ~1 min, varie avec l’aération ; ne pas souffler sur la membrane |
 | 10 | INMP441 | VDD 3V3, L/R GND, WS GPIO25, SCK GPIO32, SD GPIO33 | crête sonore monte en tapant des mains (~30 s) |
-| 11 | LD2410C | VCC **5V**, TX radar → GPIO16, RX radar → GPIO17 | Présence s'active devant le radar |
-| 12 | PMS5003 (option) | ajouter `pms5003: !include pms5003.yaml` sous `packages:` du fichier de la pièce, broches 1→5V, 2→GND, 4→GPIO14, 5→GPIO27 ; `esphome run` (OTA) | PM2.5 dans HA, ventilateur ~30 s / 2 min |
+| 11 | LD2410C | VCC **5V**, TX radar → GPIO16, RX radar ← GPIO17 | Présence s'active devant le radar |
+| 12 | PMS5003 (option) | ajouter `pms5003: !include pms5003.yaml` sous `packages:` du fichier de la pièce, 1 sur 5V, 2 sur GND, 4 RX ← GPIO14, 5 TX → GPIO27 ; laisser 3, 6, 7 et 8 libres ; `esphome run` (OTA) | PM2.5 dans HA, ventilateur ~30 s / 2 min |
 | 13 | Endurance 24 h | montage complet sur le chargeur définitif | Uptime jamais revenu à 0, Heap libre stable |
 | 14 | Calibration | Dans `salon.yaml`, ajouter mesure − référence à `scd_temp_offset` après 1 h et référence − mesure à `spl_offset` sur 30 s ; reflasher, aérer chaque semaine pour l’ASC et réorienter le radar si nécessaire | valeurs proches des références |
 | 15 | Boîtier | règles de placement de la section 3 | valeurs cohérentes après 1 h en boîtier |

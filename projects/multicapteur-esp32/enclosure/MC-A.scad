@@ -68,7 +68,8 @@ module base() {
     translate([climate.x,climate.y,0]) rotate([0,0,-90]) cradle([0,0],14,12,22);
     translate([co2.x,co2.y,0]) rotate([0,0,-90]) cradle([0,0],22,19.4,20);
     translate([radar.x,radar.y,0]) rotate([0,0,180]) cradle([0,0],22,16,28);
-    cradle(mic,15.3,9,32);
+    // Centre the jaws between the two rows of microphone solder pads.
+    cradle([mic.x,mic.y-1],15.3,7,32);
 }
 
 module lid() {

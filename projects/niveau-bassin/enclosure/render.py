@@ -6,6 +6,9 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from wiring import station
+
 work = Path(sys.argv[-2])
 mode = sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -125,12 +128,11 @@ def cable(pts, r, m):
     d.dimensions = "3D"
     d.bevel_depth = r
     d.bevel_resolution = 2
-    d.resolution_u = 12
-    s = d.splines.new("BEZIER")
-    s.bezier_points.add(len(pts) - 1)
-    for v, p in zip(s.bezier_points, pts):
-        v.co = p
-        v.handle_left_type = v.handle_right_type = "AUTO"
+    d.use_fill_caps = True
+    s = d.splines.new("POLY")
+    s.points.add(len(pts) - 1)
+    for v, p in zip(s.points, pts):
+        v.co = (*p, 1)
     o = bpy.data.objects.new("cable", d)
     scene.collection.objects.link(o)
     finish(o, (0, 0, 0), m)
@@ -324,19 +326,6 @@ def outdoor():
     label(-39, -0.7, 32.02, "3.7 V   /   6 800 mAh", 2.54, ink)
     label(-39, -5.47, 32.02, "P R O T E C T E D", 1.9, ink)
     box(31, 37.2, 28, 5.92, 4.62, 3.35, white, 0.26)
-    for i, m in enumerate([red, black]):
-        cable(
-            [
-                (-32 + i * 3, 34, 21),
-                (-30 + i * 2, 38, 24),
-                (-18, 41 - i * 1.9, 25),
-                (9, 41 - i * 1.6, 25),
-                (28 + i * 1.3, 42, 27),
-                (30.375 + i * 1.25, 39, 28),
-            ],
-            0.76,
-            m,
-        )
     for suffix, y in [("", 55), ("Ivory", 62.5)]:
         group("radio" + suffix)
         antenna(50, y, 36, 49)
@@ -347,23 +336,8 @@ def outdoor():
         group("solarPort" + suffix)
         gland(-39, -y, 37)
     group("coax")
-    cable(
-        [(37.4, 23.88, 33), (50, 22, 34), (61, 30, 35), (51, 39, 36), (50, 51, 36)],
-        0.72,
-        black,
-    )
     cyl(37.4, 23.88, 33, 1.4, 1.68, gold, 0.27)
     group("probe")
-    cable(
-        [(6, -54, 24), (6, -92, 20), (43, -102, 18), (135, -92, 20), (141, -52, 22)],
-        2.38,
-        black,
-    )
-    cable([(6, -57, 24), (6, -43, 24)], 2.38, black)
-    for i, m in [(0, red), (1, black), (3, yellow)]:
-        x = -1.6 + i * 5.08
-        cable([(6 + (i - 1.5) * 0.77, -44, 24), (x, -35, 23), (x, -27, 23)], 0.77, m)
-    cable([(6, -44, 24), (9, -39, 23), (9, -35, 23)], 0.66, blue)
     cyl(9, -35, 23, 1.19, 5, rubber, 0.3, 24, True)
     box(141, -34, 22, 65, 30, 16, rubber, 3.5)
     for x in [104.5, 177.5]:
@@ -390,9 +364,8 @@ def indoor():
             cyl(i * 20, j * 36, 13, 3.1, 21, ink, 0.56)
             cyl(i * 20, j * 36, 23.6, 1.16, 0.1, rim)
     antenna(13, 42, 16, 52)
-    cable([(6.4, 17.5, 16), (12, 21, 17), (13, 30, 16), (13, 40, 16)], 0.7, black)
+    cyl(6.4, 17.5, 15.65, 1.4, 1.68, gold, 0.27)
     box(0, 38, 15.1, 12, 17, 6, white, 1.4)
-    cable([(0, 46, 15), (0, 59, 15), (-14, 71, 10), (-42, 70, 4)], 1.9, shell)
     group("receiver")
     heltec()
     parent.location.z = 13.6
@@ -421,17 +394,6 @@ def site():
     cyl(-119, -12, 124, 1.65, 3, gold, 0.12)
     cyl(-119, -12, 134, 1.23, 18, rubber, 0.34)
     cyl(-132, -12, 94, 2, 5, ink, 0.35, 6)
-    cable(
-        [
-            (-132, -12, 97),
-            (-133, -12, 71),
-            (-111, -4, 75),
-            (-39, -4, 75),
-            (-32, -3, 70),
-        ],
-        0.84,
-        black,
-    )
     box(-32, 0, 70, 17, 8, 5, black, 0.77)
     for x in [-36, -28]:
         cyl(x, 0, 66.8, 2.5, 2, rubber, 0.36)
@@ -455,17 +417,6 @@ def solar():
         cyl(-191, 0, z, 5.4, 2.8, tin, 0.2)
         box(-191, -5.7, z, 21, 1.3, 2.8, tin, 0.2)
         box(-186, -6.5, z, 5, 1.8, 3.5, steel, 0.3)
-    cable(
-        [
-            (-190, -15, 132),
-            (-188, -7, 117),
-            (-187, -6, 89),
-            (-156, -14, 80),
-            (-141, -12, 96),
-        ],
-        0.85,
-        black,
-    )
     for z in (91, 113):
         cyl(-191, 0, z, 6.3, 1.2, rubber)
     panel = group("panel")
@@ -486,32 +437,14 @@ def solar():
             screw(x, y, 0.69, 1.1)
     box(0, 2, -6.1, 23.75, 32.75, 9.25, rim, 1.6)
     box(0, 2, -10.7, 23, 32, 1.2, ink, 0.58)
-    cable([(0, -20, -0.9), (0, -22, -7), (0, -14, -8)], 0.6, red)
     group("feed")
-    cable([(-39, -61, 37), (-39, -44, 37), (-40, -25, 29)], 2.6, black)
-    for i, m in enumerate([red, black]):
-        x = -49 + i * 17
+    for x in [-49, -32]:
         box(x, -3, 19, 13, 19, 9, rim, 1.25)
         for dx in [-3, 3]:
             box(x + dx, -5, 24, 4, 13, 2, orange, 0.8)
-        cable([(-40 + i * 2, -25, 29), (x - 3, -20, 20), (x - 3, -12, 19)], 0.85, m)
-        cable(
-            [
-                (x + 3, -12, 19),
-                (x + 8, -16, 20),
-                (x + 9, 23, 22),
-                (5, 43 - 3 * i, 19),
-                (35 - i * 4, 41 - 5 * i, 13),
-                (41.16, 28.5 - i * 5.08, 15),
-            ],
-            0.85,
-            m,
-        )
-    for x, m in [(-51, white), (-28, yellow)]:
-        cable([(-40, -25, 29), (x, -28, 22), (x, -31, 22)], 0.61, m)
+    for x in [-51, -28]:
         cyl(x, -32, 22, 1.25, 5, rubber, 0.3, 24, True)
     group("m8")
-    cable([(-39, -54, 37), (-39, -85, 37), (-48, -99, 37), (-71, -101, 37)], 2.6, black)
     for x, r, length, m in [(-79, 5, 20, rubber), (-92, 6, 9, steel), (-99, 4, 6, ink)]:
         cyl(x, -101, 37, r, length, m, 0.56).rotation_euler.y = pi / 2
     for x in range(-95, -87, 2):
@@ -648,6 +581,11 @@ outdoor()
 indoor()
 site()
 solar()
+palette = dict(red=red, black=black, blue=blue, yellow=yellow, white=white, shell=shell)
+for name, cables in station().items():
+    parent = groups[name]
+    for color, radius, points in cables:
+        cable(points, radius, palette[color])
 for obj in list(scene.objects):
     if obj.hide_render:
         bpy.data.objects.remove(obj, do_unlink=True)

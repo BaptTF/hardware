@@ -4,7 +4,27 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+		<style>html[data-language-pending=""] body { visibility: hidden; }</style>
 		<script>
+			let language;
+			try {
+				language = localStorage.getItem('hardware-language');
+			} catch {}
+			if (language !== 'fr' && language !== 'en') {
+				language = /^fr\b/i.test(navigator.language) ? 'fr' : 'en';
+			}
+			if (language === 'en') {
+				const root = document.documentElement;
+				root.lang = 'en';
+				root.setAttribute('data-language-pending', '');
+				// If scripts fail to load, the static French guide is still usable.
+				setTimeout(() => {
+					if (root.hasAttribute('data-language-pending')) {
+						root.lang = 'fr';
+						root.setAttribute('data-language-pending', 'fallback');
+					}
+				}, 3000);
+			}
 			try {
 				const pref = localStorage.getItem('hardware-theme') || 'auto';
 				const dark =

@@ -3,7 +3,7 @@ import {
 	MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, TubeGeometry, Vector3
 } from 'three';
 import { ADAPTATEUR, CC1101, COULEURS, FILS_FLASH, FILS_RADIO, WT32, type Extremite } from './montage';
-import { filId, pin, trajet } from './implantation';
+import { EMBASE, FICHE, RAYON, SORTIE, filId, pin, trajet } from './implantation';
 
 const noir = '#25272b';
 const or = '#e8aa4c';
@@ -69,9 +69,9 @@ export function modele() {
 
 	function contact(e: Extremite) {
 		const [x, y, z] = pin(e);
-		if (e.cote === 'cc1101' && e.n === 1) box(x, y, z, 3, .24, 3, or);
+		if (e.cote === 'cc1101' && e.n === 1) box(x, y, z, 3.5, .24, 3.5, or);
 		else cyl(x, y, z, 1.38, .24, or);
-		box(x, y + .85, z, 2.52, 1.4, 2.52, '#17191b');
+		box(x, y + EMBASE / 2, z, 2.52, EMBASE, 2.52, '#17191b');
 		box(x, y + 3.8, z, .82, 6, .82, or);
 		cyl(x, -1, z, .93, .6, acier);
 	}
@@ -151,21 +151,21 @@ export function modele() {
 	});
 
 	piece('cc1101');
-	box(-28, 0, 24, 39, 2, 21, '#096151');
+	box(-27.25, 0, 24, 40.5, 2, 21, '#096151');
 	chip(-31, 1, 24);
 	for (const x of [-41, -38, -24]) for (const z of [20, 28]) capacitor(x, z);
 	box(-31, 1.9, 31, 7, 1.8, 2.7, acier);
 	CC1101.forEach(b => contact({ cote: 'cc1101', n: b.n }));
-	print(-28, 1.04, 24, 38, 20, ctx => {
+	print(-27.25, 1.04, 24, 40, 20, ctx => {
 		ctx.font = 'bold 2.15px monospace';
 		ctx.fillText('CC1101', -31, 16.8);
 		ctx.font = 'bold 1.65px monospace';
 		for (const { n } of CC1101) {
 			const [x, , z] = pin({ cote: 'cc1101', n });
-			ctx.fillText(String(n), x, z + 1.94);
+			ctx.fillText(String(n), x + (n % 2 ? 2.6 : -2.6), z);
 		}
 		ctx.fillStyle = '#ffd465';
-		ctx.fillText('1 >', -20, 30);
+		ctx.fillText('▲ 1', -11, 33);
 	});
 	box(-46, 2.8, 24, 5, 6, 6, or);
 	cyl(-51, 3, 24, 2.8, 6, or, 'x');
@@ -181,11 +181,11 @@ export function modele() {
 	for (const fil of [...FILS_RADIO, ...FILS_FLASH]) {
 		piece(filId(fil));
 		const path = new CatmullRomCurve3(trajet(fil).map(p => new Vector3(...p)));
-		group!.add(new Mesh(new TubeGeometry(path, 80, .72, 10), material(COULEURS[fil.couleur])));
+		group!.add(new Mesh(new TubeGeometry(path, 128, RAYON, 10), material(COULEURS[fil.couleur])));
 		for (const e of [fil.de, fil.a]) {
-			const [x, , z] = pin(e);
-			box(x, 6.15, z, 2.76, 7.5, 2.76, '#252527');
-			box(x, 9.7, z, 2.8, 1.05, 2.8, COULEURS[fil.couleur]);
+			const [x, y, z] = pin(e);
+			box(x, y + EMBASE + FICHE / 2, z, 2.76, FICHE, 2.76, '#252527');
+			box(x, y + SORTIE - .5, z, 2.8, 1, 2.8, COULEURS[fil.couleur]);
 		}
 	}
 	return root;
