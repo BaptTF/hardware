@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/stores/language.svelte';
 	import { Check, Copy, Download } from '@lucide/svelte';
 
 	interface Props {
@@ -35,10 +36,10 @@
 		{#if filename}<span>{filename}</span>{/if}
 		<div class="actions">
 			<button type="button" class="button" onclick={copyCode} aria-live="polite">
-				{#if copied}<Check size={15} />Copié{:else}<Copy size={15} />Copier{/if}
+				{#if copied}<Check size={15} />{t('Copié', 'Copied')}{:else}<Copy size={15} />{t('Copier', 'Copy')}{/if}
 			</button>
 			{#if downloadName}
-				<button type="button" class="button download" onclick={downloadFile}><Download size={15} />Télécharger</button>
+				<button type="button" class="button download" onclick={downloadFile}><Download size={15} />{t('Télécharger', 'Download')}</button>
 			{/if}
 		</div>
 	</div>

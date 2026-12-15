@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { language, t } from '$lib/stores/language.svelte';
 	import { onMount } from 'svelte';
 	import { Minus, Plus, RotateCcw, Tags } from '@lucide/svelte';
 	import type { Marker, loadMontage } from '$lib/montage';
-	import type { Fil, Schema } from './montage';
+	import { SCHEMAS, type Fil, type Schema } from './montage';
 	import { assembly } from './implantation';
 
 	let { vue, selection, fallback }: { vue: Schema; selection?: Fil; fallback: () => void } = $props();
@@ -38,24 +39,24 @@
 
 <div class="print:hidden">
 	<div class="stage">
-		<canvas bind:this={canvas} aria-label="Montage 3D interactif · {vue}"></canvas>
+		<canvas bind:this={canvas} aria-label="{t('Montage 3D interactif ·', 'Interactive 3D assembly ·')} {SCHEMAS[language.current][vue].titre}"></canvas>
 		{#if !markers}
-			<span class="loading" role="status">Chargement du montage 3D…</span>
+			<span class="loading" role="status">{t('Chargement du montage 3D…', 'Loading 3D assembly…')}</span>
 		{:else if labels || selection}
 			{#each markers as marker, i}
-				<span class="tag" class:below={selection && i === 0} style:left="{marker.x}%" style:top="{marker.y}%">{marker.id}</span>
+				<span class="tag" class:below={marker.y < 18 || (selection && i === 0 && marker.y < 82)} style:left="{marker.x}%" style:top="{marker.y}%">{marker.id}</span>
 			{/each}
 		{/if}
 	</div>
 	<div class="controls">
-		<button type="button" aria-label="Recentrer" title="Recentrer" onclick={() => viewer?.view('perspective')}><RotateCcw size={17} /></button>
-		<button type="button" onclick={() => viewer?.view('top')}>Dessus</button>
-		<button type="button" onclick={() => viewer?.view('bottom')}>Dessous</button>
-		<button type="button" aria-label="Repères" title="Repères" disabled={!!selection} aria-pressed={labels || !!selection} onclick={() => labels = !labels}><Tags size={17} /></button>
-		<button type="button" aria-label="Zoom arrière" title="Zoom arrière" onclick={() => viewer?.zoom(.8)}><Minus size={17} /></button>
-		<button type="button" aria-label="Zoom avant" title="Zoom avant" onclick={() => viewer?.zoom(1.25)}><Plus size={17} /></button>
+		<button type="button" aria-label={t('Recentrer', 'Reset view')} title={t('Recentrer', 'Reset view')} onclick={() => viewer?.view('perspective')}><RotateCcw size={17} /></button>
+		<button type="button" onclick={() => viewer?.view('top')}>{t('Dessus', 'Top')}</button>
+		<button type="button" onclick={() => viewer?.view('bottom')}>{t('Dessous', 'Bottom')}</button>
+		<button type="button" aria-label={t('Repères', 'Labels')} title={t('Repères', 'Labels')} disabled={!!selection} aria-pressed={labels || !!selection} onclick={() => labels = !labels}><Tags size={17} /></button>
+		<button type="button" aria-label={t('Zoom arrière', 'Zoom out')} title={t('Zoom arrière', 'Zoom out')} onclick={() => viewer?.zoom(.8)}><Minus size={17} /></button>
+		<button type="button" aria-label={t('Zoom avant', 'Zoom in')} title={t('Zoom avant', 'Zoom in')} onclick={() => viewer?.zoom(1.25)}><Plus size={17} /></button>
 	</div>
-	<p>Glisse pour tourner · Molette ou pincement pour zoomer</p>
+	<p>{t('Glisse pour tourner · Molette ou pincement pour zoomer', 'Drag to rotate · Scroll or pinch to zoom')}</p>
 </div>
 
 <style>

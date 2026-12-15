@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { version } from '$app/environment';
+	import { t } from '$lib/stores/language.svelte';
 	import { ArrowRight, Check, FileCode2, House, Laptop, LockKeyhole, Wifi, X } from '@lucide/svelte';
 
 	let { number }: { number: number } = $props();
@@ -9,7 +11,7 @@
 		<div class="flex flex-wrap justify-evenly gap-4">
 			{#each [true, false] as correct}
 				<div class="joint">
-					<svg viewBox="0 0 280 150" role="img" aria-label={correct ? 'Soudure conique sur chaque pastille' : 'Pont de soudure reliant les deux broches'}>
+					<svg viewBox="0 0 280 150" role="img" aria-label={correct ? t('Soudure conique sur chaque pastille', 'A cone of solder on each pad') : t('Pont de soudure reliant les deux broches', 'Solder bridge between the two pins')}>
 						<rect x="10" y="76" width="260" height="18" rx="2" fill="#176153" />
 						{#each [91, 189] as x}
 							<g transform="translate({x} 0)">
@@ -28,30 +30,30 @@
 						{/if}
 					</svg>
 					<div class="flex items-center justify-center gap-1.5">
-						{#if correct}<Check size={19} color="#159363" />Cônes séparés{:else}<X size={19} color="#dc422f" />Pont d’étain{/if}
+						{#if correct}<Check size={19} color="#159363" />{t('Cônes séparés', 'Separate joints')}{:else}<X size={19} color="#dc422f" />{t('Pont d’étain', 'Solder bridge')}{/if}
 					</div>
 				</div>
 			{/each}
 		</div>
 	{:else if number === 3 || number === 16}
 		<div class="files">
-			<div><FileCode2 size={22} />{number === 3 ? 'salon' : 'chambre'}.yaml <span>Nom et réglages de la pièce</span></div>
-			<div><FileCode2 size={22} />multicapteur.yaml <span>Configuration partagée</span></div>
-			<div><LockKeyhole size={22} />secrets.yaml <span>Wi-Fi et clé API · privé</span></div>
+			<div><FileCode2 size={22} />{number === 3 ? 'salon' : 'chambre'}.yaml <span>{t('Nom et réglages de la pièce', 'Room name and settings')}</span></div>
+			<div><FileCode2 size={22} />multicapteur.yaml <span>{t('Configuration partagée', 'Shared configuration')}</span></div>
+			<div><LockKeyhole size={22} />secrets.yaml <span>{t('Wi-Fi et clé API · privé', 'Wi-Fi and API key · private')}</span></div>
 		</div>
 	{:else if number === 4 || number === 5}
 		<div class="link">
-			<div><img src="/modules/esp32.webp" width="140" height="140" alt="" />ESP32 seul</div>
+			<div><img src="/modules/esp32.webp" width="140" height="140" alt="" />{t('ESP32 seul', 'ESP32 only')}</div>
 			{#if number === 4}
 				<div><span class="cord"></span>USB data</div>
-				<div><Laptop size={70} />Ordinateur</div>
+				<div><Laptop size={70} />{t('Ordinateur', 'Computer')}</div>
 			{:else}
-				<div><Wifi size={38} color="var(--accent)" />Wi-Fi 2,4 GHz</div>
+				<div><Wifi size={38} color="var(--accent)" />{t('Wi-Fi 2,4 GHz', '2.4 GHz Wi-Fi')}</div>
 				<div><House size={62} />Home Assistant</div>
 			{/if}
 		</div>
 	{:else if number === 6}
-		<svg class="board" viewBox="0 0 540 278" role="img" aria-label="Détail de la plaque d’essai : le rail positif du haut en 3,3 V et celui du bas en 5 V, les deux négatifs à la masse. Deux groupes de cinq trous distincts pour SDA et SCL.">
+		<svg class="board" viewBox="0 0 540 278" role="img" aria-label={t('Détail de la plaque d’essai : le rail positif du haut en 3,3 V et celui du bas en 5 V, les deux négatifs à la masse. Deux groupes de cinq trous distincts pour SDA et SCL.', 'Breadboard detail: top positive rail at 3.3 V, bottom positive rail at 5 V and both negative rails grounded. Separate five-hole contact groups for SDA and SCL.')}>
 			<rect x="69" y="6" width="465" height="266" rx="9" fill="#fff" stroke="#c9c9c6" />
 			<path d="M70 140H533" stroke="#ecebe7" stroke-width="13" />
 			{#each [{ name: '3V3', color: '#de3939' }, { name: 'GND', color: '#52545a' }, { name: '5V', color: '#ed7100' }, { name: 'GND', color: '#52545a' }] as rail, i}
@@ -82,31 +84,31 @@
 			<rect x="199" y="67" width="20" height="59" rx="4" fill="#bfc8ce" />
 			<text x="174" y="99" fill="white">+</text><text x="204" y="99" fill="#17171b">−</text>
 		</svg>
-		<figcaption>Vue partielle · La bande « − » du condensateur rejoint GND. SDA et SCL occupent deux colonnes séparées.</figcaption>
+		<figcaption>{t('Vue partielle · La bande « − » du condensateur rejoint GND. SDA et SCL occupent deux colonnes séparées.', 'Partial view · The capacitor’s “−” stripe goes to GND. SDA and SCL use separate columns.')}</figcaption>
 	{:else if number === 13}
-		<svg viewBox="0 0 540 165" class="chart" role="img" aria-label="Historique idéal : durée de fonctionnement croissante, mémoire disponible stable pendant 24 heures">
+		<svg viewBox="0 0 540 165" class="chart" role="img" aria-label={t('Historique idéal : durée de fonctionnement croissante, mémoire disponible stable pendant 24 heures', 'Ideal history: uptime increases and free memory stays stable for 24 hours')}>
 			<path d="M30 20V132H511" stroke="currentColor" opacity=".5" fill="none" />
 			<path d="M30 126L505 18" stroke="var(--accent)" stroke-width="4" fill="none" />
 			<path d="M30 80l45 3 55-6 40 5 55-6 40 5 50-4 40 6 45-7 60 3 47-2" stroke="#009779" stroke-width="4" fill="none" />
 			<text x="30" y="156">0 h</text><text x="465" y="156">24 h</text>
-			<text x="65" y="59" fill="#009779">Heap libre</text><text x="340" y="34" fill="var(--accent)">Uptime</text>
+			<text x="65" y="59" fill="#009779">{t('Heap libre', 'Free heap')}</text><text x="340" y="34" fill="var(--accent)">Uptime</text>
 		</svg>
-		<figcaption>Exemple théorique, pas des données mesurées sur le prototype.</figcaption>
+		<figcaption>{t('Exemple théorique, pas des données mesurées sur le prototype.', 'Illustrative example, not measurements from the prototype.')}</figcaption>
 	{:else if number === 14}
 		<div class="link">
-			<div>SCD41<strong>21,5 °C</strong></div>
+			<div>SCD41<strong>{t('21,5 °C', '21.5 °C')}</strong></div>
 			<ArrowRight />
-			<div>Référence<strong>22 °C</strong></div>
+			<div>{t('Référence', 'Reference')}<strong>22 °C</strong></div>
 			<ArrowRight />
-			<div>Nouvel offset<strong>3,5 °C</strong></div>
+			<div>{t('Nouvel offset', 'New offset')}<strong>{t('3,5 °C', '3.5 °C')}</strong></div>
 		</div>
-		<figcaption>Exemple : 4,0 + (21,5 − 22,0) = 3,5 °C</figcaption>
+		<figcaption>{t('Exemple : 4,0 + (21,5 − 22,0) = 3,5 °C', 'Example: 4.0 + (21.5 − 22.0) = 3.5 °C')}</figcaption>
 	{:else if number === 15}
 		<div class="finishes">
-			<a href="#soude"><img src="/esp32-soude.webp" width="2100" height="1449" alt="Modules sur une carte support sans breadboard" />Carte soudée en 3D</a>
-			<a href="#boitier"><img src="/esp32-eclate.webp" width="2100" height="1449" alt="Vue éclatée du socle, de la carte et du couvercle ventilé" />Boîtier en 3D</a>
+			<a href="#soude"><img src="/esp32-soude.webp?v={version}" width="2100" height="1449" alt={t('Modules sur une carte support sans breadboard', 'Modules on a carrier PCB without a breadboard')} />{t('Carte soudée en 3D', 'Soldered board in 3D')}</a>
+			<a href="#boitier"><img src="/esp32-eclate.webp?v={version}" width="2100" height="1449" alt={t('Vue éclatée du socle, de la carte et du couvercle ventilé', 'Exploded view of the base, board and vented lid')} />{t('Boîtier en 3D', 'Enclosure in 3D')}</a>
 		</div>
-		<figcaption>Après le test de 24 h, passe à la <a class="text-link" href="#pcb">fabrication de la MC-A</a>. Les connecteurs, les supports et l’alimentation de cette variante ne sont pas dans le panier de la plaque d’essai.</figcaption>
+		<figcaption>{t('Après le test de 24 h, passe à la', 'After the 24-hour test, move on to')} <a class="text-link" href="#pcb">{t('fabrication de la MC-A', 'building the MC-A')}</a>{t('. Les connecteurs, les supports et l’alimentation de cette variante ne sont pas dans le panier de la plaque d’essai.', '. The connectors, supports and power supply for this version are not in the breadboard shopping list.')}</figcaption>
 	{/if}
 </figure>
 

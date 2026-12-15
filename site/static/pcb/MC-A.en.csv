@@ -1,0 +1,18 @@
+Reference;Quantity;Part or specification;Assembly
+PCB;1;MC-A FR4 1.6 mm 2 layers 35 µm copper per side;Prototype after checking the template
+J1 J2;2;Straight through-hole female header 1×19 2.54 mm pitch 8.5 mm high;25.40 mm between rows
+J3;1;JST B6B-XH-A + pre-wired XHP-6 2.50 mm pitch;Microphone
+J4 J8;2;JST B5B-XH-A + pre-wired XHP-5 2.50 mm pitch;Radar and optional PMS. Leave position 5 unwired
+J5 J6 J7;3;JST B4B-XH-A + pre-wired XHP-4 2.50 mm pitch;BH1750 BME280 SCD41
+J9;1;JST B2B-XH-A + pre-wired XHP-2 22 AWG;Regulated 5 V input. 1 positive 2 ground
+J10;1;Male header 1×2 2.54 mm pitch + insulated jumper;Leave RUN open for no-load tests
+J11;0;Three test pads 3V3 GND 5V;Do not populate
+U1;1;Microchip MCP1826S-3302E/AB TO-220-3 vertical 3.3 V;1 IN 2 GND 3 OUT. Tab towards antenna
+C1 C2;2;4.7 µF X7R ≥ 16 V radial 5 mm pitch;C2 ≥ 1 µF effective at 3.3 V. Footprint 6 × 2.5 mm. For thicker parts check U1 and J10 clearance before buying
+C3 C4;2;100 nF X7R ≥ 10 V radial 5 mm pitch body ≤ 6 × 2.5 mm;Supplement local module decoupling
+C5;1;100 µF 10 V radial Ø ≤ 8 mm 3.5 mm pitch ESR ≤ 1 ohm;Negative stripe on the right towards J7
+R1;1;100 kΩ 1/4 W axial DIN0207 7.62 mm pitch;SD to ground if the module lacks a pull-down
+R2 R3;0;4.7 kΩ 1/4 W axial DIN0207 7.62 mm pitch;Do not fit unless the I²C pull-ups are missing
+Power supply;1;Certified regulated 5 V 2 A USB-A charger + 5 V output lead to XHP-2;Check current and polarity with a meter before connecting J9
+Harnesses;1 set;Flexible insulated wire heat-shrink and labels + 8-pin 1.25 mm PMS5003 cable if used;Match each end to the markings on the module
+Fasteners;1 set;4 screws for plastic Ø 3 mm with 6 mm under the head and 4 of 8 mm for the lid;Test on scrap before tightening. Insulate modules and secure wires

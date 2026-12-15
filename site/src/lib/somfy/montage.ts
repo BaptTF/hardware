@@ -1,4 +1,8 @@
+import { bilingual, type Language } from '../i18n';
+
 export type Rangee = 'haut' | 'bas';
+type Label = Record<Language, string>;
+const label = (fr: string, en: string): Label => ({ fr, en });
 
 /** Broches de la WT32-ETH01 vue de dessous (côté inscriptions), prise Ethernet à droite, de gauche à droite. */
 export const WT32: Record<Rangee, { nom: string; gpio?: number }[]> = {
@@ -16,18 +20,20 @@ export const WT32: Record<Rangee, { nom: string; gpio?: number }[]> = {
 export const ENTREE_SEULE = [35, 36, 39];
 
 /** Broches du CC1101 (numéros imprimés sur le module ; 1 = pastille carrée, impairs côté bord). */
-export const CC1101: { n: number; nom: string; role: string }[] = [
-	{ n: 1, nom: 'GND', role: 'Masse' },
-	{ n: 2, nom: 'VCC', role: 'Alimentation 1,8 à 3,6 V' },
-	{ n: 3, nom: 'GDO0', role: 'Émission (TX)' },
-	{ n: 4, nom: 'CSN', role: 'Sélection SPI' },
-	{ n: 5, nom: 'SCK', role: 'Horloge SPI' },
-	{ n: 6, nom: 'MOSI', role: 'Données vers la radio' },
-	{ n: 7, nom: 'MISO', role: 'Données vers l’ESP32' },
-	{ n: 8, nom: 'GDO2', role: 'Réception (RX)' }
+export const CC1101: { n: number; nom: string; role: Label }[] = [
+	{ n: 1, nom: 'GND', role: label('Masse', 'Ground') },
+	{ n: 2, nom: 'VCC', role: label('Alimentation 1,8 à 3,6 V', '1.8–3.6 V supply') },
+	{ n: 3, nom: 'GDO0', role: label('Émission (TX)', 'Transmit (TX)') },
+	{ n: 4, nom: 'CSN', role: label('Sélection SPI', 'SPI chip select') },
+	{ n: 5, nom: 'SCK', role: label('Horloge SPI', 'SPI clock') },
+	{ n: 6, nom: 'MOSI', role: label('Données vers la radio', 'Data to the radio') },
+	{ n: 7, nom: 'MISO', role: label('Données vers l’ESP32', 'Data to the ESP32') },
+	{ n: 8, nom: 'GDO2', role: label('Réception (RX)', 'Receive (RX)') }
 ];
 
+// USB à gauche, de haut en bas. Une rotation horaire place le 5V à droite.
 export const ADAPTATEUR = ['5V', '3V3', 'TXD', 'RXD', 'GND'] as const;
+export const USB_EN_HAUT = [...ADAPTATEUR].reverse();
 export type BrocheAdaptateur = (typeof ADAPTATEUR)[number];
 
 export const COULEURS = {
@@ -43,14 +49,24 @@ export const COULEURS = {
 	marron: '#92400e'
 } as const;
 export type Couleur = keyof typeof COULEURS;
+export const wireColors: Record<Couleur, string> = {
+	noir: 'black', rouge: 'red', jaune: 'yellow', orange: 'orange', violet: 'violet',
+	bleu: 'blue', vert: 'green', gris: 'grey', blanc: 'white', marron: 'brown'
+};
 
 export type Extremite = { cote: 'wt32'; rangee: Rangee; i: number } | { cote: 'cc1101'; n: number } | { cote: 'adaptateur'; broche: BrocheAdaptateur };
+
+export function pinId(e: Extremite) {
+	if (e.cote === 'wt32') return `wt32-${e.rangee}-${e.i + 1}`;
+	if (e.cote === 'cc1101') return `cc1101-${e.n}`;
+	return `ch340g-${e.broche}`;
+}
 
 export interface Fil {
 	de: Extremite;
 	a: Extremite;
 	couleur: Couleur;
-	note?: string;
+	note?: Label;
 }
 
 const wt = (rangee: Rangee, nom: string, aPartirDe = 0): Extremite => {
@@ -65,15 +81,15 @@ const ad = (broche: BrocheAdaptateur): Extremite => ({ cote: 'adaptateur', broch
 export const FILS_FLASH: Fil[] = [
 	{ de: ad('5V'), a: wt('haut', '5V'), couleur: 'blanc' },
 	{ de: ad('GND'), a: wt('haut', 'GND', 9), couleur: 'noir' },
-	{ de: ad('TXD'), a: wt('bas', 'RX0'), couleur: 'vert', note: 'Croisé : TXD de l’adaptateur sur RX0' },
-	{ de: ad('RXD'), a: wt('bas', 'TX0'), couleur: 'bleu', note: 'Croisé : RXD de l’adaptateur sur TX0' },
-	{ de: wt('bas', 'IO0'), a: wt('bas', 'GND'), couleur: 'marron', note: 'Pont pour le flash seulement, retiré ensuite' }
+	{ de: ad('TXD'), a: wt('bas', 'RX0'), couleur: 'vert', note: label('Croisé : TXD de l’adaptateur sur RX0', 'Crossed: adapter TXD to RX0') },
+	{ de: ad('RXD'), a: wt('bas', 'TX0'), couleur: 'bleu', note: label('Croisé : RXD de l’adaptateur sur TX0', 'Crossed: adapter RXD to TX0') },
+	{ de: wt('bas', 'IO0'), a: wt('bas', 'GND'), couleur: 'marron', note: label('Pont pour le flash seulement, retiré ensuite', 'Jumper for flashing only. Remove it afterwards.') }
 ];
 
 /** Radio : brochage proposé par le wiki ESPSomfy-RTS pour la WT32-ETH01. */
 export const FILS_RADIO: Fil[] = [
 	{ de: cc(1), a: wt('bas', 'GND', 4), couleur: 'noir' },
-	{ de: cc(2), a: wt('haut', '3V3', 3), couleur: 'rouge', note: '3,3 V seulement : le 5 V détruit le CC1101' },
+	{ de: cc(2), a: wt('haut', '3V3', 3), couleur: 'rouge', note: label('3,3 V seulement : le 5 V détruit le CC1101', '3.3 V only: 5 V will damage the CC1101') },
 	{ de: cc(3), a: wt('bas', 'IO2'), couleur: 'jaune' },
 	{ de: cc(4), a: wt('bas', 'IO12'), couleur: 'orange' },
 	{ de: cc(5), a: wt('bas', 'IO14'), couleur: 'violet' },
@@ -87,11 +103,12 @@ export const FILS_SERVICE: Fil[] = [...FILS_RADIO, FILS_FLASH[0], FILS_FLASH[1]]
 
 export const gpio = (e: Extremite) => (e.cote === 'wt32' ? WT32[e.rangee][e.i].gpio : undefined);
 
-export function decrire(e: Extremite): string {
-	if (e.cote === 'adaptateur') return `Adaptateur ${e.broche}`;
-	if (e.cote === 'cc1101') return `CC1101 broche ${e.n} (${CC1101[e.n - 1].nom})`;
+export function decrire(e: Extremite, language: Language = 'fr'): string {
+	if (e.cote === 'adaptateur') return `${language === 'fr' ? 'Adaptateur' : 'Adapter'} ${e.broche}`;
+	if (e.cote === 'cc1101') return `CC1101 ${language === 'fr' ? 'broche' : 'pin'} ${e.n} (${CC1101[e.n - 1].nom})`;
 	const b = WT32[e.rangee][e.i];
-	return `WT32 ${b.nom}, rangée du ${e.rangee === 'haut' ? 'haut (EN … LINK)' : 'bas (TX0 … GND)'}`;
+	const row = e.rangee === 'haut' ? label('rangée du haut', 'top row') : label('rangée du bas', 'bottom row');
+	return `WT32 ${b.nom}, ${row[language]} ${e.i + 1} (${e.rangee === 'haut' ? 'EN … LINK' : 'TX0 … GND'})`;
 }
 
 export const REGLAGES_ETHERNET: [string, string][] = [
@@ -123,20 +140,23 @@ export const REGLAGES_RADIO: { champ: string; valeur: string; broche?: number }[
 
 export type Schema = 'flash' | 'radio' | 'service';
 
-export const SCHEMAS: Record<Schema, { titre: string; instruction: string; fils: Fil[] }> = {
+export const SCHEMAS = bilingual<Record<Schema, { titre: string; instruction: string; fils: Fil[] }>>(t => ({
 	flash: {
-		titre: 'Flash USB',
-		instruction: 'CH340G sur 3V3 pour les signaux. Radio débranchée, pont IO0–GND en place au démarrage.',
+		titre: t('Flash USB', 'USB flashing'),
+		instruction: t('CH340G sur 3V3 pour les signaux. Radio débranchée, pont IO0–GND en place au démarrage.',
+			'Set the CH340G to 3V3 for serial signals. Disconnect the radio and fit the IO0–GND jumper before startup.'),
 		fils: FILS_FLASH
 	},
 	radio: {
-		titre: 'Radio CC1101',
-		instruction: 'USB débranché. Repère la pastille carrée n° 1 et le 3V3 entre deux GND. Aucun fil de la radio ne doit aller au 5V.',
+		titre: t('Radio CC1101', 'CC1101 radio'),
+		instruction: t('USB débranché. Repère la pastille carrée n° 1 et le 3V3 entre deux GND. Aucun fil de la radio ne doit aller au 5V.',
+			'Unplug USB. Find square pad 1 and the 3V3 pin between two GND pins. Never connect the radio to 5V.'),
 		fils: FILS_RADIO
 	},
 	service: {
-		titre: 'En service',
-		instruction: 'Huit fils pour la radio et deux pour l’alimentation. Sur le CH340G, seuls 5V et GND restent branchés. Aucun pont sur IO0.',
+		titre: t('En service', 'In service'),
+		instruction: t('Huit fils pour la radio et deux pour l’alimentation. Sur le CH340G, seuls 5V et GND restent branchés. Aucun pont sur IO0.',
+			'Eight wires for the radio and two for power. Only 5V and GND stay connected on the CH340G. No jumper on IO0.'),
 		fils: FILS_SERVICE
 	}
-};
+}));

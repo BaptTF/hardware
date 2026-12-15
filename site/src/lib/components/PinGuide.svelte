@@ -1,9 +1,12 @@
 <script lang="ts">
-	import { connections, parts } from '$lib/data/guide';
+	import { language, t } from '$lib/stores/language.svelte';
+	import { connections, parts as partsByLanguage } from '$lib/data/guide';
+
+	const parts = $derived(partsByLanguage[language.current]);
 
 	let { module }: { module: string } = $props();
 	const part = $derived(parts.find(item => item.id === module)!);
-	const wires = $derived(connections(module));
+	const wires = $derived(connections(module, language.current));
 </script>
 
 <figure>
@@ -21,7 +24,7 @@
 		</div>
 		<img src={parts[0].image} width="760" height="760" alt="" />
 	</div>
-	<figcaption>Une ligne par broche. Suis les libellés imprimés sur ton module, pas leur position sur l’illustration.</figcaption>
+	<figcaption>{t('Une ligne par broche. Suis les libellés imprimés sur ton module, pas leur position sur l’illustration.', 'One line per pin. Follow the labels printed on your module, not the positions in the illustration.')}</figcaption>
 </figure>
 
 <style>

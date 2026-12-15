@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/stores/language.svelte';
 	import { onMount, type Snippet } from 'svelte';
 	import { BookOpen, Check, ChevronDown, Layers, Printer } from '@lucide/svelte';
 	import { page } from '$app/state';
@@ -26,7 +27,7 @@
 	}
 	let { steps, sections, eyebrow, title, accent, description, facts, image, alt, annotations, visual, showPart, completion, children }: Props = $props();
 	const tabs = $derived([
-		{ id: 'tutoriel', label: 'Tutoriel', icon: BookOpen, anchors: [] },
+		{ id: 'tutoriel', label: t('Tutoriel', 'Tutorial'), icon: BookOpen, anchors: [] },
 		...sections
 	]);
 
@@ -64,7 +65,7 @@
 			<h1>{title} <span>{accent}</span></h1>
 			<p class="description">{description}</p>
 			<ul class="facts">
-				<li><Layers size={18} />{steps.length} étapes</li>
+				<li><Layers size={18} />{steps.length} {t('étapes', 'steps')}</li>
 				{#each facts as fact}<li><fact.icon size={18} />{fact.label}</li>{/each}
 			</ul>
 		</div>
@@ -85,14 +86,14 @@
 </div>
 <div class="tabs">
 	<div class="wrap flex items-center justify-between gap-4">
-		<nav class="no-scrollbar" aria-label="Sections du guide">
+		<nav class="no-scrollbar" aria-label={t('Sections du guide', 'Guide sections')}>
 			{#each tabs as tab}
 				<a href={tab.id === 'tutoriel' ? `#etape-${current.number}` : `#${tab.id}`} aria-current={section === tab.id ? 'page' : undefined} onclick={() => expanded = false}>
 					<tab.icon size={18} />{tab.label}
 				</a>
 			{/each}
 		</nav>
-		<button class="print" type="button" onclick={() => window.print()} title={section === 'tutoriel' ? 'Imprimer cette étape' : 'Imprimer cette section'}><Printer size={17} /><span>Imprimer</span></button>
+		<button class="print" type="button" onclick={() => window.print()} title={section === 'tutoriel' ? t('Imprimer cette étape', 'Print this step') : t('Imprimer cette section', 'Print this section')}><Printer size={17} /><span>{t('Imprimer', 'Print')}</span></button>
 	</div>
 </div>
 
@@ -103,15 +104,15 @@
 			<aside class="panel" class:expanded>
 				<div class="progression">
 					<div class="flex items-center justify-between gap-2">
-						<h2>Progression</h2>
+						<h2>{t('Progression', 'Progress')}</h2>
 						<span class="font-mono text-[13px] font-semibold">{done} <span class="text-[var(--muted)]">/ {steps.length}</span></span>
 					</div>
-					<progress value={done} max={steps.length} aria-label="Étapes terminées"></progress>
+					<progress value={done} max={steps.length} aria-label={t('Étapes terminées', 'Completed steps')}></progress>
 					<button type="button" class="mobile-steps" aria-expanded={expanded} onclick={() => expanded = !expanded}>
-						<span>Étape {current.number} · {current.label}</span><ChevronDown size={18} class={expanded ? 'rotate-180' : ''} />
+						<span>{t('Étape', 'Step')} {current.number} · {current.label}</span><ChevronDown size={18} class={expanded ? 'rotate-180' : ''} />
 					</button>
 				</div>
-				<nav class="steps" aria-label="Étapes du montage">
+				<nav class="steps" aria-label={t('Étapes du montage', 'Assembly steps')}>
 					{#each steps as step, i}
 						{@const checked = checklist.isChecked(step.id)}
 						{@const skipped = checklist.isChecked(`${step.id}-skip`)}
@@ -120,7 +121,7 @@
 						{/if}
 						<a href="#etape-{step.number}" class:checked aria-current={step === current ? 'step' : undefined} onclick={() => expanded = false}>
 							<span class="number">
-								{#if checked}<Check size={15} aria-label="Terminée" />{:else if skipped}<span aria-label="Passée">–</span>{:else}{step.number}{/if}
+								{#if checked}<Check size={15} aria-label={t('Terminée', 'Complete')} />{:else if skipped}<span aria-label={t('Passée', 'Skipped')}>–</span>{:else}{step.number}{/if}
 							</span>
 							{step.label}
 						</a>
@@ -128,11 +129,11 @@
 					{#if done}
 						<div class="reset">
 							{#if confirmReset}
-								<p>Effacer la progression de ce guide ?</p>
-								<button type="button" onclick={() => confirmReset = false}>Annuler</button>
-								<a href="#etape-1" class="text-link ml-3" onclick={reset}>Réinitialiser</a>
+								<p>{t('Effacer la progression de ce guide ?', 'Clear progress for this guide?')}</p>
+								<button type="button" onclick={() => confirmReset = false}>{t('Annuler', 'Cancel')}</button>
+								<a href="#etape-1" class="text-link ml-3" onclick={reset}>{t('Réinitialiser', 'Reset')}</a>
 							{:else}
-								<button type="button" onclick={() => confirmReset = true}>Réinitialiser la progression</button>
+								<button type="button" onclick={() => confirmReset = true}>{t('Réinitialiser la progression', 'Reset progress')}</button>
 							{/if}
 						</div>
 					{/if}

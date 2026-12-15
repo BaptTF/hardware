@@ -1,0 +1,84 @@
+"""NB-A harnesses in the enclosure coordinate system (mm, +Z up)."""
+
+from math import dist
+
+
+def rounded(points):
+    # Keep the straight portions coaxial through the two sizes of gland.
+    yield points[0]
+    for a, b, c in zip(points, points[1:], points[2:]):
+        radius = min(16, 0.45 * dist(a, b), 0.45 * dist(b, c))
+        for j in range(13):
+            t = j / 12
+            u = radius * (1 - t) ** 2 / dist(a, b)
+            v = radius * t**2 / dist(b, c)
+            yield tuple(y + u * (x - y) + v * (z - y) for x, y, z in zip(a, b, c))
+    yield points[-1]
+
+
+def station():
+    wires = {}
+
+    def lead(group, color, radius, *points):
+        wires.setdefault(group, []).append((color, radius, list(rounded(points))))
+
+    # E2 on the Stick, not the Wi-Fi socket. The end overlaps the SMA tail
+    # in both boxes (outer wall at 55 or 62.5 mm).
+    lead("coax", "black", .72, (37.4, 23.88, 33), (46, 23.88, 34),
+         (59, 27, 35), (61, 35, 36), (50, 40, 36), (50, 51, 36))
+    for i, color in enumerate(["red", "black"]):
+        # Leave room between the conductors even at the 1.25 mm JP1 plug.
+        x = 30.375 + i * 1.25
+        y = 42 + i * 2
+        lead("pack", color, .52, (-30 - i * 3, 35, 21), (-29 - i * 3, y, 24),
+             (-12, y, 26), (19, y, 27), (x, y, 28), (x, 39.3, 28))
+
+    lead("probe", "black", 2.38, (6, -42, 24), (6, -101, 24),
+         (36, -105, 18), (130, -98, 19), (141, -80, 22), (141, -58, 22))
+    # Two pairs fan out from inside the jacket. J3.3 remains empty.
+    for x, color, dx, dz in [
+        (-1.6, "red", -1, -.8), (3.48, "black", -1, .8),
+        (13.64, "yellow", 1, -.8), (9, "blue", 1, .8),
+    ]:
+        start = (6 + dx, -43, 24 + dz)
+        exit_point = (6 + dx, -41, 24 + dz)
+        if color == "blue":
+            lead("probe", color, .64, start, exit_point,
+                 (7.4, -39.5, 24.8), (x, -38, 23), (x, -35, 23))
+        else:
+            lead("probe", color, .64, start, exit_point,
+                 (x, -38 if color == "yellow" else -36, 23.3), (x, -27.2, 23.3))
+
+    lead("feed", "black", 2.6, (-39, -54, 37), (-39, -42, 37),
+         (-39, -30, 29), (-39, -25, 29))
+    lead("m8", "black", 2.6, (-39, -54, 37), (-39, -93, 37),
+         (-49, -101, 37), (-70, -101, 37))
+    for i, color in enumerate(["red", "black"]):
+        x = -49 + 17 * i
+        lead("feed", color, .76, (-40 + 2 * i, -25.4, 30),
+             (-40 + 2 * i, -21, 30),
+             (x - 3, -20, 22), (x - 3, -12, 19))
+        # Loop around the outside of each lever connector, descend behind
+        # the PCB edge, then approach J2.1 / J2.3 from below the solder tails.
+        lead("feed", color, .76, (x + 3, -12, 19), (x + 3, -18, 19),
+             (x + 9, -18, 20), (x + 9, 24 - i * 5, 20),
+             (-15, 45 - i * 5, 20), (20, 45 - i * 5, 13),
+             (41.16 - i * 6, 40 - i * 4, 13), (41.16 - i * 6, 28.5 - i * 5.08, 13),
+             *([(41.16, 23.42, 13)] if i else []), (41.16, 28.5 - i * 5.08, 15.85))
+    for i, color in enumerate(["white", "yellow"]):
+        x = -51 + 23 * i
+        lead("feed", color, .6, (-40 + i * 2, -25.4, 28),
+             (-40 + i * 2, -22, 25),
+             (x, -26, 22), (x, -31, 22))
+    lead("house", "black", .7, (6.4, 17.5, 15.65), (11, 19, 16.8),
+         (13, 24, 16.8), (13, 32, 16))
+    lead("house", "shell", 1.9, (0, 46, 15.1), (0, 61, 15.1),
+         (-14, 71, 10), (-42, 70, 4))
+    lead("site", "black", .84, (-132, -12, 93), (-132, -12, 67),
+         (-111, -6, 72), (-39, -6, 72), (-32, -6, 70), (-32, -3, 70))
+    lead("support", "black", .85, (-190, -18.48, 127.68), (-190, -11, 121),
+         (-188, -8, 114), (-188, -8, 86), (-156, -14, 78),
+         (-141, -12, 84), (-141, -12, 93))
+    # Local panel coordinates, tilted together with the battery.
+    lead("panel", "red", .6, (0, -20, -1), (0, -22, -7), (0, -14, -8))
+    return wires

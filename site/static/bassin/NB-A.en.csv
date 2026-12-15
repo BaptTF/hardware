@@ -1,0 +1,18 @@
+Reference;Quantity;Part;Checks before ordering
+TX / RX;2;Heltec HTIT-WSL V3 HF 863–928 MHz;ESP32-S3 + SX1262 without display. Compare both rows of 20 contacts
+RF;2;868 MHz 3.5 dBi antenna and IPEX to SMA cable;LoRa E2 output. Sealed bulkhead at the pond. Check both connector genders
+US;1;DFRobot A02YYUW SEN0311 3.3 V;4-pin cable with test adapter. Measure jacket length and diameter
+Bench supply;2;USB-C data cable and 5 V USB supply;Dedicated supply at home. USB battery without automatic shutoff for remote tests
+A2 solar;1;Voltaic AxON 5 W K-P105-V50 with W265 flying leads;P105 and V50 48 Wh with BK102. Charging 0–45 °C and 5 V M8 output. No pack on JP1
+A2 installation;1 set;Two mast clamps or U-bolts, UV-resistant ties, dedicated gland, two insulated splices and a keyed connector;Check mast diameter and 1.5 m cable length. After verification connect red to NB-A J2.1 and black to J2.3
+A2 optional voltage;1 set;10 kΩ and 100 nF for sensing on GPIO4;Only if yellow is confirmed at half voltage. Insulate white. Otherwise insulate both separately
+C only;1;Assembled protected Li-ion 1S2P pack rated 3.7 V nominal with a target capacity of 6800 mAh;Battery-only alternative. Check JP1 connector, polarity and 1S charger. No loose cells
+Enclosures;1 + 1;IP65 outdoor case 150 × 110 × 70 mm and non-metallic indoor case;Measure usable dimensions, posts and seals before machining
+Installation;1 set;Sealed cable gland and SMA bulkhead, desiccant, rigid arm and stainless fasteners;Match clamping range to cable and support to site measurements
+Optional PCB;1;NB-A FR-4 1.6 mm 2 layers 35 µm copper;70 × 64 mm with four Ø 3.2 mm holes on 62 × 56 mm centres
+J1 J2;2;Straight female header 1×20 2.54 mm pitch 8.5 mm high;Allow for two male headers if missing on the Heltec. Check JP1 clearance
+J3;1;Phoenix Contact MKDS 1,5/4-5,08 horizontal;4 contacts at 5.08 mm pitch with entries towards the bottom of the board. Use suitable ferrules for stranded wire
+R1;1;1 kΩ ¼ W axial resistor DIN0207 7.62 mm pitch;In series with the signal, not a level shifter
+C1;1;100 nF X7R ≥ 10 V radial 5 mm pitch;Non-polarised
+Plate;1;128 × 90 mm PETG insert and two 10 mm insulating straps;Measure the pack and keep straps clear of solder joints
+Fasteners;1 set;4 plastic screws Ø 3 × 6 mm, standoffs and internal fasteners to suit the case;Test a 2.5 mm pilot hole on scrap. Do not drill through the base

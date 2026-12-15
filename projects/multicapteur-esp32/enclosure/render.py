@@ -6,6 +6,9 @@ from pathlib import Path
 from mathutils import Vector
 from math import sin, cos, radians, pi
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from wiring import MIC_PINS, breadboard, carrier, mic_pad
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
@@ -140,6 +143,7 @@ def line(points, r, m, bend=False):
     d.dimensions = "3D"
     d.bevel_depth = r
     d.bevel_resolution = 4
+    d.use_fill_caps = True
     d.resolution_u = 28
     if bend:
         s = d.splines.new("BEZIER")
@@ -412,9 +416,9 @@ def bh():
     text(5, 6, 0.05, "BH1750", 1.46, silk, 90)
 
 
-def scd():
+def scd(power="VCC"):
     board(22, 19.4, green)
-    header(["VCC", "GND", "SCL", "SDA"], -8.25)
+    header([power, "GND", "SCL", "SDA"], -8.25)
     for j in [-1, 1]:
         for k in [-1, 1]:
             hole(j * 8.91, k * 7.57, 1.23)
@@ -511,10 +515,6 @@ def cluster(name, x=0, y=0, z=0, r=0, s=1):
     g.scale = (s,) * 3
     groups[name] = g
     return g
-
-
-def at(g, x=0, y=0, z=0):
-    return g.location + g.rotation_euler.to_matrix() @ (Vector((x, y, z)) * g.scale.x)
 
 
 def part(name, fn, x, y, z, r, s, offset):
@@ -658,24 +658,103 @@ def plug(x, y, n):
         box(x + i * 2.5, y - 2.07, 17.59, 1.3, 0.14, 1.78, steel, 0.02)
 
 
-def harness(x, y, n, targets, mid, colors):
-    plug(x, y, n)
-    for i, (q, color) in enumerate(zip(targets, colors)):
-        dx = i - (len(targets) - 1) / 2
-        a = x + i * 2.5
-        mx, my, mz = mid
-        line(
-            [
-                (a, y, 19.1),
-                (a, y, 22 + abs(dx) * 0.5),
-                (mx + dx * 1.2, my + dx * 1.05, mz + dx * 0.62),
-                (q[0], q[1], q[2] - 3),
-                q,
-            ],
-            0.57,
-            color,
-            True,
-        )
+def microphone():
+    cyl(0, 0, -0.66, 7.59, 1.31, navy, 0.09, 60)
+    for label, angle in MIC_PINS.items():
+        u, v = mic_pad(label)
+        hole(u, v, 0.74)
+        text(0.74 * u, 0.74 * v, 0.05, label, 1.1, silk, angle - 90)
+    box(0, 0, 0.57, 4.17, 3.26, 1.15, shield, 0.18)
+    cyl(1, 0.4, 1.157, 0.41, 0.027, dark)
+    smd(0.14, -2.88, 0, 0.72, bronze)
+    text(0, 2.84, 0.06, "INMP441", 1.15)
+
+
+def prototype():
+    part("esp32", esp, -29, 3, 15, -3, 1.18, -39)
+    part("bh1750", bh, 88, 43, 10, -71, 1.46, 20)
+    part("bme280", bme, 94, 5, 10, -90, 1.74, -16)
+    part("scd41", lambda: scd("VIN"), 86, -34, 10, -109, 1.34, -21.5)
+    part("inmp441", microphone, -88, 31, 11, -165, 1.83, 21)
+    part("ld2410c", radar, 23, -54, 9, -4, 1.22, -18)
+    g = part("pms5003", pms, -87, -26, 10.2, 88, 0.85, -26.5)
+    box(10.9, -26.1, 1, 13.75, 4.86, 5.49, white, 0.45)
+    for o in g.children:
+        if o.type == "MESH" and abs(o.location.z - 10.72) < 0.01:
+            o.hide_render = True
+    for i in range(36):
+        box(-13 + i * 0.77, 5, 10.75, [0.43, 0.83, 0.36, 0.35, 0.74][i % 5], 6.2, 0.071, ic)
+    text(0, -0.1, 10.76, "PM 2.5   |   5V DC", 2.97, ic)
+    text(0, 12, 10.76, "PLANTOWER", 3.17, ic)
+
+    cluster("breadboard")
+    mark = material("b2afa8")
+    box(22, 4, 3, 54, 76, 6, material("f8f6ed"), 0.69, c=1.35)
+    box(22, 4, 6, 4.61, 75, 0.06, mark)
+    box(22, 4, 6.06, 3.99, 74.2, 0.066, material("ddd9ce"))
+    for side in [-1, 1]:
+        box(22 + side * 16.83, 4, 6.03, 0.32, 75, 0.12, mark)
+    rails = [(-1.6, ground, "GND"), (2, orange, "5V"), (42, ground, "GND"), (45.6, red3, "3V3")]
+    for j in range(25):
+        y = 4 + (12 - j) * 2.64
+        if j in (9, 15):
+            box(31.25, y, 6.05, 13.6, 2.45, 0.11, jade if j == 9 else cyan, 0.05, c=0.8)
+        for i in range(1, 6):
+            for side in [-1, 1]:
+                x = 22 + side * (i + 0.5) * 2.64
+                box(x, y, 6.13, 1.42, 1.42, 0.08, mark, 0.035)
+                box(x, y, 6.18, 1, 1, 0.04, ic)
+        for x, _, _ in rails:
+            box(x, y, 6.085, 1.65, 1.65, 0.14, mark)
+            box(x, y, 6.16, 1.15, 1.15, 0.09, dark)
+        if not j % 4:
+            text(22, y, 6.154, str(j + 1), 1.74, printink)
+    for i, (x, mat, label) in enumerate(rails):
+        box(x + (1.61 if i % 2 else -1.61), 4, 6.055, 0.51, 66, 0.11, mat)
+        for y in [39.5, -31.5]:
+            text(x, y, 6.08, "+" if i % 2 else "-", 4, mat)
+        text([9, 16, 28, 35][i], 39.44, 6.14, label, 2.26, mat)
+    text(31.36, -31.53, 6.16, "SCL", 2.21, jade)
+    text(31.36, -29.48, 6.16, "SDA", 2.21, cyan)
+    anchors["boardLabel"] = Vector((22, 54, 11))
+
+    cluster("capacitor")
+    x, y = 43.8, 30.4
+    for pin_x in [42, 45.6]:
+        cyl(pin_x, y, 7.5, 0.38, 3.45, steel, 0.04)
+    cyl(x, y, 14, 3.92, 12.5, material("142c49", 0.04), 0.36, 44)
+    cyl(x, y, 20.2, 3.37, 0.28, steel, 0.1)
+    for a in [0, 60, -60]:
+        box(x, y, 20.36, 5.76, 0.2, 0.065, printink, 0, a)
+    for h in [9.5, 18.6]:
+        cyl(x, y, h, 4.03, 0.38, black, 0.11)
+    for a in range(-25, 26, 5):
+        box(x - 3.93 * cos(radians(a)), y - 3.93 * sin(radians(a)), 14, 0.07, 0.4, 11.6, silver, 0, a)
+    for h in [10.7, 14, 17.3]:
+        box(x - 3.97, y, h, 0.125, 1.96, 0.48, dark)
+    text(x, y - 4.01, 14.1, "220", 2.7, silk).rotation_euler.x = pi / 2
+    text(x, y - 4.01, 11.8, "µF", 2, silk).rotation_euler.x = pi / 2
+
+    for name, (color, radius, a, b, sockets, path) in breadboard().items():
+        cluster(name)
+        for (x, y, z), height in sockets:
+            box(x, y, z + height / 2, 2.14, 2.14, abs(height), black)
+            box(x, y, z + height - (0.39 if height > 0 else -0.39), 2.21, 2.21, 0.66, middle)
+        line(path, radius, palette[color])
+        anchors[name + "Start"] = Vector(a)
+        anchors[name + "End"] = Vector(b)
+
+
+palette = dict(R=red3, G=ground, O=orange, C=cyan, B=jade, V=violet, jacket=trim)
+ports = {
+    "audioCable": (-38, 8, 6),
+    "radarCable": (24, -18, 5),
+    "bh1750Cable": (28, 17, 4),
+    "bme280Cable": (28, 5.5, 4),
+    "scd41Cable": (28, -6, 4),
+    "harness": (-38, -9, 5),
+    "power": (-37, -26, 2),
+}
 
 
 def pcbA():
@@ -703,15 +782,7 @@ def pcbA():
             box(x, y, 17.12, 1.45, 1.45, 0.1, steel, 0.02)
             box(x, y, 17.2, 0.78, 0.78, 0.14, dark)
             pad(x, y, False)
-    for x, y, n in [
-        (-38, 8, 6),
-        (24, -18, 5),
-        (28, 17, 4),
-        (28, 5.5, 4),
-        (28, -6, 4),
-        (-38, -9, 5),
-        (-37, -26, 2),
-    ]:
+    for x, y, n in ports.values():
         port(x, y, n)
     for x in [-29, -26.46, -23.92]:
         pad(x, -19, False)
@@ -782,85 +853,38 @@ def pcbA():
 
 def modules():
     particles()
-    cluster("harness")
-    ends = [(-73 + (6 + i * 1.4) * 38 / 45, -35, 14.5) for i in [0, 1, 4, 3]]
-    plug(-38, -9, 5)
-    for i, (q, m) in enumerate(zip(ends, [orange, ground, cyan, jade])):
-        x = -38 + 2.5 * i
-        line(
-            [
-                (x, -9, 19.2),
-                (x, -9, 24 + i * 0.72),
-                (-43, -15 + i * 1.2, 27 + i * 0.54),
-                (-51, -19 + i * 1.2, 26 + i * 0.54),
-                (-52, -34 + i * 0.48, 26 + i * 0.56),
-                (-54, -42 + i * 1.3, 20),
-                (q[0], -41 + i * 0.77, 14.5),
-                q,
-            ],
-            0.56,
-            m,
-            True,
-        )
-    cluster("power")
-    plug(-37, -26, 2)
-    for i, m in enumerate([red3, ground]):
-        x = -37 + i * 2.5
-        line(
-            [
-                (x, -26, 19.15),
-                (x, -26, 23.6),
-                (x, -34, 24),
-                (x - 1.2, -44, 15),
-                (-37.6 + 1.2 * i, -51, 14),
-            ],
-            0.78,
-            m,
-            True,
-        )
-    line([(-37, -49, 14), (-37, -64, 14)], 2.15, trim)
+    for name, leads in carrier().items():
+        cluster(name)
+        plug(*ports[name])
+        for color, radius, points in leads:
+            line(points, radius, palette[color])
     cyl(-37, -60.3, 14, 3.82, 2.65, black, 0.26).rotation_euler.x = pi / 2
     for i in range(3):
         cyl(-37, -63.5 - i * 1.4, 14, 2.88, 0.86, smoke, 0.3).rotation_euler.x = pi / 2
-    for name, fn, x, y, z, pitch, hy, mid, r, adj in [
-        ("bh1750", bh, 38, 42, 32.35, -7.6, 17, (32, 27.8, 26), 0, 2),
-        ("bme280", bme, 78, 21, 23.35, -4.57, 5.5, (55, 9, 21), -90, 1.5),
-        ("scd41", scd, 78, -13, 21.35, -8.25, -6, (54, -6, 23.8), -90, 1.5),
+    for name, fn, x, y, z, pitch, r, adj in [
+        ("bh1750", bh, 38, 42, 32.35, -7.6, 0, 2),
+        ("bme280", bme, 78, 21, 23.35, -4.57, -90, 1.5),
+        ("scd41", scd, 78, -13, 21.35, -8.25, -90, 1.5),
     ]:
-        g = part(name, fn, x, y, z, r, 1, 13 if y > 0 else -14)
-        ends = []
+        part(name, fn, x, y, z, r, 1, 13 if y > 0 else -14)
         for i in range(4):
-            u = (i - adj) * 2.54
-            solder(u, pitch, 0)
-            ends.append(at(g, u, pitch, -1.3))
-        cluster(name + "Cable")
-        harness(28, hy, 4, ends, mid, [red3, ground, jade, cyan])
-    g = cluster("inmp441", -42, 42, 32)
+            solder((i - adj) * 2.54, pitch, 0)
+    cluster("inmp441", -42, 42, 32)
     cyl(0, 0, 0.66, 7.59, 1.31, navy, 0.09, 60)
     cyl(0, 0, 1.34, 0.87, 0.12, brass, 0.04)
     cyl(0, 0, 1.42, 0.48, 0.11, dark, 0.02)
     box(0, 0, -0.58, 4.5, 3.55, 1.19, steel, 0.23)
     text(0, 3, 1.34, "INMP441", 1.58)
-    ends = []
-    for i, v in enumerate(["VDD", "GND", "SCK", "SD", "WS", "L/R"]):
-        a = radians(150 + i * 60)
-        u, vv = 6.13 * cos(a), 6.13 * sin(a)
+    for label, angle in MIC_PINS.items():
+        u, vv = mic_pad(label, True)
         solder(u, vv, 1.34)
-        text(0.69 * u, 0.69 * vv, 1.36, v, 1.05, silk, 60 * i + 60)
-        ends.append(at(g, u, vv, 0))
+        text(0.69 * u, 0.69 * vv, 1.36, label, 1.05, silk, 30 - angle)
     anchors["inmp441Label"] = Vector((-42, 54, 32))
-    cluster("audioCable")
-    harness(-38, 8, 6, ends, (-35, 27, 25), [red3, ground, cyan, jade, violet, ground])
-    g = cluster("ld2410c", 30, -45, 29.35)
+    cluster("ld2410c", 30, -45, 29.35)
     radar()
-    ends = []
     for i in [4, 3, 0, 1]:
-        x = (i - 2) * 2.54
-        solder(x, 6.47, 0)
-        ends.append(at(g, x, 6.47, -1.36))
+        solder((i - 2) * 2.54, 6.47, 0)
     anchors["ld2410cLabel"] = Vector((47, -46, 30))
-    cluster("radarCable")
-    harness(24, -18, 5, ends, (30, -26, 24), [orange, ground, cyan, jade])
 
 
 def casing():
@@ -885,10 +909,13 @@ def casing():
             text(0, -41, 40.28, "M C - A     /     E S P 3 2", 2.12, graphite)
 
 
-pcbA()
-modules()
-casing()
-if mode == "glb":
+if mode == "breadboard":
+    prototype()
+else:
+    pcbA()
+    modules()
+    casing()
+if mode in ("glb", "breadboard"):
     for o in list(scene.objects):
         if o.hide_render:
             bpy.data.objects.remove(o, do_unlink=True)
@@ -923,7 +950,7 @@ if mode == "glb":
     for name, p in anchors.items():
         obj(None, *p).name = name
     bpy.ops.export_scene.gltf(
-        filepath=root + "mca.glb",
+        filepath=root + ("cablage.glb" if mode == "breadboard" else "mca.glb"),
         export_format="GLB",
         export_texcoords=False,
         export_yup=True,

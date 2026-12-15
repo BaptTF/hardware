@@ -4,7 +4,9 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { connections, type Connection, type Finish } from './data/guide';
+import { version } from '$app/environment';
+import type { Finish } from './data/guide';
+import { connections, path, type Connection } from './data/wiring';
 
 export type View = 'perspective' | 'top' | 'bottom';
 export type Marker = { id: string; x: number; y: number };
@@ -28,15 +30,6 @@ function release(group: Group) {
 	});
 }
 
-function path(wire: Connection) {
-	const pins = [wire.id];
-	if (wire.name === 'L/R') pins.push('inmp441_GND');
-	if (wire.terminal === 'GPIO21' || wire.terminal === 'GPIO22') pins.push(`bus_${wire.terminal}`);
-	if (wire.terminal === 'GND' && !/^(ld2410c|pms5003)_/.test(wire.id)) pins.push('rail_bridge');
-	if (['GND', '3V3', '5V'].includes(wire.terminal)) pins.push(`rail_${wire.terminal}`);
-	return pins;
-}
-
 async function loadAsset(url: string, signal: AbortSignal) {
 	const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
 		import('three/addons/loaders/GLTFLoader.js'),
@@ -50,7 +43,8 @@ async function loadAsset(url: string, signal: AbortSignal) {
 export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers: Marker[]) => void, signal: AbortSignal, finished: boolean, asset?: string | (() => Group)) {
 	const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
 	if (!context) throw new Error('WebGL 2');
-	const model = typeof asset === 'function' ? asset() : await loadAsset(asset ?? (finished ? '/finition-esp32.glb' : '/montage-esp32.glb?v=2'), signal);
+	const url = `${finished ? '/finition-esp32.glb' : '/montage-esp32.glb'}?v=${version}`;
+	const model = typeof asset === 'function' ? asset() : await loadAsset(asset ?? url, signal);
 	if (signal.aborted) {
 		release(model);
 		return;
@@ -107,10 +101,6 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 		renderer.render(scene, camera);
 		const markers = anchors.map(({ id, position }) => {
 			const point = position.clone();
-			if (camera.position.y > 0) {
-				if (id === 'esp') point.y = 15;
-				if (id === 'sensor' && lastSelection !== 'pms5003') point.y += 2;
-			}
 			point.project(camera);
 			return { id, x: (point.x + 1) * 50, y: (1 - point.y) * 50 };
 		});
@@ -195,18 +185,19 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 			}
 		}
 		if (pcb) {
+			const y = id === 'pcb' ? 8.6 : 16;
 			anchors = [
-				{ id: 'J3 · Micro', position: new Vector3(-32, 15, -14) },
-				{ id: 'J8 · PM', position: new Vector3(-32, 15, 4) },
-				{ id: 'J9 · 5 V', position: new Vector3(-36, 15, 31) },
-				{ id: 'J5–7 · I²C', position: new Vector3(32, 15, -23) },
-				{ id: 'J4 · Radar', position: new Vector3(29, 15, 25) }
+				{ id: 'J3 · INMP441', position: new Vector3(-31.75, y, -8) },
+				{ id: 'J8 · PM', position: new Vector3(-33, y, 9) },
+				{ id: 'J9 · 5 V', position: new Vector3(-35.75, y, 26) },
+				{ id: 'J5–7 · I²C', position: new Vector3(31.75, y, -5.5) },
+				{ id: 'J4 · Radar', position: new Vector3(29, y, 18) }
 			];
 		} else if (id === 'ferme') {
 			anchors = [
-				{ id: 'bh1750', position: new Vector3(38, 41, -26) },
-				{ id: 'inmp441', position: new Vector3(-42, 41, -26) },
-				{ id: '5 V · J9', position: new Vector3(-37, 13, 66) }
+				{ id: 'bh1750', position: new Vector3(38, 40.2, -41.55) },
+				{ id: 'inmp441', position: new Vector3(-42, 40.2, -42) },
+				{ id: '5 V · J9', position: new Vector3(-37, 14, 64) }
 			];
 		}
 		renderer.shadowMap.needsUpdate = true;
@@ -250,8 +241,8 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 			const route = path(wire);
 			const end = route.length === 1 ? `${wire.id}End` : `${route.at(-1)}Start`;
 			anchors = [
-				{ id: 'sensor', position: model.getObjectByName(`${wire.id}Start`)!.position },
-				{ id: 'esp', position: model.getObjectByName(end)!.position }
+				{ id: 'sensor', position: model.getObjectByName(`${wire.id}Start`)!.getWorldPosition(new Vector3()) },
+				{ id: 'esp', position: model.getObjectByName(end)!.getWorldPosition(new Vector3()) }
 			];
 		} else {
 			const ids = [...modules, 'esp32'];

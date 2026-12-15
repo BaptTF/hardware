@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/stores/language.svelte';
 	interface Props {
 		selectedModule: string | null;
 		includePms: boolean;
@@ -21,9 +22,9 @@
 <div class="diagram">
 	<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 		<div>
-			<h3>Schéma fonctionnel de câblage</h3>
+			<h3>{t('Schéma fonctionnel de câblage', 'Functional wiring diagram')}</h3>
 			<p>
-				<span class="hint">Fais défiler le schéma horizontalement. </span>Sélectionne un module pour voir chaque fil et filtrer le tableau des broches.
+				<span class="hint">{t('Fais défiler le schéma horizontalement.', 'Scroll horizontally to see the full diagram.')} </span>{t('Sélectionne un module pour voir chaque fil et filtrer le tableau des broches.', 'Select a module to see each wire and filter the pin table.')}
 			</p>
 		</div>
 		{#if selectedModule}
@@ -32,13 +33,13 @@
 				onclick={() => onSelect(null)}
 				class="button"
 			>
-				Tout afficher
+				{t('Tout afficher', 'Show all')}
 			</button>
 		{/if}
 	</div>
 
 	<div class="overflow-x-auto">
-		<svg viewBox="0 0 880 390" class="w-full min-w-[820px] select-none" role="group" aria-label="Schéma de câblage ESP32 DevKit V1">
+		<svg viewBox="0 0 880 390" class="w-full min-w-[820px] select-none" role="group" aria-label={t('Schéma de câblage ESP32 DevKit V1', 'ESP32 DevKit V1 wiring diagram')}>
 			<!-- Background subtle grid -->
 			<rect x="0" y="0" width="880" height="390" rx="12" fill="var(--subtle)" />
 
@@ -46,7 +47,7 @@
 			<g>
 				<rect x="20" y="155" width="130" height="74" rx="10" fill="var(--surface)" class="stroke-amber-500/70 stroke-[1.5]" />
 				<text x="85" y="182" text-anchor="middle" class="font-semibold">USB 5 V ≥ 2 A</text>
-				<text x="85" y="200" text-anchor="middle" class="text-[10px]">Chargeur certifié</text>
+				<text x="85" y="200" text-anchor="middle" class="text-[10px]">{t('Chargeur certifié', 'Certified charger')}</text>
 				<text x="85" y="216" text-anchor="middle" class="text-[10px]">CSA / UL (USB-C)</text>
 				<line x1="150" y1="192" x2="215" y2="192" class="stroke-amber-400 stroke-[2.5]" />
 				<polygon points="215,192 207,187 207,197" class="fill-amber-400" />
@@ -56,7 +57,7 @@
 			<g>
 				<rect x="220" y="55" width="215" height="280" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />
 				<rect x="221" y="56" width="213" height="35" rx="11" fill="var(--tint)" />
-				<text x="327" y="77" text-anchor="middle" fill="var(--accent-text)" class="text-[13px] font-bold">ESP32 DevKit V1 (38 br.)</text>
+				<text x="327" y="77" text-anchor="middle" fill="var(--accent-text)" class="text-[13px] font-bold">{t('ESP32 DevKit V1 (38 br.)', 'ESP32 DevKit V1 (38 pins)')}</text>
 				<text x="327" y="106" text-anchor="middle" fill="var(--body)" class="text-[10px]">WROOM-32 · esp-idf · BLE Proxy</text>
 
 				<!-- Power pins label -->
@@ -87,7 +88,7 @@
 			<!-- Wire: I2S (violet) -->
 			<g class="transition-opacity duration-150 {dim('inmp441')}">
 				<path d="M435 215 H565" class="fill-none stroke-violet-400 stroke-[2]" />
-				<text x="500" y="208" text-anchor="middle" class="fill-violet-300 font-mono text-[9px]">I2S · 3,3 V</text>
+				<text x="500" y="208" text-anchor="middle" class="fill-violet-300 font-mono text-[9px]">{t('I2S · 3,3 V', 'I2S · 3.3 V')}</text>
 			</g>
 
 			<!-- Wire: UART2 LD2410C (amber) -->
@@ -115,8 +116,8 @@
 				onkeydown={(e) => e.key === 'Enter' && toggle('bme280')}
 			>
 				<rect x="570" y="38" width="285" height="44" rx="8" class:selected={selectedModule === 'bme280'} />
-				<text x="584" y="57">BME280 · Temp / Hum / Pression</text>
-				<text x="584" y="72" class="fill-cyan-300 font-mono text-[10px]">3,3 V · I2C 0x76 · déporté ≥ 5–10 cm</text>
+				<text x="584" y="57">{t('BME280 · Temp / Hum / Pression', 'BME280 · Temp / RH / Pressure')}</text>
+				<text x="584" y="72" class="fill-cyan-300 font-mono text-[10px]">{t('3,3 V · I2C 0x76 · déporté ≥ 5–10 cm', '3.3 V · I2C 0x76 · mount 5–10 cm away')}</text>
 			</g>
 
 			<!-- Module: SCD41 -->
@@ -129,7 +130,7 @@
 			>
 				<rect x="570" y="92" width="285" height="44" rx="8" class:selected={selectedModule === 'scd41'} />
 				<text x="584" y="111">SCD41 · CO2 (low_power_periodic)</text>
-				<text x="584" y="126" class="fill-cyan-300 font-mono text-[10px]">3,3 V · I2C 0x62 · déporté ≥ 5–10 cm</text>
+				<text x="584" y="126" class="fill-cyan-300 font-mono text-[10px]">{t('3,3 V · I2C 0x62 · déporté ≥ 5–10 cm', '3.3 V · I2C 0x62 · mount 5–10 cm away')}</text>
 			</g>
 
 			<!-- Module: BH1750 -->
@@ -141,8 +142,8 @@
 				onkeydown={(e) => e.key === 'Enter' && toggle('bh1750')}
 			>
 				<rect x="570" y="146" width="285" height="44" rx="8" class:selected={selectedModule === 'bh1750'} />
-				<text x="584" y="165">BH1750 (GY-302) · Luminosité</text>
-				<text x="584" y="180" class="fill-cyan-300 font-mono text-[10px]">3,3 V · I2C 0x23 · face à la lumière</text>
+				<text x="584" y="165">{t('BH1750 (GY-302) · Luminosité', 'BH1750 (GY-302) · Light')}</text>
+				<text x="584" y="180" class="fill-cyan-300 font-mono text-[10px]">{t('3,3 V · I2C 0x23 · face à la lumière', '3.3 V · I2C 0x23 · face the light')}</text>
 			</g>
 
 			<!-- Module: INMP441 -->
@@ -154,8 +155,8 @@
 				onkeydown={(e) => e.key === 'Enter' && toggle('inmp441')}
 			>
 				<rect x="570" y="198" width="285" height="44" rx="8" class:selected={selectedModule === 'inmp441'} />
-				<text x="584" y="217">INMP441 · Micro MEMS niveau sonore</text>
-				<text x="584" y="232" class="fill-violet-300 font-mono text-[10px]">3,3 V · L/R→GND · WS25 / SCK32 / SD33</text>
+				<text x="584" y="217">{t('INMP441 · Micro MEMS niveau sonore', 'INMP441 · MEMS sound level mic')}</text>
+				<text x="584" y="232" class="fill-violet-300 font-mono text-[10px]">{t('3,3 V · L/R→GND · WS25 / SCK32 / SD33', '3.3 V · L/R→GND · WS25 / SCK32 / SD33')}</text>
 			</g>
 
 			<!-- Module: LD2410C -->
@@ -167,8 +168,8 @@
 				onkeydown={(e) => e.key === 'Enter' && toggle('ld2410c')}
 			>
 				<rect x="570" y="250" width="285" height="44" rx="8" class:selected={selectedModule === 'ld2410c'} />
-				<text x="584" y="269">HLK-LD2410C · Radar présence 24 GHz</text>
-				<text x="584" y="284" class="fill-amber-300 font-mono text-[10px]">5 V · TX→GPIO16 / RX→GPIO17 · sans métal</text>
+				<text x="584" y="269">{t('HLK-LD2410C · Radar présence 24 GHz', 'HLK-LD2410C · 24 GHz presence radar')}</text>
+				<text x="584" y="284" class="fill-amber-300 font-mono text-[10px]">{t('5 V · TX→GPIO16 / RX←GPIO17 · sans métal', '5 V · TX→GPIO16 / RX←GPIO17 · no metal')}</text>
 			</g>
 
 			<!-- Module: PMS5003 -->
@@ -189,7 +190,7 @@
 					stroke-dasharray={includePms ? 'none' : '5 4'}
 				/>
 				<text x="584" y="321">
-					PMS5003 · Particules fines {includePms ? '' : '(désactivé)'}
+					{t('PMS5003 · Particules fines', 'PMS5003 · Fine particles')} {includePms ? '' : t('(désactivé)', '(disabled)')}
 				</text>
 				<text x="584" y="336" class="fill-rose-300 font-mono text-[10px]">5 V · RX←GPIO14 / TX→GPIO27 · ≥120 s</text>
 			</g>

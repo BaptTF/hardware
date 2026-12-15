@@ -1,16 +1,23 @@
 <script lang="ts">
+	import { language, t } from '$lib/stores/language.svelte';
 	import { onMount } from 'svelte';
 	import { version } from '$app/environment';
 	import { page } from '$app/state';
 	import { Download, Minus, Plus, RotateCcw, Tags } from '@lucide/svelte';
-	import { station, stationImage } from '$lib/data/station';
+	import { station as stationByLanguage } from '$lib/data/station';
+	import { stationImage } from '$lib/data/stationImage';
 	import type { loadMontage, Marker } from '$lib/montage';
 	import PondSeal from './PondSeal.svelte';
 
+	const station = $derived(stationByLanguage[language.current]);
+
 	const hash = $derived(page.url.hash.slice(1));
-	const active = $derived(station.find(item => item.id === hash || `${item.id}-ivoire` === hash) ?? station[0]);
+	const index = $derived(Math.max(0, stationByLanguage.fr.findIndex(item => item.id === hash || (item.ivory && `${item.id}-ivoire` === hash))));
+	const active = $derived(station[index]);
+	// Only a change of view or case should reset the camera, not translated labels.
+	const geometry = $derived(stationByLanguage.fr[index]);
 	const ivory = $derived(hash.endsWith('-ivoire'));
-	const assembly = $derived(ivory && active.ivory ? { ...active, groups: active.ivory } : active);
+	const assembly = $derived(ivory && geometry.ivory ? { ...geometry, groups: geometry.ivory } : geometry);
 	const poster = $derived(stationImage(active.id + (ivory ? '-ivoire' : '')));
 	const backup = $derived(['ouvert', 'pose'].includes(active.id));
 	let canvas: HTMLCanvasElement;
@@ -44,11 +51,11 @@
 <section class="sheet panel">
 	<div class="heading">
 		<div>
-			<span class="label-mono">NB-A · {backup ? 'C · Sans panneau' : 'A2 · Solaire'} · Conception à tester</span>
+			<span class="label-mono">NB-A · {backup ? t('C · Sans panneau', 'C · No panel') : t('A2 · Solaire', 'A2 · Solar')} {t('· Conception à tester', '· Design awaiting tests')}</span>
 			<h2 class="title mt-1">{active.title}</h2>
 		</div>
 		{#if active.ivory}
-			<nav class="cases" aria-label="Comparer les coffrets">
+			<nav class="cases" aria-label={t('Comparer les coffrets', 'Compare enclosures')}>
 				<a href="#{active.id}" aria-current={!ivory ? 'true' : undefined}>
 					<i></i><div>AliExpress<small>150 × 110 × 70 mm</small></div>
 				</a>
@@ -61,31 +68,31 @@
 	<div class="station">
 		<div class="viewport">
 			<div class="stage dotted">
-				<img class:hidden={ready} src={poster} width="1950" height="1300" alt="{active.title}{active.ivory ? ivory ? ' · Addison ivoire' : ' · AliExpress noir' : ''}" />
-				<canvas bind:this={canvas} class:ready aria-label="Vue interactive · {active.title}"></canvas>
+				<img class:hidden={ready} src={poster} width="1950" height="1300" alt="{active.title}{active.ivory ? ivory ? t(' · Addison ivoire', ' · Ivory Addison') : t(' · AliExpress noir', ' · Black AliExpress') : ''}" />
+				<canvas bind:this={canvas} class:ready aria-label="{t('Vue interactive ·', 'Interactive view ·')} {active.title}"></canvas>
 				{#if ready && labels && markers}
-					{#each markers as point}
-						<span class="tag" style:left="{point.x}%" style:top="{point.y}%">{point.id}</span>
+					{#each markers as point, i}
+						<span class="tag" style:left="{point.x}%" style:top="{point.y}%">{active.labels[i]?.[0]}</span>
 					{/each}
 				{/if}
 			</div>
 			{#if viewer}
 				<div class="tools">
-					<button type="button" title="Recentrer" onclick={() => viewer?.view('perspective')}><RotateCcw size={16} /></button>
-					<button type="button" onclick={() => viewer?.view('top')}>Dessus</button>
-					<button type="button" onclick={() => viewer?.view('bottom')}>Dessous</button>
-					<button type="button" title="Repères" aria-pressed={labels} onclick={() => labels = !labels}><Tags size={17} /></button>
-					<button type="button" title="Zoom arrière" onclick={() => viewer?.zoom(0.8)}><Minus size={16} /></button>
-					<button type="button" title="Zoom avant" onclick={() => viewer?.zoom(1.25)}><Plus size={16} /></button>
-					<a href={poster} download title="Télécharger l’image HD"><Download size={16} />HD</a>
+					<button type="button" title={t('Recentrer', 'Reset view')} onclick={() => viewer?.view('perspective')}><RotateCcw size={16} /></button>
+					<button type="button" onclick={() => viewer?.view('top')}>{t('Dessus', 'Top')}</button>
+					<button type="button" onclick={() => viewer?.view('bottom')}>{t('Dessous', 'Bottom')}</button>
+					<button type="button" title={t('Repères', 'Labels')} aria-pressed={labels} onclick={() => labels = !labels}><Tags size={17} /></button>
+					<button type="button" title={t('Zoom arrière', 'Zoom out')} onclick={() => viewer?.zoom(0.8)}><Minus size={16} /></button>
+					<button type="button" title={t('Zoom avant', 'Zoom in')} onclick={() => viewer?.zoom(1.25)}><Plus size={16} /></button>
+					<a href={poster} download title={t('Télécharger l’image HD', 'Download HD image')}><Download size={16} />HD</a>
 				</div>
 			{:else}
-				<p role="status">{failed || model ? 'Vue fixe · 3D indisponible' : 'Chargement de la vue 3D…'} <a class="text-link" href={poster} download>Image HD</a></p>
+				<p role="status">{failed || model ? t('Vue fixe · 3D indisponible', 'Still image · 3D unavailable') : t('Chargement de la vue 3D…', 'Loading 3D view…')} <a class="text-link" href={poster} download>{t('Image HD', 'HD image')}</a></p>
 			{/if}
 		</div>
 		<aside>
 			<p>{active.detail}</p>
-			<nav aria-label="Vues de la station">
+			<nav aria-label={t('Vues de la station', 'Station views')}>
 				{#each station as item, i}
 					{@const id = item.id + (ivory && item.ivory ? '-ivoire' : '')}
 					<a href="#{id}" class:thumb={i < 6} aria-current={active === item ? 'page' : undefined}>
@@ -99,13 +106,13 @@
 	{#if active.id === 'antenne'}
 		<PondSeal />
 	{:else if active.ivory}
-		<p class="meta mt-4">{ivory ? 'PUREVOLT 11-34 · 170 × 114 × 57 mm utiles annoncés. Vérifie les nervures, les coins et les entraxes des plots.' : 'Coffret noir du panier · Seules les dimensions extérieures sont connues. Vérifie le fond utile et les plots.'} <a class="text-link" href="#achats">Comparer les prix à Montréal</a></p>
+		<p class="meta mt-4">{ivory ? t('PUREVOLT 11-34 · 170 × 114 × 57 mm utiles annoncés. Vérifie les nervures, les coins et les entraxes des plots.', 'PUREVOLT 11-34 · Listed usable space: 170 × 114 × 57 mm. Check ribs, corners and mounting post spacing.') : t('Coffret noir du panier · Seules les dimensions extérieures sont connues. Vérifie le fond utile et les plots.', 'Black enclosure in the cart · Only external dimensions are known. Check the usable base area and posts.')} <a class="text-link" href="#achats">{t('Comparer les prix à Montréal', 'Compare Montréal prices')}</a></p>
 	{/if}
-	<p class="meta mt-3">Circuit issu de KiCad, platine issue d’OpenSCAD. Coffrets, fixations, câbles raccourcis et implantation sur site sont indicatifs. Ne perce pas à partir de ces images.</p>
+	<p class="meta mt-3">{t('Circuit issu de KiCad, platine issue d’OpenSCAD. Coffrets, fixations, câbles raccourcis et implantation sur site sont indicatifs. Ne perce pas à partir de ces images.', 'PCB from KiCad, mounting plate from OpenSCAD. Enclosures, fasteners, shortened cables and site layout are illustrative. Do not use these images as drilling templates.')}</p>
 	<div class="flex flex-wrap gap-4 mt-5">
-		<a href="#fabrication" class="button primary">Câbler et fabriquer</a>
-		<a href="#firmware" class="button">Programmer les cartes</a>
-		<a href="#comparatifs" class="button">Simuler l’hiver</a>
+		<a href="#fabrication" class="button primary">{t('Câbler et fabriquer', 'Wiring and fabrication')}</a>
+		<a href="#firmware" class="button">{t('Programmer les cartes', 'Program the boards')}</a>
+		<a href="#comparatifs" class="button">{t('Simuler l’hiver', 'Simulate winter')}</a>
 	</div>
 </section>
 

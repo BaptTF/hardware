@@ -27,6 +27,7 @@ Débrancher l’USB avant toute modification. Sur l’adaptateur utilisé, mettr
 ## 2. Premier flash
 
 [Schéma flash](https://hardware.bapttf.com/projets/volets-somfy/#flash) · WT32 vue de dessous, inscriptions visibles, RJ45 à droite. Compter dès 1 à gauche, rangée haute EN → LINK et basse TX0 → GND. Laisser le CC1101 débranché et IO2 libre.
+CH340G côté composants, USB en haut : GND, RXD, TXD, 3V3, 5V de gauche à droite. Dans le schéma, blanc = 5V, noir = GND, vert = TXD, bleu = RXD, marron = pont IO0–GND. Contrôler les marquages de la variante reçue.
 
 | CH340G | WT32 | Après le flash |
 |---|---|---|
