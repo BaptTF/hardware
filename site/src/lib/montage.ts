@@ -50,7 +50,7 @@ async function loadAsset(url: string, signal: AbortSignal) {
 export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers: Marker[]) => void, signal: AbortSignal, finished: boolean, asset?: string | (() => Group)) {
 	const context = canvas.getContext('webgl2', { antialias: true, alpha: true });
 	if (!context) throw new Error('WebGL 2');
-	const model = typeof asset === 'function' ? asset() : await loadAsset(asset ?? (finished ? '/finition-esp32.glb' : '/montage-esp32.glb'), signal);
+	const model = typeof asset === 'function' ? asset() : await loadAsset(asset ?? (finished ? '/finition-esp32.glb' : '/montage-esp32.glb?v=2'), signal);
 	if (signal.aborted) {
 		release(model);
 		return;
