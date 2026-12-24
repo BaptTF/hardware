@@ -20,6 +20,33 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
+		id: 'bassin', title: t('Le bassin', 'The pond'), groups: ['land', 'pond', 'fence', 'oak'],
+		target: [-2, 62, 9], angle: [378, 300, 252], width: 640,
+		labels: [[t('Trop-plein', 'Overflow'), -142, -35, 71], [t('Arrivée', 'Inlet'), -137, 86, 71], [t('Prise d’eau', 'Intake'), -112, 60, 26], [t('Vannes', 'Valves'), -186, -25, 91], [t('Regard', 'Manhole'), -196, 139, 82], [t('Talus', 'Bank'), 40, 160, 118]],
+		detail: t(
+			'Bassin en béton de 5,94 × 3,75 m et environ 1,50 m de fond, reconstitué d’après les photos du site. Les cotes sont fiables à 2 % près : confirme-les au mètre avant d’étalonner. Entre le fond et le trop-plein, compte environ 90 cm d’eau, soit 20 m³.',
+			'Concrete tank measuring 5.94 × 3.75 m and about 1.50 m deep, rebuilt from photos of the site. Dimensions are accurate to about 2%. Confirm them with a tape measure before calibrating. The overflow sits about 90 cm above the bottom, or 20 m³ of water.'
+		)
+	},
+	{
+		id: 'pose', title: t('Au bord de l’eau', 'At the water’s edge'), groups: ['land', 'pond', 'fence', 'site', 'echo'],
+		target: [6, 78, -68], angle: [-270, 420, 258], width: 284,
+		labels: [[t('Coffret', 'Enclosure'), -6, 105, 158], [t('Potence', 'Arm'), -5, 80, 108], [t('Sonde', 'Probe'), -5, 46, 104], [t('Faisceau 60°', '60° beam'), -5, 0, 28]],
+		detail: t(
+			'Proposition de pose sur le poteau de clôture du milieu, côté talus. La potence passe dans une maille et tient la sonde à 95 cm de la paroi, 10 cm au-dessus du mur. À vide, le faisceau nominal de 60° a un rayon de 93 cm : il frôle la paroi et reste loin des tuyaux.',
+			'Proposed mount on the middle fence post, on the bank side. The arm passes through one opening in the mesh and holds the probe 95 cm from the wall, 10 cm above it. With the tank empty, the nominal 60° beam has a 93 cm radius. It just clears the wall and stays well away from the pipes.'
+		)
+	},
+	{
+		id: 'solaire', title: t('Station solaire', 'Solar station'), groups: ['land', 'pond', 'fence', 'site', 'support', 'panel'],
+		target: [-5, 145, -87], angle: [-340, 195, 300], width: 174,
+		labels: [['AxON', -4, 98, 191], [t('Coffret', 'Enclosure'), -6, 105, 152], [t('Sonde', 'Probe'), -5, 46, 104], [t('Mât', 'Mast'), -1, 102, 168]],
+		detail: t(
+			'Un tube fixé au poteau porte le kit 5 W au-dessus du grillage, plein sud à 40°. D’après le LiDAR de 2021, environ 94 % du soleil direct de décembre arrive à cette hauteur. Le jeune chêne contre ce poteau, masqué ici, est à tailler. Le câble de 1,5 m suffit jusqu’au coffret.',
+			'A tube clamped to the post holds the 5 W kit above the fence, facing due south at 40°. The 2021 LiDAR survey suggests that about 94% of direct December sunlight reaches this height. The young oak against this post, hidden here, needs pruning. The 1.5 m cable reaches the enclosure.'
+		)
+	},
+	{
 		id: 'eclate', title: t('Vue éclatée', 'Exploded view'), groups: [...ports, ...kit, 'baseLid'], ivory: [...localPorts, ...kit, 'ivoryLid'],
 		target: [0, 127, -7], angle: [213, 222, 505], width: 462,
 		lift: { plate: 70, plateBolts: 70, board: 111, sockets: 111, bolts: 111, stick: 152, baseLid: 185, ivoryLid: 185 },
@@ -83,30 +110,12 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'solaire', title: t('Station solaire', 'Solar station'), groups: ['site', 'support', 'panel'],
-		target: [-45, 88, 5], angle: [165, 237, 460], width: 403,
-		labels: [['AxON', -191, -29, 150], [t('Coffret', 'Enclosure'), -131, -23, 111], [t('Sonde', 'Probe'), -32, 0, 83], [t('Écho', 'Echo'), -32, 0, 26]],
-		detail: t(
-			'En France, oriente le panneau de 5 W au sud à 40°. Fais pivoter la vue pour voir la batterie de 48 Wh au dos. Le kit peut être déporté dans la limite du câble de 1,5 m, avec une boucle anti-goutte et sans masquer l’antenne.',
-			'In France, face the 5 W panel south at 40°. Rotate the view to see the 48 Wh battery on the back. Mount the kit within reach of the 1.5 m cable, leaving a drip loop and keeping the antenna clear.'
-		)
-	},
-	{
 		id: 'maison', title: t('Récepteur maison', 'Home receiver'), groups: ['house', 'receiver'],
 		target: [4, 13, -40], angle: [75, 430, 194], width: 275,
 		labels: [['USB 5 V', 0, 56, 15.1], ['ESPHome', 0, 0, 16], ['LoRa', 13, 96, 16]],
 		detail: t(
 			'Une seconde Heltec sans NB-A, sur USB 5 V dédié. Oriente son antenne verticalement côté est-nord-est et garde une bonne couverture Wi-Fi. Ce boîtier intérieur peut être imprimé ; le dessin est une proposition, pas un fichier prêt à imprimer.',
 			'A second Heltec without an NB-A, on a dedicated 5 V USB supply. Mount the antenna vertically on the east-northeast side and ensure good Wi-Fi coverage. The indoor case could be printed, but this illustration is a concept, not a print-ready model.'
-		)
-	},
-	{
-		id: 'pose', title: t('Au bord de l’eau', 'At the water’s edge'), groups: ['site'],
-		target: [-13, 56, 0], angle: [178, 228, 391], width: 365,
-		labels: [['Station', -130, 0, 132], [t('Sonde', 'Probe'), -32, 0, 86], [t('Écho', 'Echo'), -32, 0, 26]],
-		detail: t(
-			'Exemple de pose, pas un relevé du bassin. La potence éloigne le capteur de la margelle. Mesure depuis sa face, pas depuis le coffret. Vérifie qu’aucun obstacle ne renvoie un écho avant la surface, surtout à niveau bas.',
-			'Example installation, not a site survey. The arm holds the sensor away from the coping. Measure from the sensor face, not the enclosure. Check for obstacles that might return an echo before the surface, especially at low water.'
 		)
 	},
 	{

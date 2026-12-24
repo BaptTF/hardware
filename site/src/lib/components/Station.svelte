@@ -19,7 +19,11 @@
 	const ivory = $derived(hash.endsWith('-ivoire'));
 	const assembly = $derived(ivory && geometry.ivory ? { ...geometry, groups: geometry.ivory } : geometry);
 	const poster = $derived(stationImage(active.id + (ivory ? '-ivoire' : '')));
-	const backup = $derived(['ouvert', 'pose'].includes(active.id));
+	const option = $derived({
+		bassin: t('Relevé sur photos · ±2 %', 'Measured from photos · ±2%'),
+		pose: t('Implantation proposée · À essayer', 'Proposed position · Awaiting tests'),
+		ouvert: t('C · Sans panneau · Conception à tester', 'C · No panel · Design awaiting tests')
+	}[active.id] ?? t('A2 · Solaire · Conception à tester', 'A2 · Solar · Design awaiting tests'));
 	let canvas: HTMLCanvasElement;
 	let model = $state.raw<Awaited<ReturnType<typeof loadMontage>>>();
 	const viewer = $derived(model?.hasAssembly(assembly) ? model : undefined);
@@ -51,7 +55,7 @@
 <section class="sheet panel">
 	<div class="heading">
 		<div>
-			<span class="label-mono">NB-A · {backup ? t('C · Sans panneau', 'C · No panel') : t('A2 · Solaire', 'A2 · Solar')} {t('· Conception à tester', '· Design awaiting tests')}</span>
+			<span class="label-mono">NB-A · {option}</span>
 			<h2 class="title mt-1">{active.title}</h2>
 		</div>
 		{#if active.ivory}
@@ -108,7 +112,7 @@
 	{:else if active.ivory}
 		<p class="meta mt-4">{ivory ? t('PUREVOLT 11-34 · 170 × 114 × 57 mm utiles annoncés. Vérifie les nervures, les coins et les entraxes des plots.', 'PUREVOLT 11-34 · Listed usable space: 170 × 114 × 57 mm. Check ribs, corners and mounting post spacing.') : t('Coffret noir du panier · Seules les dimensions extérieures sont connues. Vérifie le fond utile et les plots.', 'Black enclosure in the cart · Only external dimensions are known. Check the usable base area and posts.')} <a class="text-link" href="#achats">{t('Comparer les prix à Montréal', 'Compare Montréal prices')}</a></p>
 	{/if}
-	<p class="meta mt-3">{t('Circuit issu de KiCad, platine issue d’OpenSCAD. Coffrets, fixations, câbles raccourcis et implantation sur site sont indicatifs. Ne perce pas à partir de ces images.', 'PCB from KiCad, mounting plate from OpenSCAD. Enclosures, fasteners, shortened cables and site layout are illustrative. Do not use these images as drilling templates.')}</p>
+	<p class="meta mt-3">{t('Circuit issu de KiCad, platine issue d’OpenSCAD, bassin relevé sur photos et calé sur le LiDAR HD de l’IGN. Coffrets, fixations, câbles raccourcis et implantation de la station sont indicatifs. Ne perce pas à partir de ces images.', 'PCB from KiCad, mounting plate from OpenSCAD, pond measured from photos and scaled against IGN LiDAR HD data. Enclosures, fasteners, shortened cables and the station’s position are illustrative. Do not use these images as drilling templates.')}</p>
 	<div class="flex flex-wrap gap-4 mt-5">
 		<a href="#fabrication" class="button primary">{t('Câbler et fabriquer', 'Wiring and fabrication')}</a>
 		<a href="#firmware" class="button">{t('Programmer les cartes', 'Program the boards')}</a>

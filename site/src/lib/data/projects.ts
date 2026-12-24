@@ -60,7 +60,7 @@ export const PROJECTS = bilingual<ProjectSummary[]>(t => [
 				'A 5 W solar station with a 48 Wh battery. An ultrasonic sensor measures the water level and sends readings over LoRa to the house, 209 m away.'
 			),
 		highlights: [
-			t('Profil IGN RGE ALTI + ensoleillement PVGIS', 'IGN RGE ALTI elevation profile and PVGIS solar data'),
+			t('Bassin relevé sur photos, profil IGN LiDAR HD, ensoleillement PVGIS', 'Pond measured from photos, IGN LiDAR HD profile and PVGIS solar data'),
 			t('Deux Heltec et un essai radio avant fabrication', 'Two Heltec boards and a radio test before fabrication'),
 			t('Recharge solaire avec coupure au gel · pack 1S2P en alternative', 'Solar charging with a low-temperature cutoff, or a 1S2P pack instead')
 		],
@@ -1352,6 +1352,18 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		)
 	},
 	{
+		id: 'nb-probe-cable',
+		name: t('Rallonge de sonde, 4 conducteurs, environ 2 m', 'Probe extension cable, 4 conductors, about 2 m'),
+		role: t('Relie la sonde au coffret : l’A02YYUW est livrée avec 30 cm de câble.', 'Connects the probe to the enclosure. The A02YYUW ships with 30 cm of cable.'),
+		unitPrice: null,
+		qtyByScenario: { C: 1, A2: 1 },
+		status: 'accessory',
+		notes: t(
+			'Câble pour extérieur et raccord étanche. Repère les quatre fils et contrôle la continuité avant de fermer.',
+			'Use outdoor cable and a sealed splice. Label all four wires and check continuity before closing up.'
+		)
+	},
+	{
 		id: 'nb-jsn',
 		name: t('JSN-SR04T (ultrasons étanche éco)', 'JSN-SR04T (budget waterproof ultrasonic sensor)'),
 		role: t('Alternative économique (zone aveugle ~20–25 cm, 5 V)', 'Low-cost alternative (roughly 20–25 cm blind zone, 5 V)'),
@@ -1412,8 +1424,8 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		id: 'nb-solar-harness',
 		name: t('Fixation et faisceau 5 V', 'Mounting hardware and 5 V harness'),
 		role: t(
-			'Deux colliers ou étriers adaptés au poteau, attaches UV, deuxième presse-étoupe, deux jonctions isolées et connecteur détrompé débrochable.',
-			'Two clamps or U-bolts sized for the pole, UV-resistant ties, a second cable gland, two insulated splices and a detachable keyed connector.'
+			'Tube Ø 42 mm d’environ 1,85 m, deux colliers pour le poteau de clôture, attaches UV, deuxième presse-étoupe, deux jonctions isolées et connecteur détrompé débrochable.',
+			'Ø 42 mm tube, about 1.85 m long, two clamps for the fence post, UV-resistant ties, a second cable gland, two insulated splices and a detachable keyed connector.'
 		),
 		unitPrice: null,
 		qtyByScenario: { A2: 1 },
@@ -1523,8 +1535,8 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		id: 'nb-bracket',
 		name: t('Potence, traversée SMA à joint et fixations', 'Support arm, sealed SMA bulkhead and mounting hardware'),
 		role: t(
-			'Adapter la longueur et les entraxes au bassin, protéger le câble et vérifier la tenue du support.',
-			'Adapt the length and hole spacing to the pond, protect the cable and check that the support is secure.'
+			'Tube carré de 20 mm, environ 1,20 m, qui passe dans une maille du grillage. Fixations inox pour le poteau cornière de 40 mm.',
+			'20 mm square tube, about 1.20 m long, passing through one opening in the mesh. Stainless fasteners for the 40 mm angle-iron post.'
 		),
 		unitPrice: null,
 		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
@@ -1545,32 +1557,32 @@ export const BASSIN_OPEN_QUESTIONS = bilingual(t => [
 		id: 'nb-q1',
 		title: t('Géométrie du bassin', 'Pond geometry'),
 		detail: t(
-			'Profondeur utile, forme (rectangulaire, conique…) et matériau (béton, bâche, pierre) pour convertir la distance en cm en volume/pourcentage.',
-			'Record the usable depth, shape (rectangular, conical, etc.) and material (concrete, liner, stone) to convert centimetres to volume or percentage.'
+			'D’après les photos : béton, parois droites, 5,94 × 3,75 m à l’intérieur, environ 1,50 m de fond et 90 cm utiles sous le trop-plein. Mesure la profondeur exacte sous la sonde. Repère : 1 cm d’eau ≈ 220 L.',
+			'From the photos: concrete, straight walls, 5.94 × 3.75 m inside, about 1.50 m deep with 90 cm usable below the overflow. Measure the exact depth under the probe. Rule of thumb: 1 cm of water ≈ 220 L.'
 		)
 	},
 	{
 		id: 'nb-q2',
 		title: t('Gel hivernal', 'Winter ice'),
 		detail: t(
-			'Le bassin gèle-t-il en surface ? Note l’épaisseur et la durée. Un écho sur la glace ne donne pas le niveau d’eau libre.',
-			'Does the surface freeze? Record ice thickness and duration. An echo off ice does not indicate the open-water level.'
+			'Fin décembre, l’eau du bassin restait liquide alors que le sentier gelait à l’ombre. Le bassin gèle-t-il en surface au cœur de l’hiver ? Note l’épaisseur et la durée. Un écho sur la glace ne donne pas le niveau d’eau libre.',
+			'In late December the pond was still liquid while the shaded path was frozen. Does the surface freeze in midwinter? Record ice thickness and duration. An echo off ice does not indicate the open-water level.'
 		)
 	},
 	{
 		id: 'nb-q3',
 		title: t('Support de fixation', 'Sensor mount'),
 		detail: t(
-			'Potence, margelle ou piquet disponible au-dessus de l’eau avec ≥ 3 cm de marge au-dessus du trop-plein (zone aveugle A02YYUW).',
-			'Identify an arm, coping or post above the water that leaves at least 3 cm above the overflow (A02YYUW blind zone).'
+			'Piste retenue : le poteau de clôture du milieu, côté talus. Vérifie qu’il ne bouge pas et que la potence passe dans la maille de 55 mm avec la sonde dans l’axe. Garde au moins 95 cm entre la sonde et la paroi.',
+			'Chosen option: the middle fence post on the bank side. Check that it is rigid and that the arm fits through the 55 mm mesh with the probe in line. Keep the probe at least 95 cm from the wall.'
 		)
 	},
 	{
 		id: 'nb-q4',
 		title: t('Ombrage réel au bassin', 'Actual shade at the pond'),
 		detail: t(
-			'Relève en décembre les heures de soleil direct, la neige et les températures du pack. À défaut de soleil, déplace le panneau ou envisage le scénario C.',
-			'In December, record hours of direct sunlight, snow cover and pack temperature. If there is not enough sun, move the panel or consider scenario C.'
+			'Le LiDAR de 2021 donne environ 94 % du soleil direct de décembre à 2 m au-dessus du mur, avec de l’ombre avant 10 h. Confirme-le sur place après avoir taillé le jeune chêne. Note aussi la neige et la température du pack.',
+			'The 2021 LiDAR data gives about 94% of direct December sunlight at 2 m above the wall, with shade before 10 am. Confirm on site after pruning the young oak. Record snow cover and pack temperature too.'
 		)
 	},
 	{
@@ -1625,12 +1637,12 @@ export const BASSIN_TUTORIAL = bilingual<AssemblyStep[]>(t => [
 		), t('Accès sûr depuis la berge. Ne te penche pas au-dessus de l’eau.', 'Safe access from the bank. Do not lean out over the water.')],
 		details: [
 			t(
-				'Repère le trop-plein et un support rigide. Prévois une visée verticale, sans paroi, branche ou tuyau dans le faisceau. Les dimensions du dessin sont des exemples.',
-				'Locate the overflow and a rigid mount. Aim straight down, keeping walls, branches and pipes out of the beam. The dimensions in the drawing are examples.'
+				'Pars des cotes estimées sur photos : 5,94 × 3,75 m, environ 1,50 m de fond, trop-plein à 61 cm sous le haut du mur. Contrôle-les au mètre. Prévois une visée verticale, sans paroi, branche ou tuyau dans le faisceau.',
+				'Start from the dimensions estimated from photos: 5.94 × 3.75 m, about 1.50 m deep, with the overflow 61 cm below the top of the wall. Check them with a tape measure. Aim straight down, keeping walls, branches and pipes out of the beam.'
 			),
 			t(
-				'Depuis la future face du capteur, relève la distance au fond et au niveau maximal. Si le fond est inaccessible, utilise une cote connue et la profondeur correspondante. Garde la même verticale pour les trois mesures.',
-				'Measure from the future sensor face to the bottom and to the maximum water level. If you cannot reach the bottom, use a known reference level and the depth at that point. Take all three measurements along the same vertical line.'
+				'Depuis la future face du capteur, relève la distance au fond et au niveau maximal. Si le fond est inaccessible, utilise une cote connue et la profondeur correspondante. Garde la même verticale pour les trois mesures. À l’emplacement proposé, attends environ 161 cm jusqu’au fond et 71 cm jusqu’au trop-plein.',
+				'Measure from the future sensor face to the bottom and to the maximum water level. If you cannot reach the bottom, use a known reference level and the depth at that point. Take all three measurements along the same vertical line. At the proposed position, expect about 161 cm to the bottom and 71 cm to the overflow.'
 			),
 			t(
 				'Pour l’A02YYUW, prévois une marge au-delà des 3 cm de zone aveugle et reste en deçà de 450 cm à vide. Vérifie plusieurs niveaux avec une règle graduée.',
@@ -1658,8 +1670,8 @@ export const BASSIN_TUTORIAL = bilingual<AssemblyStep[]>(t => [
 		title: t('Tester la liaison sur 209 mètres', 'Test the 209-metre link'),
 		duration: '1 h',
 		summary: t(
-			'Le relief coupe la ligne de vue. Seul un essai sur place permet de savoir si les messages arrivent malgré les arbres.',
-			'The terrain blocks the line of sight. Only a field test will show whether messages get through the trees.'
+			'Une butte coupe la ligne de vue à mi-chemin. Seul un essai sur place permet de savoir si les messages arrivent malgré elle et les arbres.',
+			'A ridge blocks the line of sight halfway along. Only a field test will show whether messages get past it and through the trees.'
 		),
 		needs: [t(
 			'Deux Heltec Wireless Stick Lite V3 en bande EU868, deux antennes 868 MHz et deux alimentations USB.',
@@ -1842,17 +1854,17 @@ export const BASSIN_TUTORIAL = bilingual<AssemblyStep[]>(t => [
 		title: t('Installer la station solaire', 'Install the solar station'),
 		duration: t('Pose et suivi sur 7 jours', 'Installation and 7 days of monitoring'),
 		summary: t(
-			'Le panneau et sa batterie se montent ensemble sur un support séparé, à portée du câble de 1,5 m. Le coffret du capteur reste à l’ombre.',
-			'Mount the panel and battery together on a separate support within reach of the 1.5 m cable. Keep the sensor enclosure in the shade.'
+			'Le panneau et sa batterie se montent sur un tube au-dessus du grillage, à portée du câble de 1,5 m. Le coffret et la potence se fixent au même poteau, au milieu du mur côté talus.',
+			'Mount the panel and battery on a tube above the fence, within reach of the 1.5 m cable. The enclosure and arm attach to the same post, in the middle of the bank-side wall.'
 		),
 		details: [
 			t(
-				'En France, fixe la station déjà fermée, presse-étoupes vers le bas. Installe la sonde sur la potence, face parallèle à l’eau, à l’écart de la paroi. Vérifie le dégagement au niveau le plus bas.',
-				'In France, mount the closed station with the glands pointing down. Fit the probe to the arm, away from the wall and with its face parallel to the water. Check clearance at the lowest water level.'
+				'En France, fixe la station déjà fermée au poteau, presse-étoupes vers le bas, avec une plaque pare-soleil. Visse la sonde sous la potence, dans l’axe, puis passe l’ensemble dans une maille. Face parallèle à l’eau, à 95 cm de la paroi. Vérifie le dégagement au niveau le plus bas.',
+				'In France, mount the closed station on the post with the glands pointing down and a sun shield. Screw the probe under the arm, in line with it, then pass both through one opening in the mesh. Keep its face parallel to the water and 95 cm from the wall. Check clearance at the lowest water level.'
 			),
 			t(
-				'Vise le sud avec le support BK102 à 40° de l’horizontale. Évite les ombres de l’antenne, des branches et du mât. Laisse la batterie derrière le panneau et l’antenne LoRa à distance du métal.',
-				'Face the BK102 bracket south at 40° from horizontal. Avoid shadows from the antenna, branches and mast. Leave the battery behind the panel and keep the LoRa antenna away from metal.'
+				'Monte le support BK102 au-dessus du grillage, plein sud, à 40° de l’horizontale. Taille le jeune chêne contre le poteau. Évite les ombres de l’antenne et du mât. Laisse la batterie derrière le panneau et l’antenne LoRa à distance du métal.',
+				'Mount the BK102 bracket above the fence, facing due south at 40° from horizontal. Prune the young oak against the post. Avoid shadows from the antenna and mast. Leave the battery behind the panel and keep the LoRa antenna away from metal.'
 			),
 			t(
 				'Fixe les câbles sans traction avec une boucle anti-goutte. Antenne en place, branche la fiche M8 du W265 sur la sortie 5 V de l’AxON puis allume la V50. Aucune soudure ni ouverture du coffret sur place.',

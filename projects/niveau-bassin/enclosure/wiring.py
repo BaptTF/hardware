@@ -1,6 +1,37 @@
-"""NB-A harnesses in the enclosure coordinate system (mm, +Z up)."""
+"""NB-A harnesses in the enclosure coordinate system (mm, +Z up).
 
-from math import dist
+The pond scene uses its own 1:20 scale: 50 units per metre, coping at z = 100.
+"""
+
+from math import cos, dist, radians, sin
+
+METRE, COPING = 50, 100
+# The enclosure and the solar kit are drawn at 1:4, then reduced for the pond.
+DETAIL = 150 / 38 / 20
+SOUTH = radians(-41.55)
+CASE = (-6.28, 104.9, 147.5)
+MAST = (-0.75, 102, 186)
+ARM = (-5.3, 106.45)
+
+
+def pond(x, y, z):
+    return x * METRE, y * METRE, COPING + z * METRE
+
+
+def case(x, y, z):
+    # Lid facing the valve chamber.
+    return CASE[0] + DETAIL * y, CASE[1] - DETAIL * x, CASE[2] + DETAIL * z
+
+
+def kit(x, y, z):
+    a, b = cos(SOUTH), sin(SOUTH)
+    return (MAST[0] + DETAIL * (a * x - b * y), MAST[1] + DETAIL * (b * x + a * y),
+            MAST[2] + DETAIL * z)
+
+
+def panel(x, y, z):
+    a, b = cos(radians(40)), sin(radians(40))
+    return kit(x, a * y - b * z - 27.3, b * y + a * z)
 
 
 def rounded(points):
@@ -74,11 +105,11 @@ def station():
          (13, 24, 16.8), (13, 32, 16))
     lead("house", "shell", 1.9, (0, 46, 15.1), (0, 61, 15.1),
          (-14, 71, 10), (-42, 70, 4))
-    lead("site", "black", .84, (-132, -12, 93), (-132, -12, 67),
-         (-111, -6, 72), (-39, -6, 72), (-32, -6, 70), (-32, -3, 70))
-    lead("support", "black", .85, (-190, -18.48, 127.68), (-190, -11, 121),
-         (-188, -8, 114), (-188, -8, 86), (-156, -14, 78),
-         (-141, -12, 84), (-141, -12, 93))
-    # Local panel coordinates, tilted together with the battery.
-    lead("panel", "red", .6, (0, -20, -1), (0, -22, -7), (0, -14, -8))
+    lead("site", "black", .13, case(8, 0, -14), (-6.28, 103.32, 110),
+         (-6.15, 101.6, ARM[1]), (-6.15, 49, ARM[1]), (-6.7, 47, 105.8),
+         (-6.04, 46, 105.6))
+    lead("support", "black", .13, kit(1, -18.48, -6.92), kit(1, -11, -13.6),
+         kit(3, -8, -20.6), (1, 100.9, 176), (1.2, 102.6, 168), (1.2, 102.6, 143),
+         (.4, 105.4, 139.5), (-6.28, 106.87, 139.5), case(-10, 0, -14))
+    lead("support", "red", .12, panel(0, -20, -1), panel(0, -22, -7), panel(0, -14, -8))
     return wires

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '$lib/stores/language.svelte';
 	let depth = $state<number | undefined>(160);
-	let distance = $state<number | undefined>(55);
+	let distance = $state<number | undefined>(110);
 	const level = $derived(depth && distance && depth <= 450 && distance >= 3 && distance <= depth ? depth - distance : null);
 	const y = $derived(level !== null && depth ? 196 - 158 * level / depth : 196);
 </script>

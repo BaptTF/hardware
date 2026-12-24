@@ -1,10 +1,10 @@
 # Niveau d'eau du bassin — Liaison LoRa solaire
 
-Statut : `design` — NB-A, scénario A2 solaire, C en alternative. [Tutoriel](https://hardware.bapttf.com/projets/niveau-bassin/) · [Station 3D](https://hardware.bapttf.com/projets/niveau-bassin/#montage) · [Carnet](https://hardware.bapttf.com/projets/niveau-bassin/#questions). Aucun essai sur matériel ni sur site à ce stade.
+Statut : `design` — NB-A, scénario A2 solaire, C en alternative. [Tutoriel](https://hardware.bapttf.com/projets/niveau-bassin/) · [Station 3D](https://hardware.bapttf.com/projets/niveau-bassin/#montage) · [Carnet](https://hardware.bapttf.com/projets/niveau-bassin/#questions). Bassin relevé sur photos. Aucun essai de matériel à ce stade.
 
 Intégration cible : Home Assistant local (Raspberry Pi 4 — coordonnées exactes, orthophoto, SSID Wi-Fi et fiche machine privée dans `BaptTF/infra-private`, `devices/niveau-bassin.md`).
 
-Données terrain anonymisées : [`assets/terrain/ign.json`](assets/terrain/ign.json) (profil d’altitude IGN RGE ALTI sans coordonnées GPS), [`assets/terrain/open-meteo.json`](assets/terrain/open-meteo.json) (altitudes Open-Meteo), [`assets/terrain/pvgis.json`](assets/terrain/pvgis.json) et [`assets/terrain/pvgis-40.json`](assets/terrain/pvgis-40.json) (ensoleillement PVGIS-SARAH3, Alpes du Sud).
+Données terrain anonymisées : [`assets/bassin.json`](assets/bassin.json) (cotes du bassin et sol alentour, source du modèle 3D), [`assets/terrain/lidar.json`](assets/terrain/lidar.json) (sol et végétation entre maison et bassin, IGN LiDAR HD, hauteurs relatives), [`assets/terrain/ign.json`](assets/terrain/ign.json) (profil d’altitude IGN RGE ALTI sans coordonnées GPS), [`assets/terrain/open-meteo.json`](assets/terrain/open-meteo.json) (altitudes Open-Meteo), [`assets/terrain/pvgis.json`](assets/terrain/pvgis.json) et [`assets/terrain/pvgis-40.json`](assets/terrain/pvgis-40.json) (ensoleillement PVGIS-SARAH3, Alpes du Sud).
 
 ## 1. Terrain et bilan de liaison
 
@@ -14,10 +14,40 @@ Données terrain anonymisées : [`assets/terrain/ign.json`](assets/terrain/ign.j
 | Bassin (émetteur) | 736,5 m (IGN RGE ALTI — coordonnées exactes dans `infra-private`) |
 | Distance / cap | 209 m, cap 73° (ENE), dénivelé +26,7 m (pente moyenne 7,3°) |
 | Open-Meteo (~90 m) | 718 m → 738 m |
-| Ligne de vue (LOS) | Dépassement de 3,66 m vers 125 m avec antennes à 2 m. Pour frôler les 21 points IGN, autre côté à 2 m, il faudrait ≈ 8,1 m au bassin ou 11,2 m à la maison. Ce ne sont pas des consignes de pose. |
+| Ligne de vue (LOS) | Butte à 110 m de la maison, 7,9 m au-dessus de la ligne avec antennes à 2 m (LiDAR HD ; RGE ALTI lisse cette butte). Pour la frôler, autre côté à 2 m : 15 m au bassin ou 18,5 m à la maison. Ce ne sont pas des consignes de pose. |
 | 1re zone de Fresnel (868 MHz) | Rayon ~4,2 m au milieu — pas de dégagement complet, diffraction tolérée par LoRa |
-| Occupation du sol | Bande boisée dense ~80–100 m côté maison, puis prairie/lande à arbres épars ; bassin en lisière de champ |
-| Bilan de liaison estimé | À 10 dBm, −68 dBm après 78 dB en espace libre, avant antennes, pertes de câbles, forêt et diffraction. Pas de marge garantie. |
+| Occupation du sol | Depuis la maison : pré et quelques arbres, bois de chênes de 52 à 93 m (7 à 14 m de haut), talus raide, butte à 110 m, puis lande à genêts jusqu’au bassin |
+| Bilan de liaison estimé | À 10 dBm : −68 dBm après 78 dB en espace libre, −89 dBm après 21 dB de diffraction sur la butte, avant antennes, câbles et feuillage. Une SX1262 en SF9 / 125 kHz décode jusque vers −129 dBm. Lien plausible, à confirmer sur place. |
+| Relais de secours | Butte à 110 m, en vue des deux côtés hors végétation (coordonnées dans `infra-private`) |
+
+### Bassin
+
+Cotes tirées des photos par photogrammétrie, échelle calée sur le LiDAR HD, précision ≈ 2 %. À confirmer au mètre avant étalonnage. [Vue 3D](https://hardware.bapttf.com/projets/niveau-bassin/#bassin).
+
+| Élément | Relevé |
+|---|---|
+| Intérieur | 5,94 × 3,75 m, parois droites en béton de 25 cm, grand axe NE–SO |
+| Profondeur | ≈ 1,50 m sous l’arase, fond en pente de 10 cm vers la chambre de vannes au SO |
+| Trop-plein | Ø ≈ 7 cm, mur SO, bas du tube ≈ 61 cm sous l’arase |
+| Eau utile | ≈ 90 cm sous le trop-plein, 20 m³. 1 cm ≈ 220 L |
+| Arrivée | Ø ≈ 7 cm, mur NO contre l’angle ouest, 56 cm sous l’arase, filet permanent |
+| Prise d’eau | Ø ≈ 8 cm, mur SO à 65 cm de l’angle ouest, plonge jusqu’au fond |
+| Clôture | Grillage de 1,20 m à maille de 55 mm, poteaux cornières de 40 mm hauts de 1,41 m scellés dans l’arase |
+| Soleil | ≈ 94 % du direct de décembre au poteau NO du milieu, 2 m au-dessus de l’arase, ombre avant 10 h. 60 % côté SE à 1,5 m (LiDAR de juillet 2021, végétation supposée opaque) |
+| Gel | Fin décembre : eau du bassin liquide, sentier gelé à l’ombre |
+
+### Pose proposée
+
+| Élément | Choix |
+|---|---|
+| Support | Poteau de clôture du milieu, mur NO, côté talus. Vérifier qu’il ne bouge pas |
+| Potence | Tube carré de 20 mm × 1,20 m, à travers une maille, 13 cm au-dessus de l’arase, hauban vers le poteau |
+| Sonde | Vissée sous le tube et dans son axe (84,6 × 29,6 × 18,5 mm, vis à 72,6 mm d’entraxe), face à 10 cm au-dessus de l’arase et 95 cm de la paroi |
+| Cotes attendues | Fond ≈ 1 610 mm, trop-plein ≈ 710 mm depuis la face. À mesurer, ne pas saisir telles quelles |
+| Faisceau | 60° nominaux, soit 93 cm de rayon à vide : frôle la paroi, loin des tuyaux |
+| Câble de sonde | 30 cm d’origine, rallonge 4 conducteurs ≈ 2 m avec raccord étanche |
+| Panneau | Tube Ø 42 mm × 1,85 m contre le même poteau, BK102 plein sud au-dessus du grillage |
+| À prévoir | Tailler le jeune chêne contre le poteau, pare-soleil sur le coffret |
 
 ## 2. Comparatif radio
 
@@ -115,10 +145,10 @@ Architecture : [émetteur PlatformIO/RadioLib](firmware/src/main.cpp) sans Wi-Fi
 
 ## 8. Questions ouvertes avant prototypage
 
-- Profondeur, géométrie et matériau du bassin (béton, bâche, pierre)
+- Profondeur exacte sous la sonde et hauteur du trop-plein, au mètre
 - Gel en surface l'hiver (épaisseur, durée)
-- Support de fixation disponible au-dessus du bassin (marge de ≥ 3 cm au-dessus du niveau max pour A02YYUW)
-- Ensoleillement réel au bassin (ombre des arbres en hiver)
+- Tenue du poteau NO du milieu et passage de la potence dans la maille
+- Ensoleillement réel au-dessus de ce poteau en décembre
 - Fréquence de mesure souhaitée (5 min / 15 min / 30 min) et précision attendue
 - Emplacement du récepteur maison (fenêtre/combles côté ENE, portée Wi-Fi locale, prise 5 V)
 - Seuils d'alarme souhaités dans Home Assistant (niveau bas / débordement)
@@ -174,6 +204,8 @@ Trame 12 octets big-endian : `NB`, version/mode 0x11–14 (radio, banc, bassin, 
 
 ### Régénération des fichiers
 
+Le bassin, la clôture et le sol du modèle 3D viennent de `assets/bassin.json` (mètres, z = 0 sur l’arase). La scène du bassin est au 1:20, coffret et kit solaire compris.
+
 Depuis la racine : `python projects/niveau-bassin/hardware/export.py` avec KiCad 10 et ses bibliothèques, OpenSCAD 2021.01. Vérifie ERC, DRC, parité et quatre réseaux, publie les PDF, CSV et ZIP du site. Pour les rendus Blender 5.1, depuis `projects/niveau-bassin/` avec `$work` temporaire vide et `NB_FONT` facultatif (Liberation Sans Bold) :
 
 ```bash
@@ -182,7 +214,7 @@ gltfpack -i "$work/raw.glb" -o "$work/board.glb" -noq
 openscad -o "$work/platine.stl" enclosure/platine.scad
 for mode in glb all; do blender -b --python-exit-code 1 -P enclosure/render.py -- "$work" "$mode"; done
 gltfpack -i "$work/station.glb" -o ../../site/static/bassin/station.glb -kn -cc -ce ext -vp 16
-for mode in ouvert carte pcb eclate ferme pose maison solaire alimentation platine antenne sonde eclate-ivoire ferme-ivoire alimentation-ivoire platine-ivoire; do magick "$work/$mode.png" -quality 92 "../../site/static/bassin/$mode.webp"; done
+for mode in ouvert carte pcb eclate ferme bassin pose maison solaire alimentation platine antenne sonde eclate-ivoire ferme-ivoire alimentation-ivoire platine-ivoire; do magick "$work/$mode.png" -strip -quality 92 "../../site/static/bassin/$mode.webp"; done
 ```
 
 ## 12. A2 · Recharge solaire au bassin
@@ -193,5 +225,5 @@ for mode in ouvert carte pcb eclate ferme pose maison solaire alimentation plati
 2. À Montréal, câble W265 débranché, JP1 vide. Retirer la Heltec. Souder le raccord débrochable sous les pastilles libres NB-A J2.1 (5 V) et J2.3 (GND), soit **Heltec J3.1 et J3.3**, jamais J2.2 du PCB (3,3 V). Vérifier continuité, isolation et absence de pont ; ces fils ne figurent pas dans le schéma du PCB nu.
 3. Isoler blanc et jaune séparément. Vérifier au multimètre le câblage jusqu’au M8 et la polarité : rouge vers 5 V, noir vers GND. Pour tester sans l’AxON, utiliser une source régulée 5 V compatible avec le brochage M8 vérifié, sans USB, antenne en place. Vérifier la tension à l’entrée de la carte (4,7–6 V) avant fermeture. Ne pas émettre en EU868 à Montréal.
 4. Option `pio run -e solaire-mesure -t upload` : vérifier [la sortie analogique](https://docs.voltaicsystems.com/axon/monitoring/) et le [rapport ½](https://blog.voltaicsystems.com/updated-usb-c-pd-and-always-on-for-v25-v50-v75-batteries/) de la révision reçue. Seulement si confirmé au multimètre (jaune/noir ≈ 1,6–2,1 V), hors tension : jaune via 10 kΩ vers GPIO4 (Heltec J3.20 / NB-A J2.20), 100 nF entre GPIO4 et GND près de la carte, blanc isolé. Comparer la télémétrie au double de la mesure avant alerte. Ne pas déduire le pourcentage en charge.
-5. En France, sans rouvrir le coffret : fixer à l’ombre, entrées en bas. Sonde sur ses oreilles, face horizontale vers l’eau, dégagement à vérifier au niveau bas. Kit AxON préassemblé sur poteau dégagé au sud, BK102 à 40° de l’horizontale, deux colliers ou étriers adaptés. Câble 1,5 m sans traction, boucle anti-goutte et attaches UV. Vérifier la référence de sortie 5 V, brancher le M8 puis allumer la V50.
+5. En France, sans rouvrir le coffret : suivre la [pose proposée](#pose-proposée). Coffret au poteau, entrées en bas, sous pare-soleil. Sonde sur ses oreilles, face horizontale vers l’eau, dégagement à vérifier au niveau bas. Kit AxON préassemblé sur le tube, BK102 à 40° de l’horizontale, deux colliers ou étriers adaptés. Câble 1,5 m sans traction, boucle anti-goutte et attaches UV. Vérifier la référence de sortie 5 V, brancher le M8 puis allumer la V50.
 6. Vérifier niveau à la règle, réception, nuit complète et reprise après coupure. Surveiller 7 jours puis en hiver. Contrôler neige, ombres, condensation, gel et cohérence de l’écho. En secours C, débrancher intégralement l’AxON et reprendre le profil `bassin`.

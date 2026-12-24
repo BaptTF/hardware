@@ -29,6 +29,8 @@ For MC-A edits, run `python projects/multicapteur-esp32/hardware/export.py site/
 
 For NB-A edits, run `python projects/niveau-bassin/hardware/export.py` from the root with KiCad 10 and OpenSCAD to refresh the download archives, including firmware. The pond README covers the five PlatformIO profiles, ESPHome receiver, protocol test and 3D exports.
 
+The 3D pond is generated from `projects/niveau-bassin/assets/bassin.json`. After changing it, `enclosure/render.py` or `enclosure/wiring.py`, export `station.glb` again and run `bun test` from `site/`: it checks the cables against the exported model.
+
 Inside `projects/<name>/`, create only the subdirectories the project actually uses:
 
 - `README.md` -- current state of the device: purpose, status, BOM, wiring/pinout, flashing/build instructions, manual steps, and integration notes

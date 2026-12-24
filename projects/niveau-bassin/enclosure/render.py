@@ -1,13 +1,30 @@
+import json
 import os
+import random
 import sys
-from math import pi, radians
+from math import cos, pi, radians, sin
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wiring import station
+from wiring import (
+    ARM,
+    CASE,
+    COPING,
+    DETAIL,
+    MAST,
+    METRE,
+    SOUTH,
+    kit,
+    pond,
+    station,
+)
+
+survey = json.loads(
+    (Path(__file__).resolve().parents[1] / "assets/bassin.json").read_text()
+)
 
 work = Path(sys.argv[-2])
 mode = sys.argv[-1]
@@ -25,6 +42,7 @@ font = (
     else bpy.data.fonts[0]
 )
 groups = {}
+lights = []
 
 
 def material(code, metal=0, roughness=0.36):
@@ -57,7 +75,33 @@ blue = material("2081d6")
 yellow = material("ffbc22")
 orange = material("fc571c")
 cell = material("125290")
-water = material("269fb5", 0.27, 0.2)
+water = material("7f8f7c", 0, 0.06)
+water.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.34
+concrete = material("a39a88", 0, 0.9)
+coping = material("c4b8a2", 0, 0.9)
+render_wall = material("7f786b", 0, 0.9)
+mortar = material("c3c1b8", 0, 0.8)
+stained = material("55524c", 0, 0.9)
+tide = material("7d6e5c", 0, 0.9)
+sand = material("a89f7c", 0, 0.9)
+leaf = material("3d332b", 0, 0.9)
+block = material("99968b", 0, 0.95)
+rust = material("6f5148", 0.1, 0.8)
+rust_dark = material("5f372d", 0.2, 0.75)
+pvc = material("b9bcbb", 0, 0.45)
+pipe = material("66788a", 0, 0.5)
+galvanised = material("b4bbc0", 0.55, 0.45)
+wire = material("8d9598", 0.2, 0.75)
+earth = material("776349", 0, 1)
+heath = material("a39670", 0, 1)
+tint = heath.node_tree.nodes.new("ShaderNodeVertexColor")
+tint.layer_name = "tint"
+heath.node_tree.links.new(
+    tint.outputs["Color"], heath.node_tree.nodes["Principled BSDF"].inputs["Base Color"]
+)
+grass = material("cbbb8b", 0, 1)
+broom = [material(code, 0, 1) for code in ("a3b05c", "b9bd6e", "8c9a58")]
+oak = material("b5733f", 0, 1)
 
 
 def group(name):
@@ -374,54 +418,428 @@ def indoor():
             o.hide_render = True
 
 
+def mesh(vertices, faces, materials, tones=None):
+    d = bpy.data.meshes.new("mesh")
+    d.from_pydata(vertices, [], faces)
+    for m in materials:
+        d.materials.append(m)
+    for i, face in enumerate(d.polygons):
+        face.material_index = tones[i] if tones else 0
+    o = bpy.data.objects.new("mesh", d)
+    scene.collection.objects.link(o)
+    o.parent = parent
+    return o
+
+
+def paint(o, colors=None):
+    # White where a material does not use the tint: glTF multiplies by it.
+    layer = o.data.color_attributes.new("tint", "FLOAT_COLOR", "POINT")
+    layer.data.foreach_set("color", colors or [1] * 4 * len(o.data.vertices))
+
+
+def upright(o):
+    """Light thin leaves like the ground below them."""
+    o.data.normals_split_custom_set([(0, 0, 1)] * len(o.data.loops))
+    o.visible_shadow = o.visible_diffuse = False
+
+
+def rods(lines, r, m, n=4):
+    vertices, faces = [], []
+    for a, b in lines:
+        a, b = Vector(a), Vector(b)
+        turn = (b - a).to_track_quat("Z", "Y")
+        k = len(vertices)
+        for p in (a, b):
+            for i in range(n):
+                t = 2 * pi * (i + 0.5) / n
+                vertices.append(p + turn @ Vector((r * cos(t), r * sin(t), 0)))
+        faces += [
+            (k + i, k + (i + 1) % n, k + n + (i + 1) % n, k + n + i) for i in range(n)
+        ]
+    return mesh(vertices, faces, [m])
+
+
+def slab(x0, x1, y0, y1, z0, z1, m, b=0):
+    a, c = pond(x0, y0, z0), pond(x1, y1, z1)
+    return box(
+        *((i + j) / 2 for i, j in zip(a, c)), *(abs(j - i) for i, j in zip(a, c)), m, b
+    )
+
+
+def reduced(build, origin, turn):
+    before = set(scene.objects)
+    build()
+    place = (
+        Matrix.Translation(origin)
+        @ Matrix.Rotation(turn, 4, "Z")
+        @ Matrix.Scale(DETAIL, 4)
+    )
+    for o in set(scene.objects) - before:
+        o.matrix_basis = place @ o.matrix_basis
+
+
+def blades(rng, x, y, z, height, spread, count, width):
+    vertices, faces = [], []
+    for _ in range(count):
+        t, lean = rng.uniform(0, 2 * pi), spread * rng.random() ** 0.6
+        h, w = height * rng.uniform(0.6, 1), rng.uniform(0, pi)
+        k = len(vertices)
+        dx, dy = width * cos(w), width * sin(w)
+        fx, fy = x + 0.25 * lean * cos(t), y + 0.25 * lean * sin(t)
+        vertices += [
+            pond(fx - dx, fy - dy, z),
+            pond(fx + dx, fy + dy, z),
+            pond(x + lean * cos(t), y + lean * sin(t), z + h),
+        ]
+        faces.append((k, k + 1, k + 2))
+    return vertices, faces
+
+
+def height(x, y):
+    """Catmull-Rom interpolation of the surveyed ground."""
+    g = survey["ground"]
+
+    def spline(axis, value, at):
+        n = len(axis)
+        i = max(0, min(n - 2, sum(v <= value for v in axis) - 1))
+        t = (value - axis[i]) / (axis[i + 1] - axis[i])
+        a, b, c, d = (at(max(0, min(n - 1, i + k))) for k in (-1, 0, 1, 2))
+        return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+
+    return spline(g["y"], y, lambda j: spline(g["x"], x, lambda i: g["z"][j][i]))
+
+
+def on_ground(path, lift):
+    """Lay a pipe on the surveyed ground and across the manhole lid."""
+    (mx, my, top), r = survey["manhole"]["at"], survey["manhole"]["radius"]
+    points = []
+    for (x0, y0), (x1, y1) in zip(path, path[1:]):
+        for i in range(8):
+            x, y = x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8
+            lid = (x - mx) ** 2 + (y - my) ** 2 < r**2
+            points.append((x, y, (top if lid else height(x, y)) + lift))
+    return points
+
+
+def land():
+    rng = random.Random(4)
+    group("land")
+    g = survey["ground"]
+    lx, ly = (n / 2 + survey["wall"] for n in survey["inside"])
+    split = lambda v: sorted(
+        {round(a + (b - a) * k / 3, 4) for a, b in zip(v, v[1:]) for k in range(4)}
+    )
+    xs, ys = split(g["x"]), split(g["y"])
+    near = lambda x, y: abs(x) < lx + 0.1 and abs(y) < ly + 0.1
+    vertices = [
+        pond(x, y, height(x, y) + (0 if near(x, y) else rng.uniform(-0.025, 0.025)))
+        for y in ys
+        for x in xs
+    ]
+    faces, n = [], len(xs)
+    for j in range(len(ys) - 1):
+        for i in range(n - 1):
+            x, y = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
+            if abs(x) > lx or abs(y) > ly:
+                k = j * n + i
+                faces.append((k, k + 1, k + n + 1, k + n))
+    ground = mesh(vertices, faces, [heath])
+    colors = []
+    dry, green, bare = ((0.42, 0.35, 0.18), (0.24, 0.24, 0.1), (0.5, 0.43, 0.27))
+    for x, y, _ in vertices:
+        x, y = x / METRE, y / METRE
+        wave = sin(1.7 * x + 0.9 * y) + sin(1.9 * y - 1.1 * x) + rng.uniform(-0.8, 0.8)
+        other = green if wave < 0 else bare
+        t = min(0.85, abs(wave) / 2.4)
+        colors += [(1 - t) * a + t * b for a, b in zip(dry, other)] + [1]
+    paint(ground, colors)
+    for face in ground.data.polygons:
+        face.use_smooth = True
+    # Cut edges of the block of ground.
+    rows = len(ys)
+    rim = [*range(n), *range(2 * n - 1, rows * n, n)]
+    rim += [*range(rows * n - 2, (rows - 1) * n - 1, -1), *range((rows - 2) * n, 0, -n)]
+    edge = [vertices[k] for k in rim]
+    m = len(edge)
+    side = mesh(
+        edge + [(x, y, 14) for x, y, _ in edge],
+        [((i + 1) % m, i, m + i, m + (i + 1) % m) for i in range(m)],
+        [earth],
+    )
+    paint(side)
+    plants = [([], []) for _ in range(4)]
+
+    def grow(kind, *args):
+        v, f = blades(rng, *args)
+        k = len(plants[kind][0])
+        plants[kind][0].extend(v)
+        plants[kind][1].extend(tuple(i + k for i in face) for face in f)
+
+    x0, x1, y0, y1 = g["x"][0], g["x"][-1], g["y"][0], g["y"][-1]
+    (a, b), (c, d) = survey["chamber"]["x"], survey["chamber"]["y"]
+    (mx, my, _), mr = survey["manhole"]["at"], survey["manhole"]["radius"]
+
+    def built(x, y):
+        chamber = a - 0.15 < x < b + 0.1 and c - 0.15 < y < d + 0.15
+        drain = -4.4 < x < -3.1 and abs(y - 0.33 - 0.27 * (-3.24 - x)) < 0.12
+        return chamber or drain or (x - mx) ** 2 + (y - my) ** 2 < (mr + 0.15) ** 2
+
+    # Dry grass everywhere, broom on the lower bank as on site.
+    for _ in range(420):
+        x, y = rng.uniform(x0 + 0.2, x1 - 0.2), rng.uniform(y0 + 0.2, y1 - 0.2)
+        if (abs(x) > lx + 0.15 or abs(y) > ly + 0.15) and not built(x, y):
+            grow(3, x, y, height(x, y) - 0.03, rng.uniform(0.12, 0.34), 0.2, 8, 0.013)
+    # Tall dry grass around the valve chamber.
+    for _ in range(90):
+        x, y = rng.uniform(x0 + 0.15, -lx - 0.15), rng.uniform(-2.6, 2.4)
+        if not built(x, y):
+            grow(3, x, y, height(x, y) - 0.03, rng.uniform(0.35, 0.6), 0.26, 16, 0.011)
+    for i in range(15):
+        x = -2.6 + i * 0.47 + rng.uniform(-0.15, 0.15)
+        y = -2.85 - 0.42 * (i % 2) + rng.uniform(-0.1, 0.1)
+        if x0 < x < x1:
+            grow(i % 3, x, y, height(x, y) - 0.05, rng.uniform(0.8, 1.25), 0.5, 230, 0.011)
+    for (v, f), m in zip(plants, [*broom, grass]):
+        plant = mesh(v, f, [m])
+        upright(plant)
+        paint(plant)
+    group("oak")
+    x, y = 0.32, 2.42
+    z = height(x, y)
+    rods([(pond(x, y, z - 0.1), pond(x - 0.04, y, 1.35))], 0.7, earth, 5)
+    twigs, leaves, faces = [], [], []
+    for i in range(16):
+        a, h = i * 2.4, z + 0.55 + i * 0.09
+        reach = 0.42 - 0.02 * i
+        end = (x + reach * cos(a), y + 0.75 * reach * sin(a), h + 0.16)
+        twigs.append((pond(x - 0.02, y, h), pond(*end)))
+        for _ in range(15):
+            t = rng.uniform(0.25, 1.1)
+            p = Vector(
+                pond(*(s + t * (e - s) for s, e in zip((x, y, h), end)))
+            ) + Vector([rng.uniform(-3, 3) for _ in range(3)])
+            u, v = (Vector([rng.uniform(-1, 1) for _ in range(3)]).normalized() for _ in "ab")
+            k = len(leaves)
+            leaves += [p, p + 2 * u + 1.4 * v, p + 4.4 * u, p + 2 * u - 1.4 * v]
+            faces.append((k, k + 1, k + 2, k + 3))
+    rods(twigs, 0.22, earth, 3)
+    upright(mesh(leaves, faces, [oak]))
+
+
+def tank():
+    rng = random.Random(7)
+    group("pond")
+    (length, width), t = survey["inside"], survey["wall"]
+    x, y = length / 2, width / 2
+    low, high = survey["floor"]
+    # One structural shell, then the coatings seen in the photos.
+    for s in (-1, 1):
+        slab(s * (x + 0.02), s * (x + t), -y - t, y + t, -1.7, -0.03, concrete)
+        slab(-x - 0.02, x + 0.02, s * (y + 0.02), s * (y + t), -1.7, -0.03, concrete)
+        slab(s * x, s * (x + t), -y - t, y + t, -0.03, 0, coping, 0.4)
+        slab(-x, x, s * y, s * (y + t), -0.03, 0, coping, 0.4)
+        for z0, z1, m, out in [
+            (-1.6, survey["tide"], tide, 0),
+            (survey["tide"], survey["band"][0], stained, 0),
+            (*survey["band"], mortar, 0.012),
+            (survey["band"][1], -0.03, render_wall, 0),
+        ]:
+            slab(s * (x - out), s * (x + 0.02), -y, y, z0, z1, m)
+            slab(-x, x, s * (y - out), s * (y + 0.02), z0, z1, m)
+
+    def bottom(a, b):
+        # Slight unevenness, always under the film of water.
+        wave = sin(2.3 * a + 1.1 * b) + sin(1.7 * b - 3.1 * a) + sin(4.3 * b + 0.8 * a)
+        return low + (a + x) / length * (high - low) + 0.003 * wave
+
+    n, m = 60, 38
+    grid = [
+        (-x + length * i / n, -y + width * j / m) for j in range(m + 1) for i in range(n + 1)
+    ]
+    mesh(
+        [pond(a, b, bottom(a, b)) for a, b in grid],
+        [
+            (k, k + 1, k + n + 2, k + n + 1)
+            for k in (j * (n + 1) + i for j in range(m) for i in range(n))
+        ],
+        [sand],
+    )
+    leaves, faces = [], []
+    for _ in range(420):
+        a, b, r = rng.uniform(-x + 0.1, x - 0.1), rng.uniform(-y + 0.1, y - 0.1), rng.random() * pi
+        z = bottom(a, b) + 0.008
+        k = len(leaves)
+        leaves += [
+            pond(a + s * cos(r + d), b + s * sin(r + d), z)
+            for d, s in ((0, 0.042), (pi / 2, 0.018), (pi, 0.042), (3 * pi / 2, 0.018))
+        ]
+        faces.append((k, k + 1, k + 2, k + 3))
+    mesh(leaves, faces, [leaf])
+    level = survey["water"]
+    mesh(
+        [pond(a, b, level) for a, b in ((-x, -y), (x, -y), (x, y), (-x, y))],
+        [(0, 1, 2, 3)],
+        [water],
+    )
+    for name in ("overflow", "inlet", "intake"):
+        part = survey[name]
+        cable([pond(*part["at"]), pond(*part["tip"])], part["diameter"] / 2 * METRE, pvc)
+    a, b, c = survey["inlet"]["tip"]
+    cable(
+        [pond(a, b - 0.14 * i / 8, c - 0.02 + (level - c) * (i / 8) ** 2) for i in range(9)],
+        0.35,
+        white,
+    )
+    fence = survey["fence"]
+    cx, cy = fence["corner"]
+    posts = [(px, s * cy) for px in fence["long"] for s in (-1, 1)]
+    posts += [(s * (cx + 0.02), py) for py in fence["short"] for s in (-1, 1)]
+    posts += [(i * cx, j * cy) for i in (-1, 1) for j in (-1, 1)]
+    for px, py in posts:
+        sx, sy = (1 if px > 0 else -1), (1 if py > 0 else -1)
+        if abs(py) == cy:
+            slab(px - 0.02, px + 0.02, py + sy * 0.016, py + sy * 0.02, -0.02, fence["post"], galvanised)
+            slab(px - 0.02, px - 0.016, py - 0.02, py + 0.02, -0.02, fence["post"], galvanised)
+        else:
+            slab(px + sx * 0.016, px + sx * 0.02, py - 0.02, py + 0.02, -0.02, fence["post"], galvanised)
+            slab(px - 0.02, px + 0.02, py - 0.02, py - 0.016, -0.02, fence["post"], galvanised)
+    d, top = fence["brace"], fence["height"]
+    rods(
+        [
+            (pond(*foot, 0), pond(i * cx, j * cy, 1.12))
+            for i in (-1, 1)
+            for j in (-1, 1)
+            for foot in ((i * (cx - d), j * cy), (i * cx, j * (cy - d)))
+        ],
+        0.75,
+        galvanised,
+    )
+    chamber = survey["chamber"]
+    (a, b), (c, d), (z0, z1) = chamber["x"], chamber["y"], chamber["z"]
+    slab(a + 0.05, b, c + 0.05, d - 0.05, -1.3, z0 - 0.01, block)
+    sheet = [(a, c, z0), (b, c, z1), (b, d, z1), (a, d, z0)]
+    mesh(
+        [pond(px, py, z + e) for e in (-0.02, 0) for px, py, z in sheet],
+        [(3, 2, 1, 0), (4, 5, 6, 7), *((i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4))],
+        [rust],
+    )
+    for u, v in ((0.12, 0.9), (0.52, 0.95)):
+        px = a + u * (b - a)
+        z = z0 + u * (z1 - z0) + 0.012
+        rods([(pond(px, c + 0.08, z), pond(px, c + v * (d - c), z))], 0.9, rust_dark)
+    (a, b, c), r = survey["manhole"]["at"], survey["manhole"]["radius"] * METRE
+    px, py, pz = pond(a, b, c)
+    cyl(px, py, pz / 2, r, pz, block, 0.6, 40)
+    bpy.ops.mesh.primitive_torus_add(major_radius=r * 0.52, minor_radius=0.35, major_segments=40, minor_segments=4)
+    finish(bpy.context.object, (px, py, pz), stained)
+    for points, r, m in [
+        ([(-3.24, 0.33, -0.6), (-3.36, 0.37, -0.63), (-4.3, 0.62, -0.93)], 0.05, pvc),
+        ([(-3.35, 2.45, -0.55), (-2.75, 2.12, -0.56)], 0.04, pvc),
+        (
+            on_ground(
+                [(-4.9, 3.1), (-3.5, 2.6), (-1.5, 2.55), (0.9, 2.75), (2.6, 3.1), (4.4, 3.65)],
+                0.045,
+            ),
+            0.032,
+            pipe,
+        ),
+    ]:
+        cable([pond(*p) for p in points], r * METRE, m)
+    # 55 mm chain link. One opening is centred on the arm and its probe.
+    group("fence")
+    pitch, lines = fence["mesh"] * 2**0.5, []
+    ax, az = ARM[0] / METRE, (ARM[1] - 0.47 - COPING) / METRE
+    for along, half in ((0, cx), (1, cy)):
+        for s in (-1, 1):
+            off = s * ((cy if along == 0 else cx) - 0.026)
+            for slope in (-1, 1):
+                k = ax - slope * az + pitch / 2 if along == 0 else 0
+                k -= pitch * int((k + half + top) / pitch)
+                while k < half + top:
+                    # u = k + slope * z, clipped to the panel
+                    ends = sorted((e - k) * slope for e in (-half, half))
+                    z0, z1 = max(0.01, ends[0]), min(top, ends[1])
+                    if z1 - z0 > 0.01:
+                        pair = [(k + slope * z, off, z) for z in (z0, z1)]
+                        if along:
+                            pair = [(v, u, z) for u, v, z in pair]
+                        lines.append([pond(*p) for p in pair])
+                    k += pitch
+            for z in (0.02, 0.6, top):
+                pair = [(-half, off, z), (half, off, z)]
+                if along:
+                    pair = [(v, u, z) for u, v, z in pair]
+                lines.append([pond(*p) for p in pair])
+    rods(lines, 0.07, wire, 3)
+
+
+def case_parts():
+    box(0, 0, 0, 38, 18, 28, abs_black, 2.1)
+    box(0, -10, 0, 37, 2, 27, ink, 1)
+    box(0, -11.2, 0, 24, 1, 11, black, 0.4)
+    box(-10, -11.83, 0, 1.22, 0.3, 8, orange)
+    label(1, -11.9, 0, "NB-A", 5).rotation_euler.x = pi / 2
+    for x in [-16, 16]:
+        for z in [-11, 11]:
+            cyl(x, -11, z, 0.82, 0.5, steel, 0.1, 16, True)
+    cyl(12, 0, 15, 1.65, 3, gold, 0.12)
+    cyl(12, 0, 25, 1.23, 18, rubber, 0.34)
+    cyl(8, 0, -15, 2, 5, ink, 0.35, 6)
+
+
 def site():
+    land()
+    tank()
+    x, y = (n * METRE for n in survey["sensor"]["post"])
+    arm, z = ARM
     group("site")
-    box(0, 0, 6, 260, 156, 12, water, 4)
-    for y in [-78, 78]:
-        box(0, y, 14, 276, 9, 28, rim, 1.2)
-    for x in [-134, 134]:
-        box(x, 0, 14, 9, 162, 28, rim, 1.2)
-    box(-131, 0, 85, 7, 8, 145, steel, 1)
-    box(-81, 0, 76, 103, 7, 5, steel, 0.6)
-    box(-131, -12, 109, 38, 18, 28, abs_black, 2.1)
-    box(-131, -22, 109, 37, 2, 27, ink, 1)
-    box(-131, -23.2, 109, 24, 1, 11, black, 0.4)
-    box(-141, -23.83, 109, 1.22, 0.3, 8, orange)
-    label(-130, -23.9, 109, "NB-A", 5).rotation_euler.x = pi / 2
-    for x in [-147, -115]:
-        for z in [98, 120]:
-            cyl(x, -23, z, 0.82, 0.5, steel, 0.1, 16, True)
-    cyl(-119, -12, 124, 1.65, 3, gold, 0.12)
-    cyl(-119, -12, 134, 1.23, 18, rubber, 0.34)
-    cyl(-132, -12, 94, 2, 5, ink, 0.35, 6)
-    box(-32, 0, 70, 17, 8, 5, black, 0.77)
-    for x in [-36, -28]:
-        cyl(x, 0, 66.8, 2.5, 2, rubber, 0.36)
-    for i in range(8):
-        cyl(-32, 0, 15 + i * 6.5, 0.65, 3.9, orange)
-    for r in (5, 13, 23, 33):
-        bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.34)
-        finish(bpy.context.object, (-32, 0, 12.13), white)
-    for x in [68, 86, 104]:
-        for i in range(3):
-            cyl(x, 65 - i * 6, 23 + i * 2, 0.63, 22 + i * 4, teal)
-            cyl(x, 65 - i * 6, 35 + i * 4, 1.68, 8, material("bd7138"), 0.8)
+    reduced(case_parts, CASE, -pi / 2)
+    for h in (-1.9, 1.9):
+        box(x - 1.25, CASE[1] - 0.4, CASE[2] + h, 0.5, 7.6, 0.8, steel)
+    tip = survey["sensor"]["at"][1] * METRE
+    box(arm, (y + tip - 1) / 2, z, 1, y - tip + 3.4, 1, steel, 0.08)
+    box((arm + x) / 2, y + 0.2, z, 3.6, 0.4, 2.4, steel)
+    box((arm + x) / 2, y - 0.4, z + 28.6, 3.4, 0.4, 1.4, steel)
+    rods([((arm, y - 0.4, z + 28.6), (arm, y - 30, z + 0.5))], 0.35, steel)
+    # 84.6 x 29.6 x 18.5 mm probe screwed under the arm, along it: both pass
+    # together through one opening of the fence.
+    box(arm, tip, z - 0.6, 0.6, 4.23, 0.2, rubber, 0.05)
+    box(arm, tip, z - 0.81, 1.48, 3.18, 0.62, rubber, 0.15)
+    for s in (-0.85, 0.85):
+        cyl(arm, tip + s, z - 1.22, 0.45, 0.2, black, 0.04, 20)
+        cyl(arm, tip + s, z - 1.37, 0.31, 0.1, ink, 0, 20)
+    group("echo")
+    level = COPING + survey["water"] * METRE
+    for i in range(12):
+        cyl(arm, tip, level + 5 + i * 6, 0.32, 3.4, orange, 0, 8)
+    # Outer ring: nominal 60 degree beam at this level.
+    for r, w, m in [(4, 0.3, white), (10, 0.3, white), (18, 0.3, white), ((105 - level) * 0.577, 0.45, orange)]:
+        bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=w, major_segments=56, minor_segments=4)
+        finish(bpy.context.object, (arm, tip, level + 0.3), m)
+
+
+def bracket():
+    box(0, -5, 32.4, 22, 1, 30, steel, 0.4)
+    for z in (24.4, 40.4):
+        cyl(0, 0, z, 5.6, 2.8, tin, 0.2)
+        box(0, -5.9, z, 21, 1.3, 2.8, tin, 0.2)
+        box(5, -6.7, z, 5, 1.8, 3.5, steel, 0.3)
 
 
 def solar():
     group("support")
-    cyl(-141, -12, 94, 2, 5, ink, 0.35, 6)
-    cyl(-191, 0, 97, 4.6, 194, steel, 0.45)
-    box(-191, -5, 167, 22, 1, 30, steel, 0.4)
-    for z in (159, 175):
-        cyl(-191, 0, z, 5.4, 2.8, tin, 0.2)
-        box(-191, -5.7, z, 21, 1.3, 2.8, tin, 0.2)
-        box(-186, -6.5, z, 5, 1.8, 3.5, steel, 0.3)
-    for z in (91, 113):
-        cyl(-191, 0, z, 6.3, 1.2, rubber)
-    panel = group("panel")
-    panel.location = (-191, -27.3, 134.6)
-    panel.rotation_euler.x = radians(40)
+    x, y, z = MAST
+    foot, top = COPING + 4, z + 10.5
+    cyl(x, y, (foot + top) / 2, 1, top - foot, steel, 0.15)
+    for h in (COPING + 13, COPING + 63):
+        for side in (-1.25, 1.25):
+            box(x - 1.25, y + side, h, 4.4, 0.35, 1.5, tin, 0.1)
+    reduced(lambda: cyl(-10, 0, -15, 2, 5, ink, 0.35, 6), CASE, -pi / 2)
+    reduced(bracket, MAST, SOUTH)
+    frame = group("panel")
+    frame.location = kit(0, -27.3, 0)
+    frame.rotation_euler = (radians(40), 0, SOUTH)
+    frame.scale = (DETAIL,) * 3
     box(0, 0, -1, 35, 55, 0.65, steel, 0.2)
     box(0, 0, 0, 34.25, 55.5, 1, rubber, 0.45)
     glass = material("122945", 0.34, 0.25)
@@ -514,8 +932,14 @@ def render(name):
             462,
         ),
         "maison": ("house receiver", (4, 40, 13), (75, -194, 430), 275),
-        "pose": ("site", (-13, 0, 56), (178, -391, 228), 359),
-        "solaire": ("site panel support", (-45, -5, 88), (165, -460, 237), 403),
+        "bassin": ("land pond fence oak", (-2, -9, 62), (378, -252, 300), 640),
+        "pose": ("land pond fence site echo", (6, 68, 78), (-270, -258, 420), 284),
+        "solaire": (
+            "land pond fence site support panel",
+            (-5, 87, 145),
+            (-340, -300, 195),
+            174,
+        ),
         "alimentation": (f"{wired} {ports}", (32, 9, 29), (19, -86, 460), 400),
         "alimentation-ivoire": (f"{wired} {local}", (32, 9, 29), (19, -86, 460), 400),
     }
@@ -539,12 +963,17 @@ def render(name):
         g.location.z += lift.get(key, 0)
     if not scene.camera:
         setup()
+    outdoors = "land" in names.split()
+    for light in lights:
+        light.hide_render = (light.data.type == "SUN") != outdoors
+    scene.world = bpy.data.worlds["daylight" if outdoors else "sky"]
+    scene.cycles.debug_use_spatial_splits = outdoors
     scene.camera.data.ortho_scale = width
     scene.camera.location = Vector(target) + Vector(direction)
     scene.camera.rotation_euler = (
         (-Vector(direction)).to_track_quat("-Z", "Y").to_euler()
     )
-    scene.view_settings.exposure = -0.52
+    scene.view_settings.exposure = -0.4 if outdoors else -0.52
     scene.cycles.samples = 3 if mode.startswith("test") else 9
     scene.cycles.max_bounces = 5
     scene.render.resolution_x = 900 if mode.startswith("test") else 1950
@@ -571,6 +1000,20 @@ def setup():
         scene.collection.objects.link(o)
         o.location = p
         o.rotation_euler = (-o.location).to_track_quat("-Z", "Y").to_euler()
+        lights.append(o)
+    # Sky light, and midday sun from the true south of the pond scene.
+    sky = bpy.data.worlds.new("daylight")
+    sky.use_nodes = True
+    background = sky.node_tree.nodes["Background"].inputs
+    background["Color"].default_value = (0.72, 0.8, 0.92, 1)
+    background["Strength"].default_value = 0.75
+    d = bpy.data.lights.new("sun", "SUN")
+    d.energy, d.angle = 4.2, radians(3)
+    o = bpy.data.objects.new("sun", d)
+    scene.collection.objects.link(o)
+    sun = Vector((*survey["south"], 0.95))
+    o.rotation_euler = (-sun).to_track_quat("-Z", "Y").to_euler()
+    lights.append(o)
     scene.camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     scene.collection.objects.link(scene.camera)
     scene.camera.data.type = "ORTHO"
@@ -597,6 +1040,7 @@ elif mode in ("all", "testall"):
         "carte",
         "pcb",
         "maison",
+        "bassin",
         "pose",
         "solaire",
         "alimentation",
@@ -612,4 +1056,5 @@ elif mode in ("all", "testall"):
     ):
         render(view)
 else:
-    render(mode.removeprefix("test"))
+    for view in mode.removeprefix("test").split(","):
+        render(view)

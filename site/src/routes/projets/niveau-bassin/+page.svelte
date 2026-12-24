@@ -51,8 +51,8 @@
 			caption: t('Le récepteur garde sa propre alimentation USB 5 V.', 'The receiver has its own 5 V USB supply.')
 		},
 		{
-			nodes: [{ icon: Ruler, label: 'Distance', value: '550 mm = 55 cm' }, { icon: Waves, label: t('Hauteur', 'Water level'), value: '160 − 55 = 105 cm' }, { icon: Bell, label: t('Alerte', 'Alert'), value: t('Selon les seuils', 'Based on thresholds') }],
-			caption: t('Exemple uniquement. Une hauteur en pourcentage ne donne pas le volume d’un bassin irrégulier.', 'Example only. A percentage of depth does not give the volume of an irregular pond.')
+			nodes: [{ icon: Ruler, label: 'Distance', value: t('1 100 mm = 110 cm', '1,100 mm = 110 cm') }, { icon: Waves, label: t('Hauteur', 'Water level'), value: '160 − 110 = 50 cm' }, { icon: Bell, label: t('Alerte', 'Alert'), value: t('Selon les seuils', 'Based on thresholds') }],
+			caption: t('Exemple avec les cotes estimées. Parois droites : 1 cm d’eau représente environ 220 L.', 'Example using the estimated dimensions. With straight walls, 1 cm of water is about 220 L.')
 		},
 		{
 			nodes: [{ icon: Zap, label: t('Panneau', 'Panel'), value: t('5 W · 40° sud', '5 W · 40° south') }, { icon: Battery, label: 'AxON V50', value: '48 Wh' }, { icon: Cpu, label: 'Heltec', value: t('5 V régulés', 'Regulated 5 V') }],
@@ -73,7 +73,7 @@
 	const questionIds = BASSIN_OPEN_QUESTIONS.fr.map(q => q.id);
 	const storage = 'hardware-bassin-notes-v1';
 	let notes = $state<Record<string, string>>({});
-	const illustrations = ['solaire', 'antenne', 'sonde', 'alimentation', 'maison', 'ferme', 'solaire'];
+	const illustrations = ['bassin', 'antenne', 'sonde', 'alimentation', 'maison', 'ferme', 'solaire'];
 	const callouts = $derived([
 		{ name: '868 MHz', id: 'antenne', x: 536, y: 98, path: 'M536 98L591 55H704', left: 68, top: 2 },
 		{ name: 'Heltec V3', id: 'carte', x: 447, y: 299, path: 'M447 299H583L650 227H795', left: 74, top: 30 },
@@ -200,15 +200,16 @@
 				<!-- Interactive Elevation Profile -->
 				<section class="panel sheet space-y-5">
 					<h2 class="title">{t('Du bassin à la maison', 'From the pond to the house')}</h2>
-					<p>{t('Déplace les curseurs pour voir si le relief coupe le trajet direct. Le modèle IGN ne tient pas compte de la hauteur des arbres. Une ligne dégagée ne garantit pas la réception.', 'Move the sliders to see where the terrain blocks the direct path. The IGN model does not include tree height. A clear line of sight does not guarantee reception.')}</p>
+					<p>{t('Déplace les curseurs pour voir où le relief coupe le trajet direct. Le LiDAR HD de l’IGN montre une butte que le modèle courant lisse, ainsi que la hauteur des arbres. Seul l’essai sur place dira si les messages passent.', 'Move the sliders to see where the terrain blocks the direct path. IGN LiDAR HD data shows a ridge that the standard model smooths out, as well as tree height. Only a field test will show whether messages get through.')}</p>
 					<ElevationProfile />
 				</section>
 				<!-- Link budget & Fresnel notes -->
 				<section class="panel sheet space-y-3">
 					<h3>{t('Ce que le relief change', 'How terrain affects the link')}</h3>
-					<p>{t('Le bassin est 26,7 m plus haut, à 209 m de la maison (cap 73° ENE). Une bande boisée occupe les 80 à 100 premiers mètres depuis la maison. À 868 MHz, le rayon de la première zone de Fresnel atteint environ 4,2 m à mi-chemin.', 'The pond is 26.7 m higher than the house and 209 m away (bearing 73° ENE). A belt of woodland covers the first 80–100 m from the house. At 868 MHz the first Fresnel zone has a radius of about 4.2 m halfway along the path.')}</p>
-					<p>{t('À 2 m de chaque côté, le relief dépasse la ligne de 3,66 m vers 125 m. En laissant l’autre antenne à 2 m, il faudrait environ 8,1 m côté bassin ou 11,2 m côté maison pour frôler le seul relief échantillonné. Ce ne sont pas des hauteurs de pose recommandées.', 'With both antennas at 2 m, the terrain rises 3.66 m above the direct path around the 125 m mark. With the other antenna at 2 m, it would take about 8.1 m at the pond or 11.2 m at the house just to clear the sampled terrain. These are not recommended mounting heights.')}</p>
-					<p>{t('À 10 dBm, les 78 dB de perte en espace libre donnent environ −68 dBm avant gains, câbles et obstacles. La forêt et la diffraction rendent une prédiction incertaine. Compare plusieurs emplacements accessibles avant d’envisager un mât.', 'At 10 dBm, the 78 dB free-space loss gives about −68 dBm before antenna gain, cable losses and obstacles. Woodland and diffraction make the prediction uncertain. Compare several accessible locations before considering a mast.')}</p>
+					<p>{t('Le bassin est 26,7 m plus haut que la maison, à 209 m (cap 73° ENE). Depuis la maison, le trajet traverse un pré et quelques arbres, puis un bois de chênes entre 52 et 93 m, haut de 7 à 14 m. Un talus raide mène à une butte vers 110 m. Une lande à genêts la relie ensuite au bassin.', 'The pond is 26.7 m higher than the house and 209 m away (bearing 73° ENE). From the house, the path crosses a meadow with a few trees, then oak woodland between 52 and 93 m, with trees 7–14 m tall. A steep bank leads up to a ridge at about 110 m. Beyond it, broom heath stretches to the pond.')}</p>
+					<p>{t('À 2 m de chaque côté, la butte dépasse la ligne directe de 7,9 m. Pour la frôler, il faudrait 15 m de mât au bassin ou 18,5 m à la maison, avec l’autre antenne à 2 m. Mieux vaut compter sur la diffraction que sur un mât.', 'With both antennas at 2 m, the ridge rises 7.9 m above the direct path. Just clearing it would take a 15 m mast at the pond or 18.5 m at the house, with the other antenna at 2 m. Relying on diffraction makes more sense than building a mast.')}</p>
+					<p>{t('À 10 dBm, il reste environ −68 dBm après l’espace libre, puis −89 dBm après 21 dB de diffraction sur la butte. En SF9, une SX1262 décode jusque vers −129 dBm : environ 40 dB pour absorber le feuillage, les câbles et l’humidité. Le lien est plausible, pas acquis.', 'At 10 dBm, about −68 dBm remains after free-space loss, then −89 dBm after 21 dB of diffraction over the ridge. At SF9, an SX1262 can decode down to about −129 dBm. That leaves roughly 40 dB for foliage, cables and moisture. The link is plausible, not guaranteed.')}</p>
+					<p>{t('Si l’essai échoue, la butte est l’endroit logique pour un relais : au-dessus du sol, elle est en vue des deux côtés, sans compter les arbres.', 'If the test fails, the ridge is the logical place for a relay. Ignoring trees, the ground does not block its view of either side.')}</p>
 					<a href="#etape-2" class="text-link">{t('Préparer le test radio', 'Plan the radio test')}</a>
 				</section>
 				<section class="panel sheet">
@@ -329,7 +330,7 @@
 							{t('Vérifie les valeurs : de 0,001 à 240 Wh, de 0 à 100 % et de 0 à 31 jours entiers.', 'Check the values: 0.001–240 Wh, 0–100% and 0–31 whole days.')}
 						{/if}
 					</div>
-					<p>{t('Base PVGIS de décembre à 40° : 3,55 heures de plein soleil équivalent par jour, avant ombre locale. Hypothèses : 50 % de rendement jusqu’au stockage, 85 % à la sortie,', 'December PVGIS baseline at 40°: 3.55 equivalent full-sun hours per day before local shading. Assumptions: 50% efficiency to storage, 85% at the output,')} <a class="text-link" href="https://docs.voltaicsystems.com/usb-battery-packs/">{t('26 mW de veille V50', '26 mW V50 standby draw')}</a> {t('et 35 % de capacité réservée. Le surplus n’est pas stockable au-delà de 48 Wh.', 'and 35% of capacity held in reserve. Storage is capped at 48 Wh.')}</p>
+					<p>{t('Base PVGIS de décembre à 40° : 3,55 heures de plein soleil équivalent par jour, avant ombre locale. Au-dessus du poteau proposé, le LiDAR de 2021 laisse passer environ 94 % du soleil direct ; garde une marge pour la neige et les arbres qui poussent. Hypothèses : 50 % de rendement jusqu’au stockage, 85 % à la sortie,', 'December PVGIS baseline at 40°: 3.55 equivalent full-sun hours per day before local shading. Above the proposed post, the 2021 LiDAR data lets through about 94% of direct sunlight. Allow a margin for snow and tree growth. Assumptions: 50% efficiency to storage, 85% at the output,')} <a class="text-link" href="https://docs.voltaicsystems.com/usb-battery-packs/">{t('26 mW de veille V50', '26 mW V50 standby draw')}</a> {t('et 35 % de capacité réservée. Le surplus n’est pas stockable au-delà de 48 Wh.', 'and 35% of capacity held in reserve. Storage is capped at 48 Wh.')}</p>
 					<p class="meta mt-2">{t('Ce calcul ne simule ni la météo jour par jour ni le vieillissement. L’orientation à 60° de l’ancienne étude ne correspond pas au support BK102. Charge uniquement de 0 à 45 °C ; la sortie peut se couper sous −15 °C.', 'This calculation does not model daily weather or ageing. The 60° angle from the earlier study does not match the BK102 bracket. Charge only from 0 to 45 °C. Output may shut off below −15 °C.')}</p>
 					<div class="options">
 						<a class="button primary" href="#etape-4">{t('Mesurer sur 24 h', 'Measure over 24 h')}</a>

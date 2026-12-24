@@ -62,10 +62,15 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 	scene.environmentIntensity = finished ? 0.46 : 0.65;
 	const light = new DirectionalLight(0xfff8ec, finished ? 0.92 : 1.25);
 	light.position.set(-60, 220, finished ? 85 : -65);
+	const indoors = light.position.clone();
 	light.castShadow = true;
 	light.shadow.mapSize.set(1024, 1024);
-	Object.assign(light.shadow.camera, { left: -135, right: 135, top: 135, bottom: -135 });
-	light.shadow.camera.updateProjectionMatrix();
+	light.shadow.camera.far = 900;
+	function shade(reach: number) {
+		Object.assign(light.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach });
+		light.shadow.camera.updateProjectionMatrix();
+	}
+	shade(135);
 	light.shadow.bias = -0.0006;
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = PCFSoftShadowMap;
@@ -75,7 +80,7 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 	floor.receiveShadow = true;
 	model.traverse(object => {
 		if (object instanceof Mesh) {
-			object.castShadow = true;
+			object.castShadow = !object.material.transparent;
 			object.receiveShadow = finished;
 		}
 	});
@@ -151,6 +156,11 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 		frameWidth = config.width;
 		frameHeight = config.height ?? config.width * 2 / 3;
 		floor.visible = false;
+		const outdoors = config.groups.includes('land');
+		// True south of the surveyed pond, with a midday sun.
+		if (outdoors) light.position.set(-265, 380, 299);
+		else light.position.copy(indoors);
+		shade(outdoors ? 330 : 135);
 		renderer.shadowMap.needsUpdate = true;
 		if (!keepView) view('perspective');
 		resize();
