@@ -1,0 +1,22 @@
+Repère;Qté;Référence;Contrôle avant achat
+TX / RX;2;Heltec HTIT-WSL V3 HF 863–928 MHz;ESP32-S3 + SX1262 sans écran. Comparer les 2 rangées de 20 contacts
+RF;2;Antenne 868 MHz 3,5 dBi et câble IPEX vers SMA;Sortie LoRa E2. Traversée avec joint côté bassin
+Sonde;1;Sonde de niveau immergée 4–20 mA, plage 0–2 m, câble ventilé de 5 m (QDY30A ou équivalent);2 fils, 24 V, membrane 316L. Choisir la sortie 4–20 mA, pas RS485. Mesurer le diamètre de gaine
+Solaire;1;Voltaic AxON 5 W K-P105-V50 avec W265 fils libres;P105 et V50 48 Wh avec BK102. Charge 0–45 °C, sortie 5 V M8. Aucun pack sur JP1
+Pose;1 lot;Tube Ø 42 mm de 1,85 m, deux colliers pour poteau cornière de 40 mm, serre-câble inox, gaine fendue et attaches UV;Vérifier la tenue du poteau. Le serre-câble tient la gaine sans écraser le tube d’air
+Coffrets;1 + 1;Coffret extérieur IP65 150 × 110 × 70 mm et boîtier intérieur non métallique;Mesurer dimensions utiles, plots et joints avant usinage
+Passages;1 lot;Presse-étoupe PG9 pour la sonde, PG7 pour le W265, traversée SMA étanche et bouchon respirant M12 à membrane;Le bouchon laisse respirer le tube d’air de la sonde. Vérifier les plages de serrage
+Séchage;1 lot;Dessiccant 100 g en sachets, régénérable;À remplacer à chaque remise en eau
+PCB;1;NB-B FR-4 1,6 mm 2 couches cuivre 35 µm;70 × 64 mm, mêmes fixations et même platine que NB-A
+J1 J2;2;Barrette femelle droite 1×20 au pas 2,54 mm hauteur 8,5 mm;Prévoir deux barrettes mâles sur la Heltec si absentes
+J3 J4;2;Phoenix Contact MKDS 1,5/3-5,08 horizontal;3 contacts au pas 5,08 mm. Embouts adaptés au fil souple
+K1;1;Relais statique Toshiba TLP222A DIP-4;Coupe le 5 V de la sonde entre deux mesures. Repérer la broche 1
+U1;1;MORNSUN B0524S-1WR3 SIP-4;5 V vers 24 V 42 mA. Brochage 1 GND, 2 Vin, 3 0 V, 4 +Vo
+U2;1;Module ADS1115 10 broches au pas 2,54 mm;Ordre V G SCL SDA ADDR ALRT A0 à A3. Souder sans support
+R1;1;100 Ω 0,1 % ¼ W ≤ 25 ppm/°C DIN0207;Mesure le courant de boucle. Pas de 5 % ici
+R2 R3 R4;1 + 1 + 1;1 kΩ + 330 Ω + 10 kΩ ¼ W DIN0207;Filtre, commande de K1 et mesure de la V50
+C1 C4;1 + 1;4,7 µF 25 V et 1 µF 50 V céramique X7R entraxe 5 mm;Valeurs du fabricant de U1. Ne pas augmenter
+C2 C3;2;100 nF X7R radial entraxe 5 mm;Non polarisés
+D1 D2;1 + 1;P4KE33A + P4KE6.8A DO-41;Unidirectionnelles, anneau côté K. Ne pas les inverser entre elles
+Platine;1;Insert PETG 128 × 90 mm;Même pièce que pour NB-A
+Visserie;1 lot;4 vis plastique Ø 3 × 6 mm, entretoises et fixations internes adaptées au coffret;Tester un avant-trou de 2,5 mm sur chute. Ne pas traverser le fond du coffret

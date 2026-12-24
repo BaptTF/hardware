@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/stores/language.svelte';
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { BookOpen, Check, ChevronDown, Layers, Printer } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import type { AssemblyStep as Step } from '$lib/data/projects';
@@ -19,13 +19,14 @@
 		facts: Item[];
 		image: string;
 		alt: string;
+		options?: Snippet;
 		annotations?: Snippet;
 		visual?: Snippet<[Step]>;
 		showPart?: (part: Part) => void;
 		completion: string;
 		children: Snippet<[string]>;
 	}
-	let { steps, sections, eyebrow, title, accent, description, facts, image, alt, annotations, visual, showPart, completion, children }: Props = $props();
+	let { steps, sections, eyebrow, title, accent, description, facts, image, alt, options, annotations, visual, showPart, completion, children }: Props = $props();
 	const tabs = $derived([
 		{ id: 'tutoriel', label: t('Tutoriel', 'Tutorial'), icon: BookOpen, anchors: [] },
 		...sections
@@ -43,7 +44,13 @@
 
 	onMount(() => {
 		checklist.init();
-		resume = steps.find(step => !isComplete(step))?.number ?? steps.length;
+	});
+
+	// Each version of a guide has its own progress. Translations share it.
+	const guide = $derived(steps[0].id);
+	$effect(() => {
+		void guide;
+		resume = untrack(() => steps.find(step => !isComplete(step))?.number ?? steps.length);
 	});
 
 	$effect(() => {
@@ -68,6 +75,7 @@
 				<li><Layers size={18} />{steps.length} {t('étapes', 'steps')}</li>
 				{#each facts as fact}<li><fact.icon size={18} />{fact.label}</li>{/each}
 			</ul>
+			{@render options?.()}
 		</div>
 		<div class="art">
 			<img fetchpriority="high" src={image} width="1880" height="1100" {alt} />

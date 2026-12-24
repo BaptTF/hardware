@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { language, t } from '$lib/stores/language.svelte';
 	import { ArrowRight, Wrench } from '@lucide/svelte';
-	import { BASSIN_BOM as BASSIN_BOMByLanguage, BASSIN_TUTORIAL as BASSIN_TUTORIALByLanguage, MULTICAPTEUR_TUTORIAL as MULTICAPTEUR_TUTORIALByLanguage, PROJECTS as PROJECTSByLanguage, TOOLING_ITEMS as TOOLING_ITEMSByLanguage, type ProjectStatus } from '$lib/data/projects';
+	import { BASSIN_BOM as BASSIN_BOMByLanguage, BASSIN_TUTORIAL_B as BASSIN_TUTORIALByLanguage, MULTICAPTEUR_TUTORIAL as MULTICAPTEUR_TUTORIALByLanguage, PROJECTS as PROJECTSByLanguage, TOOLING_ITEMS as TOOLING_ITEMSByLanguage, type ProjectStatus } from '$lib/data/projects';
 	import { materials, isComplete } from '$lib/data/guide';
 	import { MATERIEL as MATERIELByLanguage } from '$lib/somfy/installation';
 	import { ETAPES as ETAPESByLanguage } from '$lib/somfy/tutoriel';
@@ -21,7 +21,7 @@
 	const tools = $derived(TOOLING_ITEMS.filter(item => item.category === 'essential' || item.category === 'iron60'));
 	const guides = $derived({
 		'multicapteur-esp32': { image: '/multicapteur.webp', items: materials(language.current), steps: MULTICAPTEUR_TUTORIAL },
-		'niveau-bassin': { image: '/bassin.webp', items: BASSIN_BOM.filter(item => item.qtyByScenario.A2), steps: BASSIN_TUTORIAL },
+		'niveau-bassin': { image: '/bassin.webp', items: BASSIN_BOM.filter(item => item.qtyByScenario.B), steps: BASSIN_TUTORIAL },
 		'volets-somfy': { image: '/somfy.svg', items: MATERIEL, steps: ETAPES }
 	});
 </script>

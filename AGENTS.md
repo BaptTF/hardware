@@ -21,13 +21,13 @@ This repository and the site deployed at `https://hardware.bapttf.com` are **pub
 
 Run `bun install --frozen-lockfile`, `bun run check` and `bun run build` from `site/`. The static build imports firmware and terrain assets from `../projects/`.
 
-Production caches static files for 24 hours. Version model URLs when loading from `site/static/` and test the switch from the poster to WebGL with a previously cached model.
+Production caches static files for 24 hours, and ZIP, PDF and WebP files for a year. Version their URLs when loading from `site/static/` (`stationFile`, `stationImage`) and test the switch from the poster to WebGL with a previously cached model.
 
 Restart `bun run preview` after rebuilding the site. A running preview can return 404 for the new hashed JavaScript files even when they exist in `build/`.
 
 For MC-A edits, run `python projects/multicapteur-esp32/hardware/export.py site/static/pcb` from the root with KiCad 10 and the standard libraries. This verifies ERC, DRC, schematic parity, connector nets and firmware GPIOs before generating the downloadable fabrication files. Regenerate the 3D model after layout or enclosure changes using the project README.
 
-For NB-A edits, run `python projects/niveau-bassin/hardware/export.py` from the root with KiCad 10 and OpenSCAD to refresh the download archives, including firmware. The pond README covers the five PlatformIO profiles, ESPHome receiver, protocol test and 3D exports.
+For NB-A or NB-B edits, run `python projects/niveau-bassin/hardware/export.py` from the root with KiCad 10 and OpenSCAD to refresh the download archives, including firmware. The pond README covers the eight PlatformIO profiles, ESPHome receiver, protocol test and 3D exports.
 
 The 3D pond is generated from `projects/niveau-bassin/assets/bassin.json`. After changing it, `enclosure/render.py` or `enclosure/wiring.py`, export `station.glb` again and run `bun test` from `site/`: it checks the cables against the exported model.
 
@@ -75,5 +75,5 @@ Any manual step performed outside code or config (soldering notes, jumper/resist
 ## Never
 
 - Commit secrets: Wi-Fi passwords, API keys, OTA/MQTT passwords, Home Assistant tokens, encryption keys. Keep them in ignored local files (`secrets.yaml`, `.env`) or Infisical, and commit `*.example` files with placeholders.
-- Commit private site-identifying data: exact GPS coordinates (`lat`/`lon` in Markdown or JSON terrain files), street addresses, exact village/property names, aerial/satellite orthophotos, Wi-Fi SSIDs, private hostnames, LAN/Tailscale IPs, or personal identifiers. Those belong in `BaptTF/infra-private`.
+- Commit private site-identifying data: exact GPS coordinates (`lat`/`lon` in Markdown or JSON terrain files), street addresses, exact village/property names, aerial/satellite orthophotos, Wi-Fi SSIDs, private hostnames, LAN/Tailscale IPs, personal identifiers or occupancy details. Check generated files too: PDFs, Gerbers, renders and 3D models. Those belong in `BaptTF/infra-private`.
 - Commit build artifacts, firmware binaries, or tool caches (`.esphome/`, `.pio/`, `build/`, `target/`, KiCad backups).

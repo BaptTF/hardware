@@ -9,11 +9,16 @@
 	import type { loadMontage, Marker } from '$lib/montage';
 	import PondSeal from './PondSeal.svelte';
 
+	let { version: probe }: { version: 'A' | 'B' } = $props();
+
 	const station = $derived(stationByLanguage[language.current]);
 
 	const hash = $derived(page.url.hash.slice(1));
-	const index = $derived(Math.max(0, stationByLanguage.fr.findIndex(item => item.id === hash || (item.ivory && `${item.id}-ivoire` === hash))));
+	const find = (id: string) => stationByLanguage.fr.findIndex(item => item.id === id || (item.ivory && `${item.id}-ivoire` === id));
+	const index = $derived(find(hash) < 0 ? find(probe === 'B' ? 'coffret-b' : 'alimentation') : find(hash));
 	const active = $derived(station[index]);
+	const board = $derived(active.version ?? probe);
+	const views = $derived(station.filter(item => !item.version || item.version === probe || item === active));
 	// Only a change of view or case should reset the camera, not translated labels.
 	const geometry = $derived(stationByLanguage.fr[index]);
 	const ivory = $derived(hash.endsWith('-ivoire'));
@@ -23,7 +28,9 @@
 		bassin: t('Relevé sur photos · ±2 %', 'Measured from photos · ±2%'),
 		pose: t('Implantation proposée · À essayer', 'Proposed position · Awaiting tests'),
 		ouvert: t('C · Sans panneau · Conception à tester', 'C · No panel · Design awaiting tests')
-	}[active.id] ?? t('A2 · Solaire · Conception à tester', 'A2 · Solar · Design awaiting tests'));
+	}[active.id] ?? (board === 'B'
+		? t('Sonde immergée · Conception à tester', 'Submerged probe · Design awaiting tests')
+		: t('A2 · Solaire · Conception à tester', 'A2 · Solar · Design awaiting tests')));
 	let canvas: HTMLCanvasElement;
 	let model = $state.raw<Awaited<ReturnType<typeof loadMontage>>>();
 	const viewer = $derived(model?.hasAssembly(assembly) ? model : undefined);
@@ -55,7 +62,7 @@
 <section class="sheet panel">
 	<div class="heading">
 		<div>
-			<span class="label-mono">NB-A · {option}</span>
+			<span class="label-mono">NB-{board} · {option}</span>
 			<h2 class="title mt-1">{active.title}</h2>
 		</div>
 		{#if active.ivory}
@@ -97,7 +104,7 @@
 		<aside>
 			<p>{active.detail}</p>
 			<nav aria-label={t('Vues de la station', 'Station views')}>
-				{#each station as item, i}
+				{#each views as item, i}
 					{@const id = item.id + (ivory && item.ivory ? '-ivoire' : '')}
 					<a href="#{id}" class:thumb={i < 6} aria-current={active === item ? 'page' : undefined}>
 						{#if i < 6}<img src={stationImage(id)} width="78" height="52" alt="" />{/if}

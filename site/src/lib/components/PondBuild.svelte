@@ -2,7 +2,7 @@
 	import { t } from '$lib/stores/language.svelte';
 	import { Download, Ruler } from '@lucide/svelte';
 	import { checklist } from '$lib/stores/checklist.svelte';
-	import { stationImage } from '$lib/data/stationImage';
+	import { stationFile, stationImage } from '$lib/data/stationImage';
 	import PondSeal from './PondSeal.svelte';
 	import bom from '../../../../projects/niveau-bassin/hardware/NB-A.csv?raw';
 	import bomEn from '../../../static/bassin/NB-A.en.csv?raw';
@@ -106,11 +106,11 @@
 			<h3>{t('02 · Vérifier l’empreinte avant le devis', '02 · Check the footprint before requesting a quote')}</h3>
 			<p class="mt-3">{t('Imprime le PDF à 100 % sans ajustement. Contrôle les 70 × 64 mm, puis les 48,26 mm entre les contacts 1 et 20. L’écartement de 20,32 mm entre rangées est une hypothèse à vérifier. Présente la Heltec, son connecteur batterie et les fils sans forcer.', 'Print the PDF at 100% scale without fitting to the page. Check the 70 × 64 mm outline and the 48.26 mm between pins 1 and 20. The assumed 20.32 mm row spacing needs verification. Dry-fit the Heltec, battery plug and wires without forcing them.')}</p>
 			<div class="actions">
-				<a href="/bassin/gabarit.pdf" class="button primary"><Ruler size={16}/>{t('Gabarit 1:1', '1:1 template')}</a>
-				<a href="/bassin/schema.pdf" class="button">{t('Schéma PDF', 'Schematic PDF')}</a>
+				<a href={stationFile('gabarit.pdf')} class="button primary"><Ruler size={16}/>{t('Gabarit 1:1', '1:1 template')}</a>
+				<a href={stationFile('schema.pdf')} class="button">{t('Schéma PDF', 'Schematic PDF')}</a>
 			</div>
 		</div>
-		<a href="#pcb" class="dotted"><img src="/bassin/pcb.webp" width="1950" height="1300" alt={t('NB-A nue, bornier en bas à gauche. Ouvrir la vue 3D.', 'Bare NB-A, terminal block at bottom left. Open the 3D view.')} /></a>
+		<a href="#pcb" class="dotted"><img src={stationFile('pcb.webp')} width="1950" height="1300" alt={t('NB-A nue, bornier en bas à gauche. Ouvrir la vue 3D.', 'Bare NB-A, terminal block at bottom left. Open the 3D view.')} /></a>
 	</div>
 	<details>
 		<summary>{t('Pièces à prévoir · station et récepteur', 'Parts needed · station and receiver')}</summary>
@@ -119,7 +119,7 @@
 		{/each}
 	</details>
 	<div class="actions">
-		<a href={t('/bassin/NB-A.csv', '/bassin/NB-A.en.csv')} class="button" download><Download size={16}/>{t('Nomenclature CSV', 'Parts list CSV')}</a>
+		<a href={stationFile(t('NB-A.csv', 'NB-A.en.csv'))} class="button" download><Download size={16}/>{t('Nomenclature CSV', 'Parts list CSV')}</a>
 		<a href="#achats" class="text-link">{t('Voir les prix et les fournisseurs', 'View prices and suppliers')}</a>
 	</div>
 	<div class="summary">
@@ -130,12 +130,12 @@
 	</div>
 	<p>{t('KiCad 10 : schéma, routage et correspondance des quatre réseaux contrôlés. Aucune carte physique testée. Ouvre l’archive Gerber dans GerbView : vérifie les deux encoches, les 4 trous de fixation et les pastilles. Si tout concorde, envoie uniquement ce ZIP à un fabricant de PCB nus comme JLCPCB. Choisis FR-4, 2 couches, 1,6 mm, cuivre 1 oz, vernis vert, finition sans plomb, sans assemblage. Vérifie l’aperçu et les frais livrés avant de payer.', 'KiCad 10: schematic, layout and all four nets checked. No physical board tested. Open the Gerber archive in GerbView and check both notches, the four mounting holes and the pads. If everything matches, send only this ZIP to a bare PCB manufacturer such as JLCPCB. Choose FR-4, two layers, 1.6 mm, 1 oz copper, green solder mask, lead-free finish and no assembly. Check the preview and delivered cost before paying.')}</p>
 	<div class="actions">
-		<a href="/bassin/NB-A-fabrication.zip" class="button" download><Download size={16}/>KiCad + OpenSCAD + STL</a>
-		<a href="/bassin/NB-A-gerbers.zip" class="button" download><Download size={16}/>{t('Gerber + perçages', 'Gerbers and drills')}</a>
+		<a href={stationFile('NB-A-fabrication.zip')} class="button" download><Download size={16}/>KiCad + OpenSCAD + STL</a>
+		<a href={stationFile('NB-A-gerbers.zip')} class="button" download><Download size={16}/>{t('Gerber + perçages', 'Gerbers and drills')}</a>
 	</div>
 	<h3>{t('03 · Souder et tester un exemplaire', '03 · Solder and test one board')}</h3>
 	<div class="grid items-center gap-5 md:grid-cols-2 mt-3">
-		<a href="#carte" class="dotted"><img src="/bassin/carte.webp" alt={t('NB-A équipée avec la sonde débranchée. Voir les deux faces.', 'Populated NB-A with the probe disconnected. View both sides.')} width="1950" height="1300" /></a>
+		<a href="#carte" class="dotted"><img src={stationFile('carte.webp')} alt={t('NB-A équipée avec la sonde débranchée. Voir les deux faces.', 'Populated NB-A with the probe disconnected. View both sides.')} width="1950" height="1300" /></a>
 		<ol>
 			<li>{t('Carte nue, vérifie au bip J1.1 → J3.1, J1.2 → J3.2 et l’absence de court-circuit entre les deux.', 'On the bare board, check continuity from J1.1 to J3.1 and J1.2 to J3.2, and make sure there is no short between them.')}</li>
 			<li>{t('Soude R1 (1 kΩ), C1 (100 nF, non polarisé), puis les deux supports femelles. Pointe les extrémités avec la Heltec hors tension en gabarit. Retire-la avant de terminer.', 'Solder R1 (1 kΩ), C1 (100 nF, non-polarised) and both female headers. Tack the end pins with the unpowered Heltec as a jig. Remove it before finishing.')}</li>

@@ -12,10 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from wiring import (
     ARM,
     CASE,
+    CASE_B,
     COPING,
     DETAIL,
     MAST,
+    MAST_B,
     METRE,
+    PROBE,
     SOUTH,
     kit,
     pond,
@@ -90,6 +93,10 @@ rust = material("6f5148", 0.1, 0.8)
 rust_dark = material("5f372d", 0.2, 0.75)
 pvc = material("b9bcbb", 0, 0.45)
 pipe = material("66788a", 0, 0.5)
+lake = material("4f8f95", 0, 0.05)
+lake.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.4
+silver = material("c9ced2", 0.8, 0.3)
+module = material("2c4f86", 0.1, 0.5)
 galvanised = material("b4bbc0", 0.55, 0.45)
 wire = material("8d9598", 0.2, 0.75)
 earth = material("776349", 0, 1)
@@ -257,9 +264,9 @@ def gland(x, y, z):
         cyl(x, y + shift, z, r, h, rubber, 0.4, n, True)
 
 
-def pcb():
-    g = group("board")
-    bpy.ops.import_scene.gltf(filepath=str(work / "board.glb"))
+def bare(name):
+    g = group(name)
+    bpy.ops.import_scene.gltf(filepath=str(work / f"{name}.glb"))
     o = next(o for o in bpy.context.selected_objects if o.type == "MESH")
     assert all(abs(a * 1000 - b) < 0.03 for a, b in zip(o.dimensions, (70, 64, 1.66)))
     o.parent = g
@@ -267,7 +274,9 @@ def pcb():
     o.scale = (1000,) * 3
     for i, m in enumerate([gold, white, teal, material("68623c")]):
         o.data.materials[i] = m
-    group("sockets")
+
+
+def headers():
     for x in [20.84, 41.16]:
         for i in range(20):
             y = 28.5 - i * 2.54
@@ -276,6 +285,60 @@ def pcb():
             box(x, y, 27.21, 0.78, 0.78, 0.1, black)
             cyl(x, y, 16.7, 0.82, 0.7, tin, 0.28)
             box(x, y, 16, 0.6, 0.6, 1.42, steel, 0.1)
+
+
+def terminal_block(x, y, turn=0):
+    """One 5.08 mm pole. The wire enters from -y, or from -x with a quarter turn."""
+    before = set(scene.objects)
+    box(0, 0, 24.8, 5.06, 9.8, 12.4, terminal, 0.3)
+    cyl(0, 0.5, 31, 2.02, 0.14, teal)
+    screw(0, 0.5, 30.86, 1.7)
+    box(0, -4.91, 23.3, 3.41, 0.2, 4.8, black, 0.1)
+    cyl(0, 0, 16.56, 1.17, 1, steel, 0.44)
+    place = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(turn, 4, "Z")
+    for o in set(scene.objects) - before:
+        o.matrix_basis = place @ o.matrix_basis
+
+
+def leads(*pads, h=2.6):
+    for x, y in pads:
+        cyl(x, y, 18.6 + h / 2 - 1.2, 0.31, h + 2.4, tin)
+        cyl(x, y, 16.6, 0.8, 0.76, steel, 0.21)
+
+
+def resistor(x, y, bands, along=True):
+    """Axial part, 7.62 mm between leads, starting at x, y."""
+    turn = 0 if along else -pi / 2
+    end = (x + 7.62, y) if along else (x, y - 7.62)
+    leads((x, y), end, h=1.4)
+    place = Matrix.Translation((x, y, 20)) @ Matrix.Rotation(turn, 4, "Z")
+    before = set(scene.objects)
+    cyl(3.81, 0, 0, 0.3, 7.9, tin).rotation_euler.y = pi / 2
+    cyl(3.81, 0, 0, 1.25, 6.3, blue, 0.12).rotation_euler.y = pi / 2
+    for i, m in enumerate(bands):
+        cyl(1.6 + i * 1.1, 0, 0, 1.29, 0.42, m, 0.1).rotation_euler.y = pi / 2
+    for o in set(scene.objects) - before:
+        o.matrix_basis = place @ o.matrix_basis
+
+
+def disc(x, y, dx, dy, m=orange):
+    """Ceramic capacitor, 5 mm between leads."""
+    leads((x, y), (x + dx, y + dy), h=2)
+    w, d = (5.4, 2.3) if dx else (2.3, 5.4)
+    box(x + dx / 2, y + dy / 2, 22.6, w, d, 5, m, 0.8)
+
+
+def tvs(x, y):
+    leads((x, y), (x + 10.16, y), h=1.6)
+    cyl(x + 5.08, y, 20.2, 0.36, 10.4, tin).rotation_euler.y = pi / 2
+    cyl(x + 5.08, y, 20.2, 1.35, 5.2, black, 0.15).rotation_euler.y = pi / 2
+    cyl(x + 3.4, y, 20.2, 1.38, 0.9, rim).rotation_euler.y = pi / 2
+
+
+def pcb():
+    bare("board")
+    group("sockets")
+    headers()
     for x, y in [(-2.6, -6), (2.4, -6), (9, 3), (16.62, 3)]:
         cyl(x, y, 18.6, 0.31, 6.5, tin)
         cyl(x, y, 16.6, 0.8, 0.76, steel, 0.21)
@@ -289,12 +352,38 @@ def pcb():
     ]:
         cyl(x, 3, 20.95, r, h, m, 0.12).rotation_euler.y = pi / 2
     for i in range(4):
-        x = -1.6 + i * 5.08
-        box(x, -22.5, 24.8, 5.06, 9.8, 12.4, terminal, 0.3)
-        cyl(x, -22, 31, 2.02, 0.14, teal)
-        screw(x, -22, 30.86, 1.7)
-        box(x, -27.41, 23.3, 3.41, 0.2, 4.8, black, 0.1)
-        cyl(x, -22.5, 16.56, 1.17, 1, steel, 0.44)
+        terminal_block(-1.6 + i * 5.08, -22.5)
+    # NB-B: 4-20 mA loop for the submerged probe.
+    bare("boardB")
+    group("socketsB")
+    headers()
+    for i in range(3):
+        terminal_block(-1 + i * 5.08, -23.4)
+        terminal_block(-7.4, 23 - i * 5.08, -pi / 2)
+    brown = material("784924")
+    resistor(3.5, -7, [brown, black, black, black, black])
+    resistor(3.5, -3.6, [brown, black, red, gold])
+    resistor(-2.5, 30.8, [orange, orange, brown, gold])
+    resistor(17.3, -11.6, [brown, black, orange, gold], False)
+    disc(-11.1, -10.3, 5, 0)
+    disc(15.3, -2.4, 0, -5)
+    disc(14.25, -19, 0, 5)
+    disc(-3, -9, 0, -5)
+    tvs(1.2, -14.4)
+    tvs(3, -10.7)
+    leads((-9.8, 7), (-9.8, 4.46), (-2.18, 4.46), (-2.18, 7), h=1.5)
+    box(-6, 5.73, 21.1, 6.4, 4.58, 3.65, black, 0.25)
+    cyl(-8.4, 7.2, 22.95, 0.45, 0.08, rim)
+    leads(*((-8.8 + i * 2.54, -5) for i in range(4)), h=1)
+    box(-4.99, -3.3, 24, 11.6, 6, 10.16, black, 0.3)
+    label(-4.99, -3.3, 29.13, "24 V", 2.2)
+    leads(*((16, 25 - i * 2.54) for i in range(10)), h=5)
+    box(16, 13.57, 19.85, 2.5, 25.4, 2.5, black, 0.1)
+    box(8.8, 13.57, 21.9, 17.2, 28, 1.6, module, 0.2)
+    box(8.4, 13.57, 23.2, 3, 3, 1, black, 0.1)
+    label(4.2, 13.57, 22.75, "ADS1115", 2.3, white, pi / 2)
+    for i in range(10):
+        cyl(16, 25 - i * 2.54, 22.75, 0.85, 0.12, gold)
     g = group("stick")
     g.location = (31, 6.38, 31.02)
     heltec()
@@ -381,6 +470,22 @@ def outdoor():
         gland(-39, -y, 37)
     group("coax")
     cyl(37.4, 23.88, 33, 1.4, 1.68, gold, 0.27)
+    group("breather")
+    cyl(37, -57.4, 24, 8, 4.4, rubber, 0.5, 6, True)
+    cyl(37, -60.4, 24, 6.6, 2, black, 0.4, 32, True)
+    cyl(37, -49.6, 24, 8, 3.4, rubber, 0.4, 6, True)
+    box(-57, 4, 15, 19, 46, 9, white, 3)
+    label(-57, 4, 19.6, "SILICA GEL", 4, ink, pi / 2)
+    group("loop")
+    cyl(125, 58.5, 22, 6.5, 9, rubber, 0.8, 32, True)
+    cyl(125, 5, 22, 13, 98, silver, 0.8, 48, True)
+    for y in (46, -24):
+        cyl(125, y, 22, 13.15, 1, rim, 0.2, 48, True)
+    cyl(125, -52, 22, 12.4, 16, black, 1.6, 40, True)
+    for i in range(6):
+        a = pi / 3 * i
+        cyl(125 + 12 * sin(a), -52, 22 + 12 * cos(a), 1.7, 1.4, ink).rotation_euler.y = a
+    label(125, 12, 35.1, "0-2 m   4-20 mA", 4.4, ink, pi / 2)
     group("probe")
     cyl(9, -35, 23, 1.19, 5, rubber, 0.3, 24, True)
     box(141, -34, 22, 65, 30, 16, rubber, 3.5)
@@ -773,12 +878,12 @@ def tank():
     rods(lines, 0.07, wire, 3)
 
 
-def case_parts():
+def case_parts(name="NB-A"):
     box(0, 0, 0, 38, 18, 28, abs_black, 2.1)
     box(0, -10, 0, 37, 2, 27, ink, 1)
     box(0, -11.2, 0, 24, 1, 11, black, 0.4)
     box(-10, -11.83, 0, 1.22, 0.3, 8, orange)
-    label(1, -11.9, 0, "NB-A", 5).rotation_euler.x = pi / 2
+    label(1, -11.9, 0, name, 5).rotation_euler.x = pi / 2
     for x in [-16, 16]:
         for z in [-11, 11]:
             cyl(x, -11, z, 0.82, 0.5, steel, 0.1, 16, True)
@@ -818,6 +923,35 @@ def site():
         finish(bpy.context.object, (arm, tip, level + 0.3), m)
 
 
+def site_b():
+    """Station on the post by the valve chamber, probe hung from outside the fence."""
+    group("siteB")
+    x, y = -3.15 * METRE, survey["fence"]["short"][1] * METRE
+    reduced(lambda: case_parts("NB-B"), CASE_B, -pi / 2)
+    for h in (-1.9, 1.9):
+        box(x - 1.2, y, CASE_B[2] + h, 0.5, 7.6, 0.8, steel)
+    # Stainless grip on the post, split sleeve over the edge of the wall.
+    cyl(-160.7, 31.42, 116, 0.42, 3, steel, 0.1, 16)
+    box(-159.4, 32, 116, 2.4, 0.5, 0.8, steel, 0.1)
+    px, py, z = PROBE
+    cyl(px, py, z + 5.3, 0.36, 0.8, rubber, 0.08, 20)
+    cyl(px, py, z + 2.6, 0.65, 4.8, silver, 0.06, 28)
+    cyl(px, py, z - 0.15, 0.62, 0.8, black, 0.1, 24)
+    group("summer")
+    (length, width), level = survey["inside"], survey["overflow"]["invert"]
+    a, b = length / 2 - 0.013, width / 2 - 0.013
+    mesh(
+        [pond(i, j, level) for i, j in ((-a, -b), (a, -b), (a, b), (-a, b))],
+        [(0, 1, 2, 3)],
+        [lake],
+    )
+    group("column")
+    top = COPING + level * METRE
+    for i in range(7):
+        cyl(px, py - 4, z + 2.4 + i * 5, 0.32, 3, orange, 0, 8)
+    rods([((px, py - 6, h), (px, py - 1.4, h)) for h in (z, top)], 0.32, orange, 8)
+
+
 def bracket():
     box(0, -5, 32.4, 22, 1, 30, steel, 0.4)
     for z in (24.4, 40.4):
@@ -826,20 +960,7 @@ def bracket():
         box(5, -6.7, z, 5, 1.8, 3.5, steel, 0.3)
 
 
-def solar():
-    group("support")
-    x, y, z = MAST
-    foot, top = COPING + 4, z + 10.5
-    cyl(x, y, (foot + top) / 2, 1, top - foot, steel, 0.15)
-    for h in (COPING + 13, COPING + 63):
-        for side in (-1.25, 1.25):
-            box(x - 1.25, y + side, h, 4.4, 0.35, 1.5, tin, 0.1)
-    reduced(lambda: cyl(-10, 0, -15, 2, 5, ink, 0.35, 6), CASE, -pi / 2)
-    reduced(bracket, MAST, SOUTH)
-    frame = group("panel")
-    frame.location = kit(0, -27.3, 0)
-    frame.rotation_euler = (radians(40), 0, SOUTH)
-    frame.scale = (DETAIL,) * 3
+def cells():
     box(0, 0, -1, 35, 55, 0.65, steel, 0.2)
     box(0, 0, 0, 34.25, 55.5, 1, rubber, 0.45)
     glass = material("122945", 0.34, 0.25)
@@ -855,6 +976,29 @@ def solar():
             screw(x, y, 0.69, 1.1)
     box(0, 2, -6.1, 23.75, 32.75, 9.25, rim, 1.6)
     box(0, 2, -10.7, 23, 32, 1.2, ink, 0.58)
+
+
+def solar():
+    for suffix, at, mast in (("", CASE, MAST), ("B", CASE_B, MAST_B)):
+        group("support" + suffix)
+        x, y, z = mast
+        foot, top = COPING + 4, z + 10.5
+        cyl(x, y, (foot + top) / 2, 1, top - foot, steel, 0.15)
+        for h in (COPING + 13, COPING + 63):
+            for side in (-1.25, 1.25):
+                if suffix:
+                    box(x + side, y - 1.25, h, 0.35, 4.4, 1.5, tin, 0.1)
+                else:
+                    box(x - 1.25, y + side, h, 4.4, 0.35, 1.5, tin, 0.1)
+        reduced(lambda: cyl(-10, 0, -15, 2, 5, ink, 0.35, 6), at, -pi / 2)
+        reduced(bracket, mast, SOUTH)
+        frame = group("panel" + suffix)
+        frame.location = kit(0, -27.3, 0, mast)
+        frame.rotation_euler = (radians(40), 0, SOUTH)
+        frame.scale = (DETAIL,) * 3
+        cells()
+    group("feedB")
+    cyl(-51, -32, 22, 1.25, 5, rubber, 0.3, 24, True)
     group("feed")
     for x in [-49, -32]:
         box(x, -3, 19, 13, 19, 9, rim, 1.25)
@@ -940,6 +1084,26 @@ def render(name):
             (-340, -300, 195),
             174,
         ),
+        "coffret-b": (
+            f"boardB socketsB stick plate bolts plateBolts coax feedB loop breather m8 {ports}",
+            (30, -4, 29),
+            (19, -86, 460),
+            400,
+        ),
+        "carte-b": ("boardB socketsB stick", (22, 3, 24), (65, -170, 400), 126),
+        "immergee": (
+            "land pond fence siteB summer column",
+            (-134, 28, 104),
+            (330, -190, 215),
+            216,
+        ),
+        "hivernage": ("land pond fence siteB", (-140, 26, 62), (330, -150, 235), 128),
+        "station-b": (
+            "land pond fence siteB supportB panelB",
+            (-160, 22, 140),
+            (-360, -240, 170),
+            196,
+        ),
         "alimentation": (f"{wired} {ports}", (32, 9, 29), (19, -86, 460), 400),
         "alimentation-ivoire": (f"{wired} {local}", (32, 9, 29), (19, -86, 460), 400),
     }
@@ -1023,6 +1187,7 @@ pcb()
 outdoor()
 indoor()
 site()
+site_b()
 solar()
 palette = dict(red=red, black=black, blue=blue, yellow=yellow, white=white, shell=shell)
 for name, cables in station().items():
@@ -1040,6 +1205,11 @@ elif mode in ("all", "testall"):
         "carte",
         "pcb",
         "maison",
+        "coffret-b",
+        "carte-b",
+        "immergee",
+        "hivernage",
+        "station-b",
         "bassin",
         "pose",
         "solaire",

@@ -51,13 +51,13 @@ export const PROJECTS = bilingual<ProjectSummary[]>(t => [
 		integration: t('Home Assistant (récepteur ESPHome sur Pi 4)', 'Home Assistant (ESPHome receiver on a Pi 4)'),
 		location: t('Alpes du Sud · 209 m, +26,7 m', 'Southern Alps · 209 m, +26.7 m'),
 		budgetSummary: t(
-			'115,90 € de matériel chiffré + kit solaire 147 $ US, hors frais et accessoires',
-			'€115.90 for priced parts + US$147 for the solar kit, excluding fees and accessories'
+			'131,23 € de matériel chiffré + kit solaire 147 $ US, hors frais et accessoires',
+			'€131.23 for priced parts + US$147 for the solar kit, excluding fees and accessories'
 		),
 		description:
 			t(
-				'Station solaire de 5 W avec batterie de 48 Wh. La sonde à ultrasons mesure le niveau du bassin et transmet les relevés par LoRa jusqu’à la maison, à 209 m.',
-				'A 5 W solar station with a 48 Wh battery. An ultrasonic sensor measures the water level and sends readings over LoRa to the house, 209 m away.'
+				'Station solaire autonome, pensée pour demander peu d’entretien. Une sonde immergée ou à ultrasons mesure le niveau et transmet les relevés par LoRa jusqu’à la maison, à 209 m.',
+				'Self-contained solar station designed for low maintenance. A submerged or ultrasonic probe measures the water level and sends readings to the house over LoRa, 209 m away.'
 			),
 		highlights: [
 			t('Bassin relevé sur photos, profil IGN LiDAR HD, ensoleillement PVGIS', 'Pond measured from photos, IGN LiDAR HD profile and PVGIS solar data'),
@@ -1228,9 +1228,28 @@ export interface BassinScenario {
 
 export const BASSIN_SCENARIOS = bilingual<BassinScenario[]>(t => [
 	{
+		id: 'B',
+		name: t('Scénario B — Solaire + sonde immergée', 'Scenario B — Solar + submerged probe'),
+		badge: t('Conseillé · peu d’entretien', 'Recommended · low maintenance'),
+		summary: t(
+			'La sonde pend dans l’eau et mesure la pression au-dessus d’elle. Pas de potence, pas d’écho à régler : un coffret, un câble et le panneau.',
+			'The probe hangs in the water and measures the pressure above it. No arm and no echo to tune: one enclosure, one cable and the panel.'
+		),
+		pros: [
+			t('Insensible aux feuilles, au vent, à la mousse et aux parois', 'Unaffected by leaves, wind, foam and nearby walls'),
+			t('Pannes visibles à distance : câble coupé, court-circuit, sonde au sec, silence radio', 'Faults visible remotely: cut cable, short circuit, dry probe, radio silence'),
+			t('Au sec quand la vanne est ouverte l’hiver, 15 cm au-dessus de l’eau qui reste', 'Dry when the valve is open in winter, 15 cm above the remaining water')
+		],
+		cons: [
+			t('Les 26 cm du fond ne sont pas mesurés : Home Assistant affiche « Eau sous la sonde »', 'The bottom 26 cm is not measured: Home Assistant shows “Water below probe”'),
+			t('La glace peut détruire la sonde si le bassin reste plein par grand froid', 'Ice can destroy the probe if the pond stays full in severe cold'),
+			t('Carte NB-B à souder et dessiccant à changer environ une fois par an', 'NB-B board to solder and desiccant to replace about once a year')
+		]
+	},
+	{
 		id: 'A2',
 		name: t('Scénario A2 — Solaire + A02YYUW', 'Scenario A2 — Solar + A02YYUW'),
-		badge: t('Installation visée · solaire', 'Planned installation · solar'),
+		badge: t('Variante sans contact avec l’eau', 'Non-contact option'),
 		summary: t(
 			'La batterie extérieure du kit AxON se recharge au soleil et fournit 5 V à la station. Pas d’accus à changer chaque année si le bilan d’hiver se confirme.',
 			'The AxON kit’s outdoor battery charges in sunlight and powers the station at 5 V. If the winter energy budget holds up, there should be no need to replace cells every year.'
@@ -1289,22 +1308,6 @@ export const BASSIN_SCENARIOS = bilingual<BassinScenario[]>(t => [
 			t('Zone aveugle ~20–25 cm', 'Blind zone of about 20–25 cm'),
 			t('Qualité variable selon les lots, nécessite 5 V (~30 mA)', 'Quality varies by batch; requires 5 V (about 30 mA)'),
 			t('Pas de protection contre la charge à froid dans ce montage', 'No low-temperature charging cutoff in this design')
-		]
-	},
-	{
-		id: 'B',
-		name: t('Scénario B — Sonde de pression immergée', 'Scenario B — Submersible pressure sensor'),
-		summary: t(
-			'LoRa P2P 868 MHz + sonde pression 5 V (0,5–4,5 V) + ADS1115 + boost 5 V + solaire.',
-			'868 MHz LoRa P2P + 5 V pressure sensor (0.5–4.5 V) + ADS1115 + 5 V boost converter + solar.'
-		),
-		pros: [t(
-			'Précision ~±0,5 % PE, insensible à la mousse/condensation de surface',
-			'Approximately ±0.5% of full scale; unaffected by surface foam or condensation'
-		)],
-		cons: [
-			t('Risque d’endommagement de la membrane par le gel', 'Freezing may damage the diaphragm'),
-			t('Encrassement algues / dérive, scénario le plus coûteux', 'Algae buildup and drift; the most expensive option')
 		]
 	}
 ]);
@@ -1375,21 +1378,39 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 	},
 	{
 		id: 'nb-pressure',
-		name: t('Sonde de pression immergée 0,5–4,5 V / 5 V (1 m)', '0.5–4.5 V / 5 V submersible pressure sensor (1 m)'),
-		role: t('Mesure hydrostatique de fond de bassin', 'Measures hydrostatic pressure at the bottom of the pond'),
-		url: 'https://fr.aliexpress.com/item/1005005928682318.html',
-		unitPrice: 46.59,
+		name: t('Sonde de niveau immergée QDY30A, 4–20 mA, plage 0–2 m, câble de 5 m', 'QDY30A submersible level probe, 4–20 mA, 0–2 m range, 5 m cable'),
+		role: t('Mesure la pression de l’eau au-dessus d’elle. Inox, IP68, −20 à 60 °C.', 'Measures the pressure of the water above it. Stainless steel, IP68, −20 to 60 °C.'),
+		url: 'https://fr.aliexpress.com/item/1005005848308192.html',
+		unitPrice: 39.19,
 		qtyByScenario: { B: 1 },
 		status: 'unverified',
 		notes: t(
-			'Variante 5 V à confirmer au panier (alternative 2 m à 39,19 € : 1005005848308192).',
-			'Confirm the 5 V variant at checkout (2 m alternative at €39.19: 1005005848308192).'
+			'Choisir « 4-20mA output » et « 2m range 5m cable ». Prix relevé sur une autre variante de la même annonce, à confirmer au panier.',
+			'Select “4-20mA output” and “2m range 5m cable”. Price taken from another variant in the same listing; confirm at checkout.'
 		)
+	},
+	{
+		id: 'nb-b-board',
+		name: t('Carte NB-B et ses composants', 'NB-B board and components'),
+		role: t('Fournit 24 V à la sonde pendant la mesure et lit son courant. Liste complète dans l’onglet PCB.', 'Supplies 24 V to the probe during a reading and measures its current. Full list in the PCB tab.'),
+		unitPrice: null,
+		qtyByScenario: { B: 1 },
+		status: 'accessory',
+		notes: t('Pièces propres à cette carte : relais statique TLP222A et convertisseur B0524S-1WR3.', 'Parts specific to this board: TLP222A photorelay and B0524S-1WR3 converter.')
+	},
+	{
+		id: 'nb-b-mount',
+		name: t('Serre-câble inox, bouchon respirant M12 et traversée SMA à joint', 'Stainless cable grip, M12 vent plug and sealed SMA bulkhead'),
+		role: t('Tient la sonde à la bonne hauteur et laisse le coffret respirer sans prendre l’eau.', 'Holds the probe at the right height and lets the enclosure breathe while keeping water out.'),
+		unitPrice: null,
+		qtyByScenario: { B: 1 },
+		status: 'accessory',
+		notes: t('Ajouter un presse-étoupe PG9 et 100 g de dessiccant.', 'Add a PG9 gland and 100 g of desiccant.')
 	},
 	{
 		id: 'nb-ads1115',
 		name: t('Module ADC 16 bits ADS1115', 'ADS1115 16-bit ADC module'),
-		role: t('Lecture précise de la sonde de pression analogique', 'Precision readout for the analogue pressure sensor'),
+		role: t('Lit le courant de la sonde immergée sur la carte NB-B', 'Reads the submerged probe’s current on the NB-B board'),
 		url: 'https://fr.aliexpress.com/item/1005006861698893.html',
 		unitPrice: 2.13,
 		qtyByScenario: { B: 1 },
@@ -1401,7 +1422,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('Élévateur 3,7 V → 5 V pour sonde 5 V', 'Steps 3.7 V up to 5 V for the sensor'),
 		url: 'https://fr.aliexpress.com/item/1005006361814667.html',
 		unitPrice: 1.0,
-		qtyByScenario: { A1: 1, B: 1 },
+		qtyByScenario: { A1: 1 },
 		status: 'unverified'
 	},
 	{
@@ -1413,7 +1434,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		),
 		url: 'https://voltaicsystems.com/5-watt-axon/',
 		unitPrice: null,
-		qtyByScenario: { A2: 1 },
+		qtyByScenario: { B: 1, A2: 1 },
 		status: 'unverified',
 		notes: t(
 			'147 $ US au catalogue, hors port et taxes. Confirmer la livraison en France et le câble W265. Ne pas ajouter de chargeur ni de pack interne.',
@@ -1424,15 +1445,15 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		id: 'nb-solar-harness',
 		name: t('Fixation et faisceau 5 V', 'Mounting hardware and 5 V harness'),
 		role: t(
-			'Tube Ø 42 mm d’environ 1,85 m, deux colliers pour le poteau de clôture, attaches UV, deuxième presse-étoupe, deux jonctions isolées et connecteur détrompé débrochable.',
-			'Ø 42 mm tube, about 1.85 m long, two clamps for the fence post, UV-resistant ties, a second cable gland, two insulated splices and a detachable keyed connector.'
+			'Tube Ø 42 mm d’environ 1,85 m, deux colliers pour le poteau de clôture, attaches UV et deuxième presse-étoupe. Avec la NB-A, ajouter deux jonctions isolées et un connecteur détrompé débrochable.',
+			'Ø 42 mm tube, about 1.85 m long, two clamps for the fence post, UV-resistant ties and a second cable gland. For the NB-A, add two insulated splices and a detachable keyed connector.'
 		),
 		unitPrice: null,
-		qtyByScenario: { A2: 1 },
+		qtyByScenario: { B: 1, A2: 1 },
 		status: 'accessory',
 		notes: t(
-			'En option pour lire la tension : 10 kΩ en série et 100 nF vers la masse sur GPIO4. Vérifier le signal avant raccordement.',
-			'Optional voltage monitoring: 10 kΩ in series and 100 nF from GPIO4 to ground. Check the signal before connecting it.'
+			'NB-A seulement, pour lire la tension : 10 kΩ en série et 100 nF vers la masse sur GPIO4. La NB-B a déjà ces pièces.',
+			'NB-A only, to monitor voltage: 10 kΩ in series and 100 nF from GPIO4 to ground. The NB-B already has these parts.'
 		)
 	},
 	{
@@ -1441,7 +1462,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('Recharge batterie (PVGIS min. 4,0 kWh/m²/j en déc.)', 'Battery charging (PVGIS minimum 4.0 kWh/m²/day in December)'),
 		url: 'https://fr.aliexpress.com/item/1005012370859022.html',
 		unitPrice: 9.99,
-		qtyByScenario: { A1: 1, B: 1 },
+		qtyByScenario: { A1: 1 },
 		status: 'verified'
 	},
 	{
@@ -1450,7 +1471,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('Régulation charge 1S Li-ion', 'Charge control for a 1S Li-ion pack'),
 		url: 'https://fr.aliexpress.com/item/1005008744020414.html',
 		unitPrice: 3.19,
-		qtyByScenario: { A1: 1, B: 1 },
+		qtyByScenario: { A1: 1 },
 		status: 'verified',
 		notes: t('Attention : pas de coupure de charge < 0 °C intégrée.', 'Warning: no built-in charging cutoff below 0 °C.')
 	},
@@ -1460,7 +1481,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('Stockage énergie des variantes solaires uniquement', 'Energy storage for solar variants only'),
 		url: 'https://fr.aliexpress.com/item/1005010576713983.html',
 		unitPrice: 13.99,
-		qtyByScenario: { A1: 1, B: 1 },
+		qtyByScenario: { A1: 1 },
 		status: 'verified',
 		notes: t(
 			'Vérifier protections et compatibilité du chargeur. Non retenu pour la station C : choisir un pack assemblé et protégé.',
@@ -1509,7 +1530,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		name: t('Pack protégé 1S · support et câble compatibles', 'Protected 1S pack · compatible holder and cable'),
 		role: t('Vérifier la prise batterie sur la révision reçue de la Heltec V3', 'Check the battery socket on the Heltec V3 revision you receive'),
 		unitPrice: null,
-		qtyByScenario: { C: 1, A1: 1, B: 1 },
+		qtyByScenario: { C: 1, A1: 1 },
 		status: 'accessory',
 		notes: t(
 			'Confirmer le pas et la polarité au multimètre avant branchement. Pour deux cellules, utiliser un pack 1S2P assemblé et protégé, jamais 2S.',
@@ -1539,7 +1560,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 			'20 mm square tube, about 1.20 m long, passing through one opening in the mesh. Stainless fasteners for the 40 mm angle-iron post.'
 		),
 		unitPrice: null,
-		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { C: 1, A2: 1, A1: 1 },
 		status: 'accessory'
 	}
 ]);
@@ -1563,18 +1584,18 @@ export const BASSIN_OPEN_QUESTIONS = bilingual(t => [
 	},
 	{
 		id: 'nb-q2',
-		title: t('Gel hivernal', 'Winter ice'),
+		title: t('Hivernage', 'Winter'),
 		detail: t(
-			'Fin décembre, l’eau du bassin restait liquide alors que le sentier gelait à l’ombre. Le bassin gèle-t-il en surface au cœur de l’hiver ? Note l’épaisseur et la durée. Un écho sur la glace ne donne pas le niveau d’eau libre.',
-			'In late December the pond was still liquid while the shaded path was frozen. Does the surface freeze in midwinter? Record ice thickness and duration. An echo off ice does not indicate the open-water level.'
+			'Le bassin est vidangé l’hiver, vanne ouverte, pour que la glace n’abîme pas le béton. Note la date de vidange, l’eau qui reste au fond et la date de remise en eau.',
+			'The pond is drained in winter, valve open, so ice cannot damage the concrete. Record the date it was drained, the water left at the bottom and the date it was refilled.'
 		)
 	},
 	{
 		id: 'nb-q3',
-		title: t('Support de fixation', 'Sensor mount'),
+		title: t('Support de fixation', 'Mount'),
 		detail: t(
-			'Piste retenue : le poteau de clôture du milieu, côté talus. Vérifie qu’il ne bouge pas et que la potence passe dans la maille de 55 mm avec la sonde dans l’axe. Garde au moins 95 cm entre la sonde et la paroi.',
-			'Chosen option: the middle fence post on the bank side. Check that it is rigid and that the arm fits through the 55 mm mesh with the probe in line. Keep the probe at least 95 cm from the wall.'
+			'Sonde immergée : poteau du mur côté vannes. Ultrasons : poteau du milieu, côté talus, avec une potence. Vérifie que le poteau choisi ne bouge pas et que la sonde passe dans la maille de 55 mm.',
+			'Submerged probe: the post on the valve-side wall. Ultrasonic: the middle post on the bank side, with an arm. Check that the chosen post is rigid and that the probe fits through the 55 mm mesh.'
 		)
 	},
 	{
@@ -1885,6 +1906,213 @@ export const BASSIN_TUTORIAL = bilingual<AssemblyStep[]>(t => [
 		)
 	}
 ]);
+
+// Radio and receiver steps are the same for both probes, progress included.
+export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
+	const [, radio, , , receiver] = BASSIN_TUTORIAL[language];
+	return [
+		{
+			id: 'nb-b-step-1',
+			number: 1,
+			phase: t('Étude de terrain', 'Site survey'),
+			label: t('Relever les hauteurs', 'Record heights'),
+			title: t('Mesurer le bassin vide', 'Measure the empty pond'),
+			duration: t('30 min sur place', '30 min on site'),
+			summary: t(
+				'La sonde mesure l’eau au-dessus d’elle. Deux hauteurs suffisent, depuis le fond : la membrane et le trop-plein.',
+				'The probe measures the water above it. You only need two heights from the bottom: the diaphragm and the overflow.'
+			),
+			needs: [
+				t('Mètre ruban, feutre et téléphone pour les photos.', 'Tape measure, marker and phone for photos.'),
+				t('Bassin vidangé pour l’hiver. Mesure depuis le bord, ne descends pas seul.', 'Pond drained for winter. Measure from the edge and never climb in alone.')
+			],
+			details: [
+				t(
+					'Place-toi au poteau du mur côté vannes, entre la prise d’eau et le trop-plein. Attends environ 95 cm du fond au bas du trop-plein.',
+					'Stand at the post on the valve-side wall, between the intake and the overflow. Expect about 95 cm from the bottom to the lower edge of the overflow.'
+				),
+				t(
+					'Mesure l’eau qui reste, vanne ouverte : environ 11 cm sur les photos de décembre. La membrane doit rester au moins 10 cm plus haut pour ne jamais être prise dans la glace.',
+					'With the valve open, measure the remaining water: about 11 cm in the December photos. Keep the diaphragm at least 10 cm higher so ice can never trap it.'
+				),
+				t(
+					'Marque la hauteur de la membrane à 26 cm du fond. Plus bas, tu mesurerais un peu plus d’eau, mais avec un risque de gel.',
+					'Mark the diaphragm height 26 cm above the bottom. Any lower and you would measure slightly more water, but risk frost damage.'
+				),
+				t(
+					'Vérifie que le poteau ne bouge pas : il portera le coffret et le panneau. Côté maison, cherche un point haut vers l’est-nord-est avec prise et Wi-Fi.',
+					'Check that the post is rigid: it will carry the enclosure and panel. At the house, look for a high spot facing east-northeast with an outlet and Wi-Fi.'
+				)
+			],
+			check: [t(
+				'Les deux hauteurs sont notées au centimètre. Vanne ouverte, la membrane reste hors de l’eau.',
+				'Both heights are recorded to the centimetre. With the valve open, the diaphragm stays out of the water.'
+			)],
+			troubleshooting: [{
+				problem: t('Il reste plus de 15 cm d’eau, vanne ouverte.', 'More than 15 cm of water remains with the valve open.'),
+				fix: t('Nettoie l’entrée de la vidange et mesure à nouveau. Sinon, remonte la membrane d’autant.', 'Clean the drain inlet and measure again. Otherwise, raise the diaphragm by the same amount.')
+			}]
+		},
+		radio,
+		{
+			id: 'nb-b-step-3',
+			number: 3,
+			phase: t('Prototype sur table', 'Bench prototype'),
+			label: t('Préparer la carte NB-B', 'Prepare the NB-B board'),
+			title: t('Alimenter la sonde et lire son courant', 'Power the probe and read its current'),
+			duration: '2–3 h',
+			summary: t(
+				'La carte NB-B donne 24 V à la sonde pendant deux secondes, puis lit un courant de 4 à 20 mA.',
+				'The NB-B board gives the probe 24 V for two seconds, then reads a 4–20 mA current.'
+			),
+			details: [
+				t(
+					'Soude la carte dans l’ordre de l’onglet PCB, puis monte la Heltec et son antenne. Laisse J4 vide : l’USB alimente à la fois la carte et la sonde.',
+					'Solder the board in the order shown in the PCB tab, then fit the Heltec and its antenna. Leave J4 empty: USB powers both the board and the probe.'
+				),
+				t(
+					'Flashe le profil `pression-banc`, qui mesure toutes les minutes. Sans sonde, le journal affiche `uA=0` et Home Assistant « Câble coupé ».',
+					'Flash the `pression-banc` profile, which takes a reading every minute. Without a probe, the log shows `uA=0` and Home Assistant shows “Cut cable”.'
+				),
+				t(
+					'Pendant une mesure, contrôle environ 24 V entre +24V et RET, un peu plus à vide. Débranche l’USB avant de câbler.',
+					'During a reading, check for about 24 V between +24V and RET, slightly more with no load. Unplug USB before wiring.'
+				),
+				t(
+					'Branche la sonde : positif sur +24V, négatif sur RET, blindage sur BLD. Suis l’étiquette de la sonde reçue, pas les couleurs du dessin. Laisse le tube d’air ouvert et sans pli.',
+					'Connect the probe: positive to +24V, negative to RET, shield to BLD. Follow the label on your probe, not the colours in the drawing. Leave the air tube open and free of kinks.'
+				)
+			],
+			check: [t(
+				'Dans l’air, environ 4 000 µA et « Eau sous la sonde ». Un fil débranché donne « Câble coupé ».',
+				'In air, about 4,000 µA and “Water below probe”. Disconnecting a wire gives “Cut cable”.'
+			)],
+			troubleshooting: [{
+				problem: t('Le courant dépasse 21 mA.', 'The current exceeds 21 mA.'),
+				fix: t('Coupe l’alimentation. Cherche un court-circuit entre +24V et RET, puis vérifie le sens de D1 et D2.', 'Turn off the power. Look for a short between +24V and RET, then check the orientation of D1 and D2.')
+			}],
+			warning: t(
+				'Laisse JP1 vide. Ne branche jamais l’USB et le kit solaire en même temps.',
+				'Leave JP1 empty. Never connect USB and the solar kit at the same time.'
+			)
+		},
+		{
+			id: 'nb-b-step-4',
+			number: 4,
+			phase: t('Prototype sur table', 'Bench prototype'),
+			label: t('Vérifier dans l’eau', 'Check in water'),
+			title: t('Contrôler la mesure et la consommation', 'Check the reading and power use'),
+			duration: t('24 h de relevé', '24 h of readings'),
+			summary: t(
+				'Deux hauteurs d’eau connues valident toute la chaîne, de la membrane à Home Assistant.',
+				'Two known water depths validate the whole chain, from the diaphragm to Home Assistant.'
+			),
+			needs: [
+				t('Tube PVC fermé ou poubelle haute, mètre et eau claire.', 'Capped PVC pipe or tall bin, tape measure and clean water.'),
+				t('Compteur USB en Wh, sensible aux faibles courants.', 'USB watt-hour meter sensitive to low currents.')
+			],
+			details: [
+				t(
+					'Descends la sonde à la verticale et chasse les bulles. Avec 30 cm d’eau au-dessus de la membrane, attends 6,4 mA ; avec 60 cm, 8,8 mA.',
+					'Lower the probe vertically and shake off any bubbles. With 30 cm of water above the diaphragm, expect 6.4 mA; with 60 cm, 8.8 mA.'
+				),
+				t(
+					'Un écart constant vient du zéro. S’il grandit avec la profondeur, la plage est mauvaise : vérifie que la sonde est bien une 0–2 m.',
+					'A constant offset comes from the zero point. If it grows with depth, the range is wrong: check that you have a 0–2 m probe.'
+				),
+				t(
+					'Passe au profil `pression`, laisse tourner 24 h sur le compteur USB et reporte les Wh dans Autonomie.',
+					'Switch to the `pression` profile, run it for 24 h on the USB meter and enter the Wh in the Runtime tab.'
+				),
+				t(
+					'Coupe puis rétablis l’alimentation. La station doit reprendre seule, sans appuyer sur un bouton.',
+					'Cut the power, then restore it. The station must restart by itself, without pressing a button.'
+				)
+			],
+			check: [t(
+				'Moins de 1 cm d’écart aux deux hauteurs. La station repart seule après une coupure.',
+				'Less than 1 cm of error at both depths. The station restarts by itself after a power cut.'
+			)]
+		},
+		receiver,
+		{
+			id: 'nb-b-step-6',
+			number: 6,
+			phase: t('Maison et installation', 'Home setup and installation'),
+			label: t('Alertes et hivernage', 'Alerts and winter mode'),
+			title: t('Régler les alertes et l’hivernage', 'Set up alerts and winter mode'),
+			duration: '30 min',
+			summary: t(
+				'Home Assistant doit signaler les vraies pannes et se taire quand le bassin est vide exprès.',
+				'Home Assistant should report real faults and stay quiet when the pond is empty on purpose.'
+			),
+			details: [
+				t(
+					'Dans Home Assistant, ouvre **Paramètres → Appareils et services → ESPHome**. Ajoute le récepteur et vérifie le courant, le diagnostic et le niveau.',
+					'In Home Assistant, open **Settings → Devices & services → ESPHome**. Add the receiver and check the current, diagnostic and level.'
+				),
+				t(
+					'Avec le plan `alerte.yaml`, crée une alerte pour chacun : silence radio, mesure à vérifier, dernier niveau bas et « Se remplit en hivernage ».',
+					'Using the `alerte.yaml` blueprint, create an alert for each: radio silence, check reading, last level low and “Filling during winter”.'
+				),
+				t(
+					'Quand la vanne s’ouvre pour l’hiver, active **Hivernage**. L’alerte de niveau bas se tait et celle de remplissage s’arme à 40 cm. Désactive-le à la remise en eau.',
+					'When the valve opens for winter, turn on **Winter mode**. The low-level alert goes quiet and the refill alert arms at 40 cm. Turn it off when you refill the pond.'
+				),
+				t(
+					'Une fois par hiver, sonde au sec depuis quelques heures, appuie sur **Régler le zéro de la sonde**. Tout se fait à distance.',
+					'Once each winter, after the probe has been dry for a few hours, press **Set probe zero**. You can do it all remotely.'
+				),
+				t(
+					'Prépare le coffret selon l’onglet PCB : essai d’étanchéité à vide, bouchon respirant en bas, dessiccant près du tube d’air. Ferme-le avant le transport.',
+					'Prepare the enclosure as described in the PCB tab: leak test while empty, vent plug at the bottom, desiccant near the air tube. Close it before transport.'
+				)
+			],
+			check: [t(
+				'Sonde débranchée : « Câble coupé » et une alerte. Émetteur éteint : silence radio au bout d’une heure.',
+				'Probe disconnected: “Cut cable” and an alert. Transmitter off: radio silence after one hour.'
+			)]
+		},
+		{
+			id: 'nb-b-step-7',
+			number: 7,
+			phase: t('Maison et installation', 'Home setup and installation'),
+			label: t('Poser la station', 'Install the station'),
+			title: t('Suspendre la sonde et poser le panneau', 'Hang the probe and mount the panel'),
+			duration: t('Pose et suivi sur 7 jours', 'Installation and 7 days of monitoring'),
+			summary: t(
+				'Tout se fixe au même poteau, depuis l’extérieur de la clôture. Rien ne dépasse au-dessus de l’eau.',
+				'Everything attaches to the same post, from outside the fence. Nothing sticks out over the water.'
+			),
+			details: [
+				t(
+					'Fixe le tube, le panneau plein sud à 40° et le coffret déjà fermé, entrées vers le bas, derrière un pare-soleil.',
+					'Mount the tube, the panel facing due south at 40° and the closed enclosure behind a sun shield, with its cable entries facing down.'
+				),
+				t(
+					'Passe la sonde dans une maille et descends-la contre le mur jusqu’au repère. Tiens la gaine avec le serre-câble inox sans l’écraser : elle contient le tube d’air.',
+					'Pass the probe through the mesh and lower it along the wall to your mark. Hold the cable with the stainless grip without crushing it: the air tube runs inside.'
+				),
+				t(
+					'Protège la gaine à l’arête du mur avec un bout de tuyau fendu. Forme une boucle vers le bas avant le coffret pour que la pluie s’égoutte.',
+					'Protect the cable at the edge of the wall with a piece of split hose. Leave a downward loop before the enclosure so rain drips off.'
+				),
+				t(
+					'Branche la fiche M8 puis allume la V50. Vérifie une nuit complète et la reprise au soleil. À la remise en eau, compare le niveau au mètre.',
+					'Plug in the M8 connector, then switch on the V50. Check a full night and recovery in sunlight. When you refill the pond, compare the level with a tape measure.'
+				)
+			],
+			check: [t(
+				'Le niveau concorde au centimètre avec le mètre. Les relevés passent la nuit et la batterie se recharge le jour.',
+				'The level matches the tape measure to within a centimetre. Readings continue overnight and the battery recharges by day.'
+			)],
+			warning: t(
+				'Vidange le bassin avant les fortes gelées : la glace peut détruire une sonde immergée.',
+				'Drain the pond before hard frosts: ice can destroy a submerged probe.'
+			)
+		}
+	];
+});
 
 export interface ToolItem {
 	id: string;

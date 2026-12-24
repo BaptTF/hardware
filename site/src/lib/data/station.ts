@@ -1,17 +1,19 @@
 import { bilingual } from '../i18n';
 import type { Assembly } from '$lib/montage';
 
-type View = Assembly & { id: string; title: string; detail: string; ivory?: string[] };
+type View = Assembly & { id: string; title: string; detail: string; ivory?: string[]; version?: 'A' | 'B' };
 const plate = ['plate', 'plateBolts'];
 const kit = ['board', 'sockets', 'stick', 'bolts', ...plate];
 const ports = ['base', 'radio', 'sensorPort', 'solarPort'];
 const localPorts = ['ivory', 'radioIvory', 'sensorPortIvory', 'solarPortIvory'];
 const harness = ['m8', 'probe'];
 const wired = [...kit, ...harness, 'coax', 'feed'];
+const submerged = ['boardB', 'socketsB', 'stick', 'bolts', ...plate, ...ports, 'breather', 'coax', 'feedB', 'loop', 'm8'];
+const place = ['land', 'pond', 'fence', 'siteB'];
 
 export const station = bilingual<View[]>(t => [
 	{
-		id: 'alimentation', title: t('Coffret ouvert', 'Open enclosure'), groups: [...ports, ...wired], ivory: [...localPorts, ...wired],
+		id: 'alimentation', version: 'A', title: t('Coffret ouvert', 'Open enclosure'), groups: [...ports, ...wired], ivory: [...localPorts, ...wired],
 		target: [32, 29, -9], angle: [19, 460, 86], width: 400,
 		labels: [['M8 · 5 V', -83, -101, 37], ['W265', -39, -25, 29], ['Heltec', 31, 8, 34], ['A02YYUW', 141, -34, 36], ['868 MHz', 50, 105, 36]],
 		detail: t(
@@ -29,7 +31,52 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'pose', title: t('Au bord de l’eau', 'At the water’s edge'), groups: ['land', 'pond', 'fence', 'site', 'echo'],
+		id: 'coffret-b', version: 'B', title: t('Coffret · sonde immergée', 'Enclosure · submerged probe'), groups: submerged,
+		target: [30, 29, 4], angle: [19, 460, 86], width: 400,
+		labels: [['M8 · 5 V', -83, -101, 37], ['J4 · AxON', -7, 18, 32], ['ADS1115', 9, 13, 24], [t('J3 · Sonde', 'J3 · Probe'), 4, -23, 32], [t('Bouchon respirant', 'Vent plug'), 37, -62, 24], [t('Sonde 0–2 m', '0–2 m probe'), 125, 5, 36], ['868 MHz', 50, 105, 36]],
+		detail: t(
+			'La carte NB-B alimente la sonde en 24 V pendant deux secondes, lit le courant, puis coupe tout. Le tube d’air de la sonde finit dans le coffret, près du dessiccant. Le bouchon à membrane laisse passer l’air, pas la pluie.',
+			'The NB-B board powers the probe at 24 V for two seconds, reads the current, then switches everything off. The probe’s air tube ends inside the enclosure, next to the desiccant. The membrane plug lets air through but keeps rain out.'
+		)
+	},
+	{
+		id: 'carte-b', version: 'B', title: t('Carte NB-B équipée', 'Populated NB-B board'), groups: ['boardB', 'socketsB', 'stick'],
+		target: [22, 24, -3], angle: [65, 400, 170], width: 132,
+		labels: [['J4 · AxON', -7, 18, 32], ['K1', -6, 5.7, 23], ['U1 · 24 V', -5, -3.3, 30], ['U2 · ADS1115', 9, 13.6, 24], [t('J3 · Sonde', 'J3 · Probe'), 4, -23, 32], ['R1', 7, -7, 22], ['D1', 6, -14.4, 22], ['Heltec V3', 33, 2, 34]],
+		detail: t(
+			'Repère les pièces avant de souder, des plus basses aux plus hautes. K1 coupe le 5 V entre deux mesures, U1 fabrique le 24 V et U2 lit le courant de la sonde aux bornes de R1. Utilise la vue dessous pour contrôler les soudures.',
+			'Locate the parts before soldering, lowest first. K1 cuts the 5 V supply between readings, U1 generates 24 V and U2 reads the probe current across R1. Use the bottom view to check the solder joints.'
+		)
+	},
+	{
+		id: 'immergee', version: 'B', title: t('Sonde dans l’eau', 'Probe in the water'), groups: [...place, 'summer', 'column'],
+		target: [-134, 104, -28], angle: [330, 215, 190], width: 216,
+		labels: [[t('Coffret', 'Enclosure'), -161, 33, 150], [t('Sonde', 'Probe'), -147.3, 31.1, 34], [t('69 cm d’eau', '69 cm of water'), -147.3, 20, 53], [t('Trop-plein', 'Overflow'), -142, -35, 71], [t('Arrivée', 'Inlet'), -137, 86, 71]],
+		detail: t(
+			'La sonde pend le long du mur côté vannes, à 26 cm du fond, loin de l’arrivée et de la prise d’eau. Bassin plein, elle mesure environ 69 cm d’eau au-dessus d’elle. Ni potence, ni écho : seul le câble passe le mur.',
+			'The probe hangs along the wall on the valve side, 26 cm above the bottom, away from the inlet and intake. With the pond full, it measures about 69 cm of water above it. No arm and no echo: only the cable crosses the wall.'
+		)
+	},
+	{
+		id: 'hivernage', version: 'B', title: t('Bassin ouvert l’hiver', 'Pond drained for winter'), groups: place,
+		target: [-140, 62, -26], angle: [330, 235, 150], width: 128,
+		labels: [[t('Sonde au sec', 'Dry probe'), -147.3, 31.1, 38], [t('Prise d’eau', 'Intake'), -112, 60, 26]],
+		detail: t(
+			'Vanne ouverte, il reste environ 11 cm d’eau au fond. La sonde est 15 cm au-dessus : la glace ne peut pas l’enfermer. La station continue d’émettre et prévient si le bassin se remplit alors qu’il devrait rester vide.',
+			'With the valve open, about 11 cm of water remains. The probe sits 15 cm above it, so ice cannot trap it. The station keeps transmitting and warns you if the pond fills when it should stay empty.'
+		)
+	},
+	{
+		id: 'station-b', version: 'B', title: t('Station côté vannes', 'Station by the valves'), groups: [...place, 'supportB', 'panelB'],
+		target: [-160, 140, -22], angle: [-360, 170, 240], width: 196,
+		labels: [['AxON', -160, 31, 191], [t('Coffret', 'Enclosure'), -161, 33, 152], [t('Chambre de vannes', 'Valve chamber'), -186, -25, 91]],
+		detail: t(
+			'Coffret et panneau partagent le poteau du mur côté vannes. Tout se pose et se contrôle depuis l’extérieur de la clôture. La gaine de la sonde est tenue par un serre-câble inox, sans écraser son tube d’air.',
+			'The enclosure and panel share the post on the valve-side wall. Everything can be installed and checked from outside the fence. A stainless grip holds the probe cable without crushing its air tube.'
+		)
+	},
+	{
+		id: 'pose', version: 'A', title: t('Au bord de l’eau', 'At the water’s edge'), groups: ['land', 'pond', 'fence', 'site', 'echo'],
 		target: [6, 78, -68], angle: [-270, 420, 258], width: 284,
 		labels: [[t('Coffret', 'Enclosure'), -6, 105, 158], [t('Potence', 'Arm'), -5, 80, 108], [t('Sonde', 'Probe'), -5, 46, 104], [t('Faisceau 60°', '60° beam'), -5, 0, 28]],
 		detail: t(
@@ -38,7 +85,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'solaire', title: t('Station solaire', 'Solar station'), groups: ['land', 'pond', 'fence', 'site', 'support', 'panel'],
+		id: 'solaire', version: 'A', title: t('Station solaire', 'Solar station'), groups: ['land', 'pond', 'fence', 'site', 'support', 'panel'],
 		target: [-5, 145, -87], angle: [-340, 195, 300], width: 174,
 		labels: [['AxON', -4, 98, 191], [t('Coffret', 'Enclosure'), -6, 105, 152], [t('Sonde', 'Probe'), -5, 46, 104], [t('Mât', 'Mast'), -1, 102, 168]],
 		detail: t(
@@ -47,7 +94,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'eclate', title: t('Vue éclatée', 'Exploded view'), groups: [...ports, ...kit, 'baseLid'], ivory: [...localPorts, ...kit, 'ivoryLid'],
+		id: 'eclate', version: 'A', title: t('Vue éclatée', 'Exploded view'), groups: [...ports, ...kit, 'baseLid'], ivory: [...localPorts, ...kit, 'ivoryLid'],
 		target: [0, 127, -7], angle: [213, 222, 505], width: 462,
 		lift: { plate: 70, plateBolts: 70, board: 111, sockets: 111, bolts: 111, stick: 152, baseLid: 185, ivoryLid: 185 },
 		labels: [[t('Couvercle', 'Lid'), 0, 0, 251], ['Heltec', 31, 7, 184], ['NB-A', 13, -7, 130], ['PETG', -29, -10, 80], [t('Fond', 'Base'), -17, -50, 26]],
@@ -57,7 +104,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'ferme', title: t('Coffret fermé', 'Closed enclosure'), groups: [...ports, 'baseLid', ...harness], ivory: [...localPorts, 'ivoryLid', ...harness],
+		id: 'ferme', version: 'A', title: t('Coffret fermé', 'Closed enclosure'), groups: [...ports, 'baseLid', ...harness], ivory: [...localPorts, 'ivoryLid', ...harness],
 		target: [36, 34, -4], angle: [99, 385, 207], width: 414,
 		labels: [['SMA', 50, 65, 36], ['M8', -89, -101, 37], [t('Sonde', 'Probe'), 141, -34, 37]],
 		detail: t(
@@ -84,7 +131,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'sonde', title: t('Sonde A02YYUW', 'A02YYUW probe'), groups: ['board', 'sockets', 'stick', 'probe'],
+		id: 'sonde', version: 'A', title: t('Sonde A02YYUW', 'A02YYUW probe'), groups: ['board', 'sockets', 'stick', 'probe'],
 		target: [82, 22, 33], angle: [0, 460, 105], width: 248,
 		labels: [['J3', 6, -22, 31], [t('RX isolé', 'Insulated RX'), 9, -35, 23], ['A02YYUW', 141, -34, 36]],
 		detail: t(
@@ -93,7 +140,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'carte', title: t('Carte équipée', 'Populated board'), groups: ['board', 'sockets', 'stick'],
+		id: 'carte', version: 'A', title: t('Carte équipée', 'Populated board'), groups: ['board', 'sockets', 'stick'],
 		target: [22, 24, -3], angle: [65, 400, 170], width: 132,
 		labels: [[t('J3 · Sonde', 'J3 · Probe'), 6, -22, 31], ['Heltec V3', 33, 2, 34], ['R1', 13, 3, 22], ['C1', 0, -6, 25]],
 		detail: t(
@@ -102,7 +149,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'pcb', title: t('PCB nu', 'Bare PCB'), groups: ['board'], target: [22, 18, -3], angle: [0, 410, 0.1], width: 114,
+		id: 'pcb', version: 'A', title: t('PCB nu', 'Bare PCB'), groups: ['board'], target: [22, 18, -3], angle: [0, 410, 0.1], width: 114,
 		labels: [['J1 · Ve / GND', 20.84, 27.23, 18.6], ['J2 · GPIO18', 41.16, 8.18, 18.6], ['J3', 6, -22.5, 18.6]],
 		detail: t(
 			'Circuit optionnel NB-A de 70 × 64 mm. Le contour, les pastilles et les perçages viennent de KiCad. L’encoche du haut dégage la fiche batterie, celle du bas l’antenne intégrée. Vérifie le gabarit papier avant commande.',
@@ -119,7 +166,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'ouvert', title: t('Secours sur pack', 'Battery backup option'), groups: [...kit, 'backup', 'pack', 'radio', 'sensorPort', 'coax', 'probe'],
+		id: 'ouvert', version: 'A', title: t('Secours sur pack', 'Battery backup option'), groups: [...kit, 'backup', 'pack', 'radio', 'sensorPort', 'coax', 'probe'],
 		target: [36, 24, -12], angle: [49, 460, 175], width: 401,
 		labels: [[t('Pack 1S2P', '1S2P pack'), -46, 0, 35], ['Heltec', 33, 15, 36], ['A02YYUW', 141, -34, 34], ['868 MHz', 50, 108, 40]],
 		detail: t(

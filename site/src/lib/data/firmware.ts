@@ -39,7 +39,9 @@ const comments = new Map([
 	['PMS5003 = type PMSX003 (PMS5003T/S/ST = variantes)', 'PMS5003 = type PMSX003 (PMS5003T/S/ST = variants)'],
 	['>30 s + tx_pin => ventilateur coupé entre mesures ; >=120 s prolonge la vie du laser', '>30 s + tx_pin => fan off between readings; >=120 s extends laser life'],
 	['secrets FACTICES pour validation uniquement — remplacer par les vraies valeurs (ne pas commiter)', 'DUMMY secrets for validation only — replace with actual values locally (do not commit)'],
-	['générer avec openssl rand -base64 32', 'generate with openssl rand -base64 32']
+	['générer avec openssl rand -base64 32', 'generate with openssl rand -base64 32'],
+	['Ultrasons : distances depuis la face du capteur', 'Ultrasonic: distances from the sensor face'],
+	['Sonde immergée : plage, puis hauteurs au-dessus du fond', 'Submerged probe: range, then heights above the bottom']
 ]);
 
 const labels = new Map([
@@ -55,20 +57,30 @@ const labels = new Map([
 	['Silence radio', 'Radio silence'], ['Mesure à vérifier', 'Check reading'], ['Dernier niveau bas', 'Last level low'],
 	['Dernier niveau haut', 'Last level high'], ['Compteur radio', 'Radio counter'], ['Hauteur d’eau', 'Water level'],
 	['Hauteur relative', 'Relative level'], ['Tension pack', 'Pack voltage'], ['RSSI LoRa', 'LoRa RSSI'], ['SNR LoRa', 'LoRa SNR'],
+	['Hivernage', 'Winter mode'], ['Régler le zéro de la sonde', 'Set probe zero'], ['Diagnostic sonde', 'Probe diagnostic'],
+	['Se remplit en hivernage', 'Filling during winter'], ['Eau sous la sonde', 'Water below probe'], ['Courant sonde', 'Probe current'],
 	['Bassin · surveiller un défaut', 'Pond · monitor a fault'],
 	['Silence radio, mesure à vérifier ou seuil de niveau', 'Radio silence, suspect reading or level threshold'],
 	['Actions si le défaut persiste ou si la passerelle devient indisponible', 'Actions if the fault persists or the gateway becomes unavailable'],
 	['Actions au retour à la normale', 'Actions on recovery']
 ]);
 
+// Strings published by the receiver's lambdas.
+const states: [string, string][] = [
+	['"Banc", "Bassin", "Solaire", "Pression"', '"Bench", "Pond", "Solar", "Pressure"'],
+	['"Convertisseur muet", "Câble coupé", "Court-circuit", "Zéro décalé", "Eau sous la sonde", "Mesure correcte"',
+		'"Converter not responding", "Cut cable", "Short circuit", "Zero shifted", "Water below probe", "Reading OK"'],
+	['"Mesure correcte" : "Aucun écho"', '"Reading OK" : "No echo"'],
+	['zero refuse : hivernage actif et sonde a sec obligatoires', 'zero rejected: winter mode and a dry probe are required']
+];
+
 export function englishYaml(source: string) {
-	return source
+	return states.reduce((text, [fr, en]) => text.replace(fr, en), source)
 		.replace(/# (.+)$/gm, (original, comment: string) => comments.has(comment) ? `# ${comments.get(comment)}` : original)
 		.replace(/^([ \t]*(?:friendly_)?name: )("?)([^"\n]+)\2$/gm, (original, key, quote, name) =>
 			labels.has(name) ? `${key}${quote}${labels.get(name)}${quote}` : original)
 		.replace('friendly_room: "Salon"', 'friendly_room: "Living room"')
 		.replace('wifi_ssid: "MonReseau"', 'wifi_ssid: "ExampleNetwork"')
 		.replace('wifi_password: "motdepasse-factice"', 'wifi_password: "example-password"')
-		.replace('REMPLACER_PAR_UNE_CLE_BASE64_32_OCTETS', 'REPLACE_WITH_A_BASE64_32_BYTE_KEY')
-		.replace('pond::bench ? "Banc" : v.mode == pond::solar ? "Solaire" : "Bassin"', 'pond::bench ? "Bench" : v.mode == pond::solar ? "Solar" : "Pond"');
+		.replace('REMPLACER_PAR_UNE_CLE_BASE64_32_OCTETS', 'REPLACE_WITH_A_BASE64_32_BYTE_KEY');
 }

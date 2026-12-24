@@ -1,6 +1,6 @@
 # Niveau d'eau du bassin — Liaison LoRa solaire
 
-Statut : `design` — NB-A, scénario A2 solaire, C en alternative. [Tutoriel](https://hardware.bapttf.com/projets/niveau-bassin/) · [Station 3D](https://hardware.bapttf.com/projets/niveau-bassin/#montage) · [Carnet](https://hardware.bapttf.com/projets/niveau-bassin/#questions). Bassin relevé sur photos. Aucun essai de matériel à ce stade.
+Statut : `design` — NB-B, sonde immergée et recharge solaire (scénario B, conseillé). NB-A à ultrasons en variante (A2), C sans solaire. [Tutoriel](https://hardware.bapttf.com/projets/niveau-bassin/) · [Station 3D](https://hardware.bapttf.com/projets/niveau-bassin/#montage) · [Carnet](https://hardware.bapttf.com/projets/niveau-bassin/#questions). Bassin relevé sur photos. Aucun essai de matériel à ce stade.
 
 Intégration cible : Home Assistant local (Raspberry Pi 4 — coordonnées exactes, orthophoto, SSID Wi-Fi et fiche machine privée dans `BaptTF/infra-private`, `devices/niveau-bassin.md`).
 
@@ -34,9 +34,20 @@ Cotes tirées des photos par photogrammétrie, échelle calée sur le LiDAR HD, 
 | Prise d’eau | Ø ≈ 8 cm, mur SO à 65 cm de l’angle ouest, plonge jusqu’au fond |
 | Clôture | Grillage de 1,20 m à maille de 55 mm, poteaux cornières de 40 mm hauts de 1,41 m scellés dans l’arase |
 | Soleil | ≈ 94 % du direct de décembre au poteau NO du milieu, 2 m au-dessus de l’arase, ombre avant 10 h. 60 % côté SE à 1,5 m (LiDAR de juillet 2021, végétation supposée opaque) |
-| Gel | Fin décembre : eau du bassin liquide, sentier gelé à l’ombre |
+| Hiver | Bassin vidangé, vanne ouverte, pour que la glace n’abîme pas le béton. Il reste ≈ 11 cm d’eau, encore liquide fin décembre alors que le sentier gelait à l’ombre |
 
-### Pose proposée
+### Pose · sonde immergée (NB-B)
+
+| Élément | Choix |
+|---|---|
+| Support | Poteau du mur SO, côté chambre de vannes, entre la prise d’eau et le trop-plein. Vérifier qu’il ne bouge pas |
+| Sonde | Ø 28 × 105 mm, passe dans une maille. Suspendue contre le mur, membrane à 26 cm du fond, soit 15 cm au-dessus de l’eau qui reste l’hiver |
+| Niveau mesuré | De 26 à 95 cm au-dessus du fond. Plus bas, Home Assistant affiche « Eau sous la sonde » |
+| Câble | Gaine Ø 7 mm avec tube d’air : serre-câble inox sans écraser, gaine fendue sur l’arête du mur, boucle anti-goutte, surplus lové sous le coffret |
+| Coffret | Même poteau, entrées en bas, pare-soleil. Tube d’air arrêté dans le coffret près du dessiccant, bouchon respirant M12 |
+| Panneau | Tube Ø 42 mm × 1,85 m contre le poteau, BK102 plein sud, ≈ 95 % du direct de décembre à 2 m au-dessus de l’arase |
+
+### Pose · ultrasons (NB-A)
 
 | Élément | Choix |
 |---|---|
@@ -68,19 +79,20 @@ Duty cycle UE (ETSI, à vérifier selon sous-bande retenue) : `868,0–868,6 MHz
 
 | Capteur | Portée / Zone aveugle | Alim / Conso | Verdict | Notes |
 |---|---|---|---|---|
-| **A02YYUW DFRobot (ultrasons IP67 UART)** | 3–450 cm / 3 cm | 3,3–5 V, 8 mA actif, 5 mA veille (commutable via `Vext` GPIO36 de la Heltec V3) | **Recommandé** | Sans contact, −15 à 60 °C, étanche IP67, zéro MOSFET/boost externe nécessaire |
+| **Sonde immergée 4–20 mA, plage 0–2 m ([QDY30A](https://fr.aliexpress.com/item/1005005848308192.html))** | 0–2 m d’eau au-dessus de la membrane | 12–36 V, alimentée 2 s par mesure | **Recommandé** | Ni potence, ni écho. 0,2 ou 0,5 % PE ; le vendeur annonce une dérive jusqu’à ±2 % PE, soit 4 cm : régler le zéro chaque hiver. Détruite si elle est prise dans la glace |
+| A02YYUW DFRobot (ultrasons IP67 UART) | 3–450 cm / 3 cm | 3,3–5 V, 8 mA actif, 5 mA veille (commutable via `Vext` GPIO36 de la Heltec V3) | Variante | Sans contact avec l’eau, −15 à 60 °C, IP67. Demande une potence et un faisceau dégagé |
 | JSN-SR04T / AJ-SR04M | ~20–25 cm zone aveugle | 5 V, ~30 mA (non vérifié) | Économique | Qualité variable selon lots |
-| Sonde de pression immergée (0,5–4,5 V / 4–20 mA) | 1–2 m (±0,5 % PE) | 5 V (variante) ou 9–24 V | Alternatif | Risque de gel de la membrane, algues, dérive ; utile si bassin profond hors gel |
 | Radar 24/60 GHz | — | 12–24 V | Non | Gourmand, surdimensionné |
 | Flotteurs | Seuils uniquement | Passif | Complément | Alarme niveau bas/haut |
 | ToF laser | — | 3,3 V | Non | Déconseillé sur surface d'eau |
 
 ## 4. Autonomie et énergie
 
-**A2 solaire** : [PVGIS-SARAH3 à 40° sud](assets/terrain/pvgis-40.json), inclinaison du [BK102](https://voltaicsystems.com/BK102/) : 3,55 kWh/m²/j en décembre hors ombre locale. L’étude initiale à 60° donne 4,0 ; ne pas confondre.
+**B et A2, solaires** : [PVGIS-SARAH3 à 40° sud](assets/terrain/pvgis-40.json), inclinaison du [BK102](https://voltaicsystems.com/BK102/) : 3,55 kWh/m²/j en décembre hors ombre locale. L’étude initiale à 60° donne 4,0 ; ne pas confondre.
 
 - [Simulation d’hiver](https://hardware.bapttf.com/projets/niveau-bassin/#comparatifs) : besoin en Wh/j = Wh mesurés sur 24 h au 5 V / 0,85 + 24 × 0,026 ([veille V50](https://docs.voltaicsystems.com/usb-battery-packs/), à confirmer sur le kit). Réserve = 48 Wh × 65 %. Apport quotidien théorique = 5 W × 3,55 h × fraction reçue après ombrage × 50 % de rendement supposé, nul en cas de blocage.
 - Exemple non mesuré : 0,30 Wh/j au 5 V → 0,98 Wh/j sur batterie, 31 jours entiers sans recharge à partir du plein. À 25 % d’ensoleillement résiduel et 14 jours bloqués, bilan théorique de décembre +7,43 Wh avant écrêtage. Ni garantie annuelle ni simulation de la météo réelle.
+- NB-B : la boucle 24 V ajoute ≈ 0,03 Wh/j au 5 V (calcul : 0,64 W pendant 2 s, 96 fois par jour). À mesurer.
 
 **C uniquement, sur JP1** : 40 µA au repos et 0,033 mAh/cycle. Mesurer le montage complet : la [fiche Heltec](https://heltec.org/project/wireless-stick-lite-v2) indique jusqu’à 800 µA en veille ; à ce courant, 6 800 mAh avec 35 % de réserve à 15 min donnent ≈ 198 jours. Pour un an, viser moins de 373 µA avec les mêmes hypothèses, hors froid et vieillissement.
 
@@ -89,7 +101,7 @@ Duty cycle UE (ETSI, à vérifier selon sous-bande retenue) : `868,0–868,6 MHz
 | Toutes les 15 min | 4,13 mAh/j | 535 jours avec 35 % de réserve |
 | Toutes les 5 min | 10,46 mAh/j | 211 jours avec 35 % de réserve |
 
-Les variantes A1 et B avec CN3791 seul sont des comparaisons, pas des plans de pose : aucune coupure de charge à froid garantie.
+La variante A1 avec CN3791 seul est une comparaison, pas un plan de pose : aucune coupure de charge à froid garantie.
 
 ## 5. Approvisionnement
 
@@ -99,7 +111,7 @@ Les variantes A1 et B avec CN3791 seul sont des comparaisons, pas des plans de p
 |---|---|---|
 | [2 Heltec IOT Store](https://www.aliexpress.com/item/1005005164155546.html) et [sonde DFRobot](https://www.aliexpress.com/item/4000312560051.html) | 49,16 + 10,47 de port et 30,70 $ CA | `863-928 V3`, A02YYUW. Antenne et adaptateur illustrés, étanchéité non établie. |
 | [Coffret noir 150 × 110 × 70](https://www.aliexpress.com/item/1005013520647831.html) | 5,19 + 17,45 de port = 22,64 $ CA | Fond utile et plage des presse-étoupes à mesurer. |
-| Alternative : [Addison PUREVOLT 11-34, 091028](https://addison-electronique.com/fr/boitier-en-plastique-abs-etanche-180-x-125-x-66-mm-ivoire.html) et [REDLINK 929323](https://addison-electronique.com/fr/presse-etoupe-en-nylon-pour-cables-de-3-a-6-5-mm-ip68-paquet-de-4-1.html) | 10,99 + 5,99 = 16,98 $ CA en retrait | Ivoire 180 × 125 × 66, intérieur annoncé 170 × 114 × 57 mm. Lot de 4 pour gaines de 3 à 6,5 mm. |
+| Alternative : [Addison PUREVOLT 11-34, 091028](https://addison-electronique.com/fr/boitier-en-plastique-abs-etanche-180-x-125-x-66-mm-ivoire.html) et [REDLINK 929323](https://addison-electronique.com/fr/presse-etoupe-en-nylon-pour-cables-de-3-a-6-5-mm-ip68-paquet-de-4-1.html) | 10,99 + 5,99 = 16,98 $ CA en retrait | Ivoire 180 × 125 × 66, intérieur annoncé 170 × 114 × 57 mm. Lot de 4 pour gaines de 3 à 6,5 mm, trop petits pour la sonde immergée (7 mm, PG9). |
 | [ABRA Montréal](https://abra-electronics.com/montreal-store.html) : [PG7 à l’unité](https://abra-electronics.com/wire-cable-accessories/power-cords-plugs/cg-pg7-b-pg7-ip68-waterproof-nylon-plastic-cable-gland-connector.html) et [1 kΩ ¼ W](https://abra-electronics.com/passive-components/resistors/1-4-watt-carbon-film-5/r1-4-1k-1-4-watt-1k-ohm-resistor-r1-4-1k.html) | 1,09 $ US/pièce et 0,07 $ US/pièce (min. 10 résistances) | Gaines de 3,5 à 6 mm. Prix locaux en CAD à confirmer. |
 | [J3 Phoenix 1715747](https://www.digikey.ca/en/products/detail/phoenix-contact/1715747/260633), [C1 SR215C104KAR](https://www.digikey.ca/en/products/detail/kyocera-avx/SR215C104KAR/936830) | 3,43 et 1,11 $ CA hors port | Grouper la commande. Pas de remplacement sans confirmer empreinte, hauteur et diélectrique. |
 
@@ -111,17 +123,16 @@ Les variantes A1 et B avec CN3791 seul sont des comparaisons, pas des plans de p
 | Heltec Stick Lite V3 (Heltec IOT Store, alternative) | https://fr.aliexpress.com/item/1005005164155546.html | 18,69 € + 4,04 € port | Vérifier variante SX1262 (titre cite aussi SX1276/PICO-D4) |
 | DFRobot A02YYUW (ultrasons IP67 UART) | https://fr.aliexpress.com/item/4000312560051.html | 25,99 € | Vérifié |
 | JSN-SR04T (ultrasons éco) | https://fr.aliexpress.com/item/1005006320348756.html | 2,99 € | Vérifié (port gratuit dès 10 €) |
-| Sonde de pression 0,5–4,5 V / 5 V (1 m) | https://fr.aliexpress.com/item/1005005928682318.html | 46,59 € | Variante à confirmer |
-| Sonde de pression 0–5 V (2 m) | https://fr.aliexpress.com/item/1005005848308192.html | 39,19 € | Alternative |
-| AxON K-P105-V50, câble W265 | https://voltaicsystems.com/5-watt-axon/ | 147 $ US | A2, vérifier [livraison en France](https://voltaicsystems.com/shipping/), TVA et stock |
-| Panneau solaire 5 W 6 V | https://fr.aliexpress.com/item/1005012370859022.html | 9,99 € | A1 et B uniquement |
+| Sonde immergée QDY30A, `4-20mA output`, `2m range 5m cable` | https://fr.aliexpress.com/item/1005005848308192.html | 39,19 € | B. Prix d’une autre variante de l’annonce, à confirmer |
+| AxON K-P105-V50, câble W265 | https://voltaicsystems.com/5-watt-axon/ | 147 $ US | B et A2, vérifier [livraison en France](https://voltaicsystems.com/shipping/), TVA et stock |
+| Panneau solaire 5 W 6 V | https://fr.aliexpress.com/item/1005012370859022.html | 9,99 € | A1 uniquement |
 | Chargeur MPPT CN3791 6 V | https://fr.aliexpress.com/item/1005008744020414.html | 3,19 € | Vérifié (pas de coupure < 0 °C) |
 | Accu LiitoKala 18650 3400 mAh | https://fr.aliexpress.com/item/1005010576713983.html | 13,99 € | Vérifié |
 | Accu LiFePO4 32700 6000 mAh | https://fr.aliexpress.com/item/1005011856456378.html | 9,99 € | Alternative (délai plus long) |
 | Coffret IP65 150×110×70 + 10 presse-étoupes | https://fr.aliexpress.com/item/1005013725390382.html | 19,96 € | Vérifié (entrepôt Pologne) |
 | Antenne SMA 868 MHz 3,5 dBi | https://fr.aliexpress.com/item/1005006503951952.html | 2,99 € + 3,49 € port (×2) | Vérifié |
 | Pigtail u.FL vers SMA | https://fr.aliexpress.com/item/1005009812335103.html | ~2,46 € | Non vérifié |
-| ADC ADS1115 (si sonde pression) | https://fr.aliexpress.com/item/1005006861698893.html | ~2,13 € | Non vérifié |
+| Module ADS1115 (carte NB-B) | https://fr.aliexpress.com/item/1005006861698893.html | ~2,13 € | Non vérifié |
 | Boost MT3608 (si besoin 5 V) | https://fr.aliexpress.com/item/1005006361814667.html | ~1,00 € | Non vérifié |
 | Petit coffret récepteur | https://fr.aliexpress.com/item/1005012340982424.html | ~1,58 € | Non vérifié |
 
@@ -129,25 +140,25 @@ Les variantes A1 et B avec CN3791 seul sont des comparaisons, pas des plans de p
 
 | Scénario | Architecture | Budget BOM (RCmall) |
 |---|---|---|
+| **B (conseillé)** | LoRa P2P + sonde immergée 4–20 mA + NB-B + AxON 5 W / 48 Wh | 131,23 € + 147 $ US hors composants NB-B, accessoires, frais et PCB |
+| **A2 (variante)** | LoRa P2P + A02YYUW + AxON 5 W / 48 Wh | 115,90 € + 147 $ US hors accessoires, frais et PCB |
 | **A1** | LoRa P2P + JSN-SR04T + boost 5 V + solaire + 18650 | ~121 € |
-| **A2 (retenu)** | LoRa P2P + A02YYUW + AxON 5 W / 48 Wh | 115,90 € + 147 $ US hors accessoires, frais et PCB |
-| **B** | LoRa P2P + sonde pression 5 V + ADS1115 + boost 5 V + solaire | ~167 € |
 | **C (alternative)** | LoRa P2P + A02YYUW sans solaire | 115,90 € hors pack protégé, chargeurs, fixations et PCB |
 
-Pour C, ne pas acheter le lot de cellules nues. Voir [nomenclature NB-A](hardware/NB-A.csv) pour les quantités, connecteurs et accessoires à chiffrer. Prévoir un pack 1S2P assemblé et protégé, jamais 2S, son chargeur 1S compatible, un chargeur USB 5 V dédié au récepteur et du dessiccant.
+Quantités, connecteurs et accessoires à chiffrer : [nomenclature NB-B](hardware/NB-B.csv) et [nomenclature NB-A](hardware/NB-A.csv). Pour C, ne pas acheter le lot de cellules nues. Prévoir un pack 1S2P assemblé et protégé, jamais 2S, son chargeur 1S compatible, un chargeur USB 5 V dédié au récepteur et du dessiccant.
 
 Architecture : [émetteur PlatformIO/RadioLib](firmware/src/main.cpp) sans Wi-Fi et [récepteur ESPHome](firmware/maison.yaml) via le [composant sx126x](https://esphome.io/components/sx126x/).
 
 ## 7. Recommandation et risques
 
-- **Choix retenu** : LoRa P2P 868 MHz (SX1262) + **A02YYUW**, option **A2 solaire**. Évaluer couverture et ombrage avant achat.
-- **Risques** : LOS bloquée par le relief (test radio terrain indispensable avant installation définitive), charge lithium sous 0 °C si solaire, qualité inégale des ultrasons premier prix, courant de fuite en deep sleep, variantes vendeurs Heltec, prix AliExpress variables.
+- **Choix retenu** : LoRa P2P 868 MHz (SX1262), **sonde immergée 4–20 mA** et recharge solaire (B). Peu d’entretien, pannes identifiables à distance. A02YYUW en variante. Essai radio avant tout autre achat.
+- **Risques** : LOS bloquée par le relief (test radio terrain indispensable avant installation définitive), sonde immergée détruite par la glace si le bassin reste plein par grand froid, humidité dans son tube d’air, charge lithium sous 0 °C si solaire, qualité inégale des ultrasons premier prix, courant de fuite en deep sleep, variantes vendeurs Heltec, prix AliExpress variables.
 
 ## 8. Questions ouvertes avant prototypage
 
 - Profondeur exacte sous la sonde et hauteur du trop-plein, au mètre
-- Gel en surface l'hiver (épaisseur, durée)
-- Tenue du poteau NO du milieu et passage de la potence dans la maille
+- Eau restante vanne ouverte, tout l’hiver (≈ 11 cm sur les photos de décembre)
+- Tenue du poteau choisi : SO pour la sonde immergée, NO du milieu pour les ultrasons
 - Ensoleillement réel au-dessus de ce poteau en décembre
 - Fréquence de mesure souhaitée (5 min / 15 min / 30 min) et précision attendue
 - Emplacement du récepteur maison (fenêtre/combles côté ENE, portée Wi-Fi locale, prise 5 V)
@@ -159,10 +170,11 @@ Architecture : [émetteur PlatformIO/RadioLib](firmware/src/main.cpp) sans Wi-Fi
 
 | Étape | Contrôle |
 |---|---|
-| Relevé | Depuis la face du capteur, mesurer la distance au fond et au trop-plein sur la même verticale ; comparer à une règle. Hauteur en cm = distance au fond en cm − lecture en mm / 10. |
+| Relevé | Sonde immergée : hauteurs de la membrane et du trop-plein depuis le fond. Ultrasons : depuis la face du capteur, mesurer la distance au fond et au trop-plein sur la même verticale ; comparer à une règle. Hauteur en cm = distance au fond en cm − lecture en mm / 10. |
 | Radio | Fixer les antennes avant alimentation. Comparer SF9 puis SF10 à paramètres identiques sur les deux cartes. Noter hauteur, messages envoyés/reçus, RSSI et SNR ; répéter après pluie. |
-| Émetteur | Vérifier la sortie Vext (distincte du GPIO de commande), GND, TX capteur vers RX UART et mode du capteur sur les fiches des cartes reçues. Tester trois distances sur USB seul ; transmettre la médiane de trois lectures valides, tension, compteur et CRC8. |
-| Veille | A2 : compteur USB sur 24 h puis mesure sur le 5 V du kit. C : ampèremètre en série sur le positif, calibre supportant les pointes. Toujours débrancher avant changement de calibre. |
+| Boucle 4–20 mA | Sur USB, J4 vide : ≈ 4 mA dans l’air, 6,4 mA sous 30 cm d’eau, 8,8 mA sous 60 cm. Fil débranché : « Câble coupé ». |
+| Émetteur à ultrasons | Vérifier la sortie Vext (distincte du GPIO de commande), GND, TX capteur vers RX UART et mode du capteur sur les fiches des cartes reçues. Tester trois distances sur USB seul ; transmettre la médiane de trois lectures valides, tension, compteur et CRC8. |
+| Veille | B et A2 : compteur USB sur 24 h puis mesure sur le 5 V du kit. C : ampèremètre en série sur le positif, calibre supportant les pointes. Toujours débrancher avant changement de calibre. |
 | Maison | Récepteur sur USB dédié, vérifier longueur, CRC8, compteur et unités avant publication ; adopter via ESPHome dans Home Assistant. Tester les seuils, interrompre l’émission et vérifier l’alerte et le retour à la normale. |
 | Pose | Coffret IP65 avec dessiccant et presse-étoupes vers le bas. Recontrôler la hauteur et la réception après fixation. |
 
@@ -187,10 +199,44 @@ Heltec face blindage, USB en haut ; compter les contacts depuis le haut. La num�
 7. [Étalonnage](https://hardware.bapttf.com/projets/niveau-bassin/#firmware) : saisir `fond_mm` et `plein_mm` depuis la même face, `bas_cm` et `haut_cm` au-dessus du fond, remplacer `maison.yaml`, refaire `esphome run maison.yaml` via OTA. Garder 30 < plein < fond ≤ 4 500 mm. Hauteur désactivée avec les valeurs initiales nulles et en modes radio/banc.
 8. Home Assistant → Paramètres → Appareils et services → ESPHome : ajouter `bassin-maison.local` ou son IP et la clé API. Copier `alerte.yaml` dans `config/blueprints/automation/bassin/`, recharger les automatisations, créer une instance par défaut avec actions d’alerte et de retour. Tester en retirant la sonde hors tension (profil banc), puis couper l’émetteur avec `silence: 3min` temporaire. Remettre `60min` en production. Les seuils gardent le dernier état mesuré ; vérifier aussi silence et défaut sonde. Confirmer au moins 24 h en place et après pluie.
 
-Trame 12 octets big-endian : `NB`, version/mode 0x11–14 (radio, banc, bassin, solaire), session 16 bits, compteur 16 bits, mm, mV, CRC8 poly 0x07 init 0. Valeur absente 0xFFFF. Les doublons et anciens compteurs d’une même session ne relancent pas le délai. LoRa sans authentification : suivi indicatif, pas d’asservissement. Test local : `g++ -std=c++17 test.cpp -o /tmp/nb-test && /tmp/nb-test`.
+Trame 12 octets big-endian : `NB`, version/mode 0x11–15 (radio, banc, bassin, solaire, pression), session 16 bits, compteur 16 bits, mesure (mm, ou µA en mode pression), mV, CRC8 poly 0x07 init 0. Valeur absente 0xFFFF. Les doublons et anciens compteurs d’une même session ne relancent pas le délai. LoRa sans authentification : suivi indicatif, pas d’asservissement. Test local : `g++ -std=c++17 test.cpp -o /tmp/nb-test && /tmp/nb-test`.
+
+### NB-B · Sonde immergée
+
+| Borne | Fil | Rôle |
+|---|---|---|
+| J3 +24V | Sonde, positif | 24 V pendant la mesure, coupé le reste du temps |
+| J3 RET | Sonde, négatif | Retour 4–20 mA, lu sur R1 (100 Ω) |
+| J3 BLD | Blindage | Masse, côté coffret seulement |
+| J4 5V / GND | W265 rouge / noir | 5 V régulés de l’AxON |
+| J4 JAUNE | W265 jaune | Tension de la V50, facultatif. Isoler le blanc |
+
+GPIO33 = SCL, GPIO34 = SDA, GPIO2 = tension V50. Ve commande K1, qui coupe le 5 V du convertisseur U1 entre deux mesures.
+
+1. Étapes 1 à 4 ci-dessus inchangées : récepteur d’abord, puis essai radio.
+2. USB seul, J4 et JP1 vides : `pio run -e pression-banc -t upload`. ≈ 4 000 µA dans l’air, `uA=0` si le câble est coupé, `uA=65535` si l’ADS1115 ne répond pas.
+3. Deux points dans l’eau : 30 cm → 6,4 mA, 60 cm → 8,8 mA. Écart constant : régler le zéro. Écart qui grandit : mauvaise plage.
+4. Sur site : `pio run -e pression -t upload`, ou `pression-mesure` après avoir mesuré 1,6 à 2,1 V entre jaune et noir. Débrancher J4 avant chaque flash USB.
+5. Dans `maison.yaml` : `sonde_cm` et `trop_plein_cm` depuis le fond, `bas_cm` au-dessus de la membrane, `haut_cm` sous le trop-plein, `hiver_cm` pour l’alerte de remplissage. Niveau désactivé tant que `sonde_cm` vaut 0.
+
+| Quand | À faire |
+|---|---|
+| Vanne ouverte pour l’hiver | Activer **Hivernage** : l’alerte de niveau bas se tait, « Se remplit en hivernage » s’arme à `hiver_cm` |
+| Sonde au sec depuis quelques heures | **Régler le zéro de la sonde**, une fois par hiver. Refusé hors hivernage ou hors de 3,7 à 4,3 mA |
+| Remise en eau | Désactiver **Hivernage**, changer le dessiccant, rincer la membrane sans la toucher, comparer au mètre |
+
+| Diagnostic sonde | Sens |
+|---|---|
+| Convertisseur muet | ADS1115 sans réponse |
+| Câble coupé / Court-circuit | Moins de 3,6 mA / plus de 21 mA |
+| Zéro décalé | Plus de 0,1 mA sous le zéro réglé |
+| Eau sous la sonde | Moins de 1,5 cm d’eau au-dessus de la membrane |
+
+Après un plantage, un blocage de 30 s ou une chute de tension, la carte dort une période avant de réessayer. D’après [Voltaic](https://docs.voltaicsystems.com/usb-battery-packs/instructions/), la V50 se rallume seule après une décharge complète.
 
 ## 11. Fabrication optionnelle
 
+- NB-B : [projet KiCad](hardware/NB-B.kicad_pro), [gabarit](https://hardware.bapttf.com/bassin/gabarit-b.pdf) et [schéma](https://hardware.bapttf.com/bassin/schema-b.pdf). Même contour, mêmes trous et même platine que NB-A. Vérifier l’ordre des broches du module ADS1115 : V, G, SCL, SDA, ADDR, ALRT, A0 à A3. Souder les résistances, D1 (P4KE33A) et D2 (P4KE6.8A), K1, les condensateurs, les supports et borniers, puis U1 et U2.
 - [Projet KiCad](hardware/NB-A.kicad_pro) et [gabarit](https://hardware.bapttf.com/bassin/gabarit.pdf) à 100 %, sans ajustement. Mesurer 70 × 64 mm, 48,26 mm entre 1 et 20, entraxe supposé 20,32 mm, dégagement de la fiche sous le module. Relire les 7 couches et 2 perçages dans GerbView. Après validation seulement, PCB nu FR-4 1,6 mm, deux couches 1 oz, sans assemblage.
 - Souder R1 puis C1, aligner J1/J2 avec la Heltec non alimentée, pointer les extrémités et retirer la carte avant de finir. Souder le bornier entrées vers le bas. Vérifier continuité des rails et absence de court-circuit ; environ 1 kΩ entre J3.4 et J2.9. Monter un exemplaire et refaire les essais.
 
@@ -201,29 +247,32 @@ Trame 12 octets big-endian : `NB`, version/mode 0x11–14 (radio, banc, bassin, 
 3. [Coupe de la traversée](https://hardware.bapttf.com/projets/niveau-bassin/#antenne) · Sur une surface plane en partie haute, hors du joint de couvercle, monter le coaxial 50 Ω U.FL vers SMA femelle étanche. Vérifier épaisseur admissible, diamètre, côté du joint, rondelle et couple sur le plan fabricant. Empêcher la rotation du coaxial. Visser une antenne extérieure 868 MHz SMA mâle compatible, pas RP-SMA.
 4. Avant l’électronique, fermer avec gaines et antenne montées, papier absorbant à l’intérieur. Tester aux projections, inspecter le couvercle et les trois passages, corriger puis sécher. L’indice IP65 d’origine n’est pas garanti après modification.
 5. Fixer la platine sur les plots internes, NB-A à droite, jonctions du W265 à gauche (voir §12). Hors tension, raccorder J3, clipser sur E2 LoRa en vérifiant le marquage et retenir le coaxial sans pli ni traction. Ajouter le dessiccant et fermer sans pincer de fils. C uniquement : un seul presse-étoupe, immobiliser le pack sans écrasement avec jeu sous les sangles.
+6. NB-B : presse-étoupe PG9 pour la gaine de 7 mm de la sonde, bouchon respirant M12 à droite. Le W265 va sur J4 : dessiccant à la place des jonctions.
 
 ### Régénération des fichiers
 
 Le bassin, la clôture et le sol du modèle 3D viennent de `assets/bassin.json` (mètres, z = 0 sur l’arase). La scène du bassin est au 1:20, coffret et kit solaire compris.
 
-Depuis la racine : `python projects/niveau-bassin/hardware/export.py` avec KiCad 10 et ses bibliothèques, OpenSCAD 2021.01. Vérifie ERC, DRC, parité et quatre réseaux, publie les PDF, CSV et ZIP du site. Pour les rendus Blender 5.1, depuis `projects/niveau-bassin/` avec `$work` temporaire vide et `NB_FONT` facultatif (Liberation Sans Bold) :
+Depuis la racine : `python projects/niveau-bassin/hardware/export.py` avec KiCad 10 et ses bibliothèques, OpenSCAD 2021.01. Vérifie ERC, DRC, parité et réseaux des deux cartes, publie les PDF, CSV et ZIP du site. Pour les rendus Blender 5.1, depuis `projects/niveau-bassin/` avec `$work` temporaire vide et `NB_FONT` facultatif (Liberation Sans Bold) :
 
 ```bash
-kicad-cli pcb export glb --no-components --include-tracks --include-pads --include-zones --include-silkscreen --include-soldermask --user-origin 125x97mm -o "$work/raw.glb" hardware/NB-A.kicad_pcb
-gltfpack -i "$work/raw.glb" -o "$work/board.glb" -noq
+for board in NB-A:board NB-B:boardB; do
+  kicad-cli pcb export glb --no-components --include-tracks --include-pads --include-zones --include-silkscreen --include-soldermask --user-origin 125x97mm -f -o "$work/raw.glb" "hardware/${board%%:*}.kicad_pcb"
+  gltfpack -i "$work/raw.glb" -o "$work/${board##*:}.glb" -noq
+done
 openscad -o "$work/platine.stl" enclosure/platine.scad
 for mode in glb all; do blender -b --python-exit-code 1 -P enclosure/render.py -- "$work" "$mode"; done
 gltfpack -i "$work/station.glb" -o ../../site/static/bassin/station.glb -kn -cc -ce ext -vp 16
-for mode in ouvert carte pcb eclate ferme bassin pose maison solaire alimentation platine antenne sonde eclate-ivoire ferme-ivoire alimentation-ivoire platine-ivoire; do magick "$work/$mode.png" -strip -quality 92 "../../site/static/bassin/$mode.webp"; done
+for mode in ouvert carte pcb eclate ferme bassin pose maison solaire alimentation platine antenne sonde eclate-ivoire ferme-ivoire alimentation-ivoire platine-ivoire coffret-b carte-b immergee hivernage station-b; do magick "$work/$mode.png" -strip -quality 92 "../../site/static/bassin/$mode.webp"; done
 ```
 
-## 12. A2 · Recharge solaire au bassin
+## 12. Recharge solaire au bassin
 
 [Spécifications AxON](https://docs.voltaicsystems.com/axon/) · [Installation](https://docs.voltaicsystems.com/axon/installation/) · [W265](https://voltaicsystems.com/w265). P105 + batterie extérieure V50 sous panneau, sortie régulée M8 5 V / 2 A. Charge limitée à 0–45 °C, sortie −15–60 °C. Jamais de panneau nu sur la carte, de kit CORE 12 V, de deuxième pack ou d’USB simultané.
 
 1. Reflasher d’abord le récepteur avec `maison.yaml` et `pond.h` compatibles 0x14. Débrancher **tout** le faisceau solaire (signal compris) avant chaque flash USB. Profil `solaire` : hauteur active une fois étalonnée, tension inconnue, pas d’alerte batterie. Mesurer sur USB avec compteur Wh sensible pendant 24 h.
-2. À Montréal, câble W265 débranché, JP1 vide. Retirer la Heltec. Souder le raccord débrochable sous les pastilles libres NB-A J2.1 (5 V) et J2.3 (GND), soit **Heltec J3.1 et J3.3**, jamais J2.2 du PCB (3,3 V). Vérifier continuité, isolation et absence de pont ; ces fils ne figurent pas dans le schéma du PCB nu.
+2. Sur NB-B, visser rouge, noir et jaune sur J4. NB-A seulement : à Montréal, câble W265 débranché, JP1 vide. Retirer la Heltec. Souder le raccord débrochable sous les pastilles libres NB-A J2.1 (5 V) et J2.3 (GND), soit **Heltec J3.1 et J3.3**, jamais J2.2 du PCB (3,3 V). Vérifier continuité, isolation et absence de pont ; ces fils ne figurent pas dans le schéma du PCB nu.
 3. Isoler blanc et jaune séparément. Vérifier au multimètre le câblage jusqu’au M8 et la polarité : rouge vers 5 V, noir vers GND. Pour tester sans l’AxON, utiliser une source régulée 5 V compatible avec le brochage M8 vérifié, sans USB, antenne en place. Vérifier la tension à l’entrée de la carte (4,7–6 V) avant fermeture. Ne pas émettre en EU868 à Montréal.
 4. Option `pio run -e solaire-mesure -t upload` : vérifier [la sortie analogique](https://docs.voltaicsystems.com/axon/monitoring/) et le [rapport ½](https://blog.voltaicsystems.com/updated-usb-c-pd-and-always-on-for-v25-v50-v75-batteries/) de la révision reçue. Seulement si confirmé au multimètre (jaune/noir ≈ 1,6–2,1 V), hors tension : jaune via 10 kΩ vers GPIO4 (Heltec J3.20 / NB-A J2.20), 100 nF entre GPIO4 et GND près de la carte, blanc isolé. Comparer la télémétrie au double de la mesure avant alerte. Ne pas déduire le pourcentage en charge.
-5. En France, sans rouvrir le coffret : suivre la [pose proposée](#pose-proposée). Coffret au poteau, entrées en bas, sous pare-soleil. Sonde sur ses oreilles, face horizontale vers l’eau, dégagement à vérifier au niveau bas. Kit AxON préassemblé sur le tube, BK102 à 40° de l’horizontale, deux colliers ou étriers adaptés. Câble 1,5 m sans traction, boucle anti-goutte et attaches UV. Vérifier la référence de sortie 5 V, brancher le M8 puis allumer la V50.
+5. En France, sans rouvrir le coffret : suivre la [pose immergée](#pose--sonde-immergée-nb-b) ou la [pose ultrasons](#pose--ultrasons-nb-a). Coffret au poteau, entrées en bas, sous pare-soleil. A02YYUW sur ses oreilles, face horizontale vers l’eau, dégagement à vérifier au niveau bas. Kit AxON préassemblé sur le tube, BK102 à 40° de l’horizontale, deux colliers ou étriers adaptés. Câble 1,5 m sans traction, boucle anti-goutte et attaches UV. Vérifier la référence de sortie 5 V, brancher le M8 puis allumer la V50.
 6. Vérifier niveau à la règle, réception, nuit complète et reprise après coupure. Surveiller 7 jours puis en hiver. Contrôler neige, ombres, condensation, gel et cohérence de l’écho. En secours C, débrancher intégralement l’AxON et reprendre le profil `bassin`.

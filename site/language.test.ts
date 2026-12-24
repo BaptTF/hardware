@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { englishYaml } from './src/lib/data/firmware';
 import {
-	BASSIN_BOM, BASSIN_TUTORIAL, MULTICAPTEUR_BOM, MULTICAPTEUR_PINS,
+	BASSIN_BOM, BASSIN_TUTORIAL, BASSIN_TUTORIAL_B, MULTICAPTEUR_BOM, MULTICAPTEUR_PINS,
 	MULTICAPTEUR_TUTORIAL, PROJECTS, TOOLING_ITEMS
 } from './src/lib/data/projects';
 import { workshop } from './src/lib/data/workshop';
@@ -15,7 +15,7 @@ describe('French and English guides', () => {
 		for (const data of [MULTICAPTEUR_BOM, BASSIN_BOM, TOOLING_ITEMS, MATERIEL]) {
 			expect(data.en.map(item => item.id)).toEqual(data.fr.map(item => item.id));
 		}
-		for (const data of [MULTICAPTEUR_TUTORIAL, BASSIN_TUTORIAL, workshop, ETAPES]) {
+		for (const data of [MULTICAPTEUR_TUTORIAL, BASSIN_TUTORIAL, BASSIN_TUTORIAL_B, workshop, ETAPES]) {
 			expect(data.en.length).toBe(data.fr.length);
 			for (const [i, step] of data.fr.entries()) {
 				const translated = data.en[i];
@@ -53,7 +53,7 @@ describe('French and English guides', () => {
 	});
 
 	test('translated bills of materials retain row counts and quantities', () => {
-		for (const path of ['pcb/MC-A', 'bassin/NB-A']) {
+		for (const path of ['pcb/MC-A', 'bassin/NB-A', 'bassin/NB-B']) {
 			const quantities = (suffix: string) => readFileSync(`${import.meta.dir}/static/${path}${suffix}.csv`, 'utf8')
 				.trim().split('\n').slice(1).map(line => {
 					const row = line.split(';');
@@ -71,7 +71,7 @@ describe('French and English guides', () => {
 			const en = englishYaml(fr);
 			const settings = (s: string) => s.replace(/#.*$/gm, '')
 				.replace(/^([ \t]*(?:friendly_room|(?:friendly_)?name): ).+$/gm, '$1')
-				.replace(/(id\(profile\).publish_state.*)/g, line => line.replace(/"\w+"/g, '""'));
+				.replace(/^.*(?:profiles\[\]|states\[\]|id\(diagnostic\)|ESP_LOGW).*$/gm, line => line.replace(/"[^"]*"/g, '""'));
 			expect(settings(en)).toBe(settings(fr));
 			expect(en).not.toBe(fr);
 			expect(en).not.toMatch(/[àâçéèêîû]/i);

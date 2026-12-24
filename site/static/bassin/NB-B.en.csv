@@ -1,0 +1,22 @@
+﻿Reference;Quantity;Part;Checks before ordering
+TX / RX;2;Heltec HTIT-WSL V3 HF 863–928 MHz;ESP32-S3 + SX1262 without display. Compare both rows of 20 contacts
+RF;2;868 MHz 3.5 dBi antenna and IPEX to SMA cable;LoRa E2 output. Sealed bulkhead at the pond
+Probe;1;Submersible level probe, 4–20 mA, 0–2 m range, 5 m vented cable (QDY30A or equivalent);2-wire, 24 V, 316L diaphragm. Pick the 4–20 mA output, not RS485. Measure the jacket diameter
+Solar;1;Voltaic AxON 5 W K-P105-V50 with W265 flying leads;P105 and V50 48 Wh with BK102. Charging 0–45 °C and 5 V M8 output. No pack on JP1
+Installation;1 set;Ø 42 mm tube 1.85 m long, two clamps for a 40 mm angle-iron post, stainless cable grip, split sleeve and UV-resistant ties;Check that the post is rigid. The grip holds the jacket without crushing the air tube
+Enclosures;1 + 1;IP65 outdoor case 150 × 110 × 70 mm and non-metallic indoor case;Measure usable dimensions, posts and seals before machining
+Entries;1 set;PG9 gland for the probe, PG7 for the W265, sealed SMA bulkhead and M12 membrane vent plug;The plug lets the probe’s air tube breathe. Check the clamping ranges
+Drying;1 set;100 g of rechargeable desiccant in bags;Replace each time the pond is refilled
+PCB;1;NB-B FR-4 1.6 mm 2 layers 35 µm copper;70 × 64 mm with the same mounting holes and plate as NB-A
+J1 J2;2;Straight female header 1×20 2.54 mm pitch 8.5 mm high;Allow for two male headers if missing on the Heltec
+J3 J4;2;Phoenix Contact MKDS 1,5/3-5,08 horizontal;3 contacts at 5.08 mm pitch. Use suitable ferrules for stranded wire
+K1;1;Toshiba TLP222A DIP-4 photorelay;Cuts the probe’s 5 V supply between readings. Find pin 1
+U1;1;MORNSUN B0524S-1WR3 SIP-4;5 V to 24 V at 42 mA. Pinout 1 GND, 2 Vin, 3 0 V, 4 +Vo
+U2;1;ADS1115 module with 10 pins at 2.54 mm pitch;Order V G SCL SDA ADDR ALRT A0 to A3. Solder without a socket
+R1;1;100 Ω 0.1% ¼ W ≤ 25 ppm/°C DIN0207;Senses the loop current. Do not use a 5% part
+R2 R3 R4;1 + 1 + 1;1 kΩ + 330 Ω + 10 kΩ ¼ W DIN0207;Filter, K1 drive and V50 sensing
+C1 C4;1 + 1;4.7 µF 25 V and 1 µF 50 V X7R ceramic, 5 mm pitch;Values from the U1 datasheet. Do not increase
+C2 C3;2;100 nF X7R radial 5 mm pitch;Non-polarised
+D1 D2;1 + 1;P4KE33A + P4KE6.8A DO-41;Unidirectional, band on the K side. Do not swap them
+Plate;1;128 × 90 mm PETG insert;Same part as for NB-A
+Fasteners;1 set;4 plastic screws Ø 3 × 6 mm, standoffs and internal fasteners to suit the case;Test a 2.5 mm pilot hole on scrap. Do not drill through the base

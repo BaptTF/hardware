@@ -56,7 +56,7 @@ const modules = ['bh1750', 'bme280', 'scd41', 'inmp441', 'ld2410c', 'pms5003'];
 const terminals = { '3V3': [-1, 0], '5V': [-1, 18], GND: [1, 0], GPIO21: [1, 5], GPIO22: [1, 2],
 	GPIO25: [-1, 8], GPIO32: [-1, 6], GPIO33: [-1, 7], GPIO16: [1, 11], GPIO17: [1, 10], GPIO14: [-1, 11], GPIO27: [-1, 10] };
 
-// Read the placed, unrotated headers in the two checked-in KiCad boards.
+// Read the placed headers in the checked-in KiCad boards.
 // Transform from the PCB export origins to the assembly coordinates.
 async function headers(project: string, board: string, originX: number, originY: number) {
 	const pcb = await Bun.file(`${import.meta.dir}/../projects/${project}/hardware/${board}.kicad_pcb`).text();
@@ -64,11 +64,14 @@ async function headers(project: string, board: string, originX: number, originY:
 	for (const part of pcb.split('\n\t(footprint ').slice(1)) {
 		const ref = part.match(/\(property "Reference" "(J\d+)"/)?.[1];
 		if (!ref) continue;
-		const [, x, y] = part.match(/\(at ([\d.-]+) ([\d.-]+)\)/)!;
+		const [, x, y, angle = 0] = part.match(/\(at ([\d.-]+) ([\d.-]+)(?: ([\d.-]+))?\)/)!;
+		const turn = Number(angle) * Math.PI / 180;
 		for (const pad of part.split('\n\t\t(pad "').slice(1)) {
-			const [, id, dx, dy] = pad.match(/^(\d+)"[^\n]*\n\s*\(at ([\d.-]+) ([\d.-]+)\)/)!;
+			const [, id, u, v] = pad.match(/^(\d+)"[^\n]*\n\s*\(at ([\d.-]+) ([\d.-]+)(?: [\d.-]+)?\)/)!;
+			const dx = Number(u) * Math.cos(turn) + Number(v) * Math.sin(turn);
+			const dy = Number(v) * Math.cos(turn) - Number(u) * Math.sin(turn);
 			result.set(`${ref}.${id}`, {
-				x: Number(x) + Number(dx) - originX, y: originY - Number(y) - Number(dy),
+				x: Number(x) + dx - originX, y: originY - Number(y) - dy,
 				net: pad.match(/\(net "\/([^"]+)"/)?.[1] ?? 'NC'
 			});
 		}
@@ -129,6 +132,21 @@ describe('3D harnesses', () => {
 		const sender = await Bun.file(`${import.meta.dir}/../projects/niveau-bassin/firmware/src/main.cpp`).text();
 		expect(sender).toContain('sensorRx = 18');
 		expect(sender).toContain('vext = 36');
+
+		// NB-B: the wires in the 3D view end on the terminals of the board.
+		const b = await headers('niveau-bassin', 'NB-B', 103, 100);
+		for (const [ref, net, lead] of [
+			['J3.1', 'LOOP_24V', pond.loop[1]], ['J3.2', 'LOOP_RET', pond.loop[2]],
+			['J4.1', 'IN_5V', pond.feedB[1]], ['J4.2', 'GND', pond.feedB[2]], ['J4.3', 'AXON_SENSE', pond.feedB[3]]
+		] as const) {
+			const pad = b.get(ref)!;
+			expect(pad.net).toBe(net);
+			expect(lead[2].at(-1)![ref.startsWith('J3') ? 0 : 1]).toBeCloseTo(ref.startsWith('J3') ? pad.x : pad.y, 3);
+		}
+		expect([b.get('J1.1')?.net, b.get('J1.2')?.net, b.get('J2.1')?.net, b.get('J2.3')?.net]).toEqual(['VE_3V3', 'GND', 'IN_5V', 'GND']);
+		expect([b.get('J1.6')?.net, b.get('J1.7')?.net, b.get('J1.19')?.net]).toEqual(['SCL_GPIO33', 'SDA_GPIO34', 'AXON_GPIO2']);
+		expect(sender).toContain('scl = 33, sda = 34');
+		expect(sender).toContain('pond::pressure ? 2 : 4');
 	});
 
 	test('every breadboard path connects the selected pin to the correct ESP32 header via the right rail or five-hole strip', () => {
@@ -225,7 +243,8 @@ describe('3D harnesses', () => {
 			expect(translated.labels.map(l => l.slice(1))).toEqual(view.labels.map(l => l.slice(1)));
 			for (const groups of [view.groups, view.ivory ?? []]) {
 				if (groups.includes('pack')) expect(groups).not.toContain('feed');
-				if (groups.includes('feed')) expect(groups).toContain('m8');
+				if (groups.includes('feed') || groups.includes('feedB')) expect(groups).toContain('m8');
+				expect(groups.includes('board') && groups.includes('boardB')).toBe(false);
 			}
 		}
 		expect(pond.coax[0][2][0]).toEqual([37.4, 23.88, 33]);
@@ -279,7 +298,9 @@ function checkPair(a: Cable, b: Cable) {
 	let lip: Vector3 | undefined;
 	if (/^probe\.0 probe\.[1-4]$/.test(joint)) lip = point([6, -42, 24]);
 	if (/^feed\.0 feed\.[1356]$/.test(joint)) lip = point([-39, -25, 29]);
-	if (joint === 'feed.0 m8.0') lip = point([-39, -54, 37]);
+	if (/^feedB\.0 feedB\.[1-4]$/.test(joint)) lip = point([-39, -25, 29]);
+	if (/^loop\.0 loop\.[1-3]$/.test(joint)) lip = point([6, -42, 24]);
+	if (joint === 'feed.0 m8.0' || joint === 'feedB.0 m8.0') lip = point([-39, -54, 37]);
 	if (/^power\.[01] power\.2$/.test(joint)) lip = point([-37, -49, 14]);
 	const limit = a.radius + b.radius + .08;
 	for (const s of a.segments) for (const t of b.segments) {
@@ -298,8 +319,8 @@ function attachment(w: Cable, group: string, p: Vector3) {
 	// Contact faces of pins, sockets, caps and strain reliefs, not the
 	// enclosing walls. Glands are modelled as solid sleeves in the GLB.
 	if (Math.min(start, end) < w.radius + .75) return true;
-	if (w.id === 'probe.0' && group.startsWith('sensorPort')) return Math.hypot(p.x - 6, p.y - 24) < .1;
-	if (['feed.0', 'm8.0'].includes(w.id) && group.startsWith('solarPort')) return Math.hypot(p.x + 39, p.y - 37) < .3;
+	if (['probe.0', 'loop.0'].includes(w.id) && group.startsWith('sensorPort')) return Math.hypot(p.x - 6, p.y - 24) < .1;
+	if (['feed.0', 'feedB.0', 'm8.0'].includes(w.id) && group.startsWith('solarPort')) return Math.hypot(p.x + 39, p.y - 37) < .3;
 	if (w.id === 'coax.0' && group.startsWith('radio')) return Math.hypot(p.x - 50, p.y - 36) < .7;
 	if (w.id === 'power.2' && group === 'power') return p.z > 56 && Math.hypot(p.x + 37, p.y - 14) < .1;
 	if (w.id === 'house.0' && group === 'house') return start < 2.3 || end < 3.4;
@@ -309,9 +330,16 @@ function attachment(w: Cable, group: string, p: Vector3) {
 	if (w.id === 'm8.0' && group === 'm8') return end < 3.9;
 	if (w.id === 'site.0' && group === 'site') return start < 2.6 || end < 2.1;
 	if (w.id === 'support.0' && group === 'support') return end < 2.6;
+	if (w.id === 'supportB.0' && group === 'supportB') return end < 2.6;
+	if (w.id === 'supportB.1' && group === 'panelB') return start < 1.2 || end < 1.5;
+	if (w.id === 'loop.0' && group === 'loop') return end < 8;
+	// The probe cable goes through the water surface.
+	if (w.id === 'siteB.0' && group === 'summer') return true;
+	// Gland, cable grip on the post, sleeve over the edge, then the probe.
+	if (w.id === 'siteB.0' && group === 'siteB') return start < 2.6 || Math.abs(p.y - 116) < 2 || end < 1.5;
 	if (w.group === 'pack' && group === 'pack') return start < 1.9;
 	if (w.group === 'panel' && group === 'panel') return start < 1.2 || end < 1.5;
-	if (w.group === 'feed' && group === 'feed') return end < 2.2;
+	if (w.group.startsWith('feed') && group === w.group) return end < 2.2;
 }
 
 function checkSurface(group: string, mesh: Mesh, cables: Cable[]) {

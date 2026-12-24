@@ -8,33 +8,52 @@ src = Path(__file__).resolve().parent
 project = src.parent
 out = project.parents[1] / "site/static/bassin"
 out.mkdir(exist_ok=True)
-pcb = "NB-A.kicad_pcb"
-sch = "NB-A.kicad_sch"
+boards = {
+    "NB-A": {
+        "/VE_3V3": {"J1.1", "J3.1", "C1.1"},
+        "/GND": {"J1.2", "J3.2", "C1.2"},
+        "/A02_TX": {"J3.4", "R1.1"},
+        "/UART_GPIO18": {"R1.2", "J2.9"},
+    },
+    "NB-B": {
+        "/VE_3V3": {"J1.1", "R3.2", "U2.1"},
+        "/GND": {
+            *("J1.2", "J2.3", "J3.3", "J4.2", "K1.2", "U1.1", "U1.3", "R1.2"),
+            *("U2.2", "U2.5", "U2.8", "U2.9", "U2.10"),
+            *("C1.1", "C2.2", "C3.2", "C4.2", "D1.2", "D2.2"),
+        },
+        "/IN_5V": {"J2.1", "J4.1", "K1.4"},
+        "/SW_5V": {"K1.3", "U1.2", "C1.2"},
+        "/LED_A": {"R3.1", "K1.1"},
+        "/LOOP_24V": {"U1.4", "J3.1", "C4.1", "D1.1"},
+        "/LOOP_RET": {"J3.2", "R1.1", "R2.1", "D2.1"},
+        "/SHUNT_IN": {"R2.2", "U2.7", "C2.1"},
+        "/SCL_GPIO33": {"J1.6", "U2.3"},
+        "/SDA_GPIO34": {"J1.7", "U2.4"},
+        "/AXON_SENSE": {"J4.3", "R4.1"},
+        "/AXON_GPIO2": {"J1.19", "R4.2", "C3.1"},
+    },
+}
 
 
 def kicad(*args):
     run(["kicad-cli", *args], cwd=src, check=True)
 
 
-def verify(netlist):
+def verify(netlist, expected):
     actual = {
         net.get("name"): {f"{node.get('ref')}.{node.get('pin')}" for node in net}
         for net in ElementTree.parse(netlist).findall("nets/net")
         if not net.get("name").startswith("unconnected-")
     }
-    expected = {
-        "/VE_3V3": {"J1.1", "J3.1", "C1.1"},
-        "/GND": {"J1.2", "J3.2", "C1.2"},
-        "/A02_TX": {"J3.4", "R1.1"},
-        "/UART_GPIO18": {"R1.2", "J2.9"},
-    }
     if actual != expected:
         raise ValueError(actual)
 
 
-with TemporaryDirectory() as work:
-    temp = Path(work)
-    fab = temp / "fab"
+def export(name, temp):
+    pcb, sch = f"{name}.kicad_pcb", f"{name}.kicad_sch"
+    suffix = "" if name == "NB-A" else "-b"
+    fab = temp / name
     fab.mkdir()
     kicad("sch", "erc", "--exit-code-violations", "-o", temp / "erc.rpt", sch)
     kicad(
@@ -50,8 +69,8 @@ with TemporaryDirectory() as work:
     kicad(
         "sch", "export", "netlist", "--format", "kicadxml", "-o", temp / "nets.xml", sch
     )
-    verify(temp / "nets.xml")
-    kicad("sch", "export", "pdf", "-o", out / "schema.pdf", sch)
+    verify(temp / "nets.xml", boards[name])
+    kicad("sch", "export", "pdf", "-o", out / f"schema{suffix}.pdf", sch)
     kicad(
         "pcb",
         "export",
@@ -63,7 +82,7 @@ with TemporaryDirectory() as work:
         "--scale",
         "1",
         "-o",
-        out / "gabarit.pdf",
+        out / f"gabarit{suffix}.pdf",
         pcb,
     )
     kicad(
@@ -82,18 +101,25 @@ with TemporaryDirectory() as work:
     layers = sorted(f for f in fab.iterdir() if f.suffix != ".gbrjob")
     if len(layers) != 9 or sum(f.suffix == ".drl" for f in layers) != 2:
         raise ValueError(layers)
-    with ZipFile(out / "NB-A-gerbers.zip", "w", ZIP_DEFLATED) as archive:
+    with ZipFile(out / f"{name}-gerbers.zip", "w", ZIP_DEFLATED) as archive:
         for file in layers:
             archive.write(file, file.name)
+    with ZipFile(out / f"{name}-fabrication.zip", "w", ZIP_DEFLATED) as archive:
+        for file in (pcb, sch, f"{name}.kicad_pro", f"{name}.csv"):
+            archive.write(src / file, file)
+        archive.write(project / "enclosure/platine.scad", "platine.scad")
+        archive.write(temp / "platine.stl", "platine.stl")
+    (out / f"{name}.csv").write_text("\ufeff" + (src / f"{name}.csv").read_text())
+
+
+with TemporaryDirectory() as work:
+    temp = Path(work)
     run(
         ["openscad", "-o", temp / "platine.stl", project / "enclosure/platine.scad"],
         check=True,
     )
-    with ZipFile(out / "NB-A-fabrication.zip", "w", ZIP_DEFLATED) as archive:
-        for file in (pcb, sch, "NB-A.kicad_pro", "NB-A.csv"):
-            archive.write(src / file, file)
-        archive.write(project / "enclosure/platine.scad", "platine.scad")
-        archive.write(temp / "platine.stl", "platine.stl")
+    for name in boards:
+        export(name, temp)
     with ZipFile(out / "NB-A-firmware.zip", "w", ZIP_DEFLATED) as archive:
         for file in (
             "platformio.ini",
@@ -105,4 +131,3 @@ with TemporaryDirectory() as work:
             "secrets.yaml.example",
         ):
             archive.write(project / "firmware" / file, file)
-    (out / "NB-A.csv").write_text("\ufeff" + (src / "NB-A.csv").read_text())

@@ -1,9 +1,15 @@
 substitutions:
   sf: "9"
+  # Ultrasons : distances depuis la face du capteur
   fond_mm: "0"
   plein_mm: "0"
+  # Sonde immergée : plage, puis hauteurs au-dessus du fond
+  plage_mm: "2000"
+  sonde_cm: "0"
+  trop_plein_cm: "0"
   bas_cm: "0"
   haut_cm: "0"
+  hiver_cm: "40"
   silence: 60min
 
 esphome:
@@ -62,39 +68,53 @@ sx126x:
   rx_start: true
   on_packet:
     - lambda: |-
-        static pond::Receiver rx;
-        if (!rx.accept(x.data(), x.size())) return;
-        const auto &v = rx.last;
+        if (!pond::receiver().accept(x.data(), x.size())) return;
+        const auto &v = pond::receiver().last;
         id(watchdog_radio).execute();
         id(lost).publish_state(false);
         id(counter).publish_state(v.sequence);
         id(power_dbm).publish_state(rssi);
         id(quality_db).publish_state(snr);
         id(batt).publish_state(v.battery == pond::missing ? NAN : v.battery / 1000.f);
-        id(profile).publish_state(v.mode == pond::radio ? "Radio" : v.mode == pond::bench ? "Banc" : v.mode == pond::solar ? "Solaire" : "Bassin");
-        ESP_LOGI("bassin", "session=%u seq=%u mm=%u RSSI=%.1f SNR=%.1f", v.session, v.sequence, v.distance, rssi, snr);
-        const bool echo = pond::measurable(v.distance);
-        id(distance_mm).publish_state(echo ? float(v.distance) : NAN);
-        const float bottom = ${fond_mm};
-        const float full = ${plein_mm};
-        const float low = ${bas_cm};
-        const float high = ${haut_cm};
-        const bool calibrated = full > 30 && full < bottom && bottom <= 4500;
-        const bool valid = v.inService() && calibrated && echo && v.distance <= bottom;
-        const float cm = valid ? (bottom - v.distance) / 10.f : NAN;
-        id(level).publish_state(cm);
-        id(fill).publish_state(valid ? fminf(100.f, cm * 1000.f / (bottom - full)) : NAN);
-        if (v.inService()) {
-          id(fault).publish_state(!valid);
-          if (valid && low > 0 && high > low && high <= (bottom - full) / 10.f) {
-            id(low_alarm).publish_state(cm <= low);
-            id(high_alarm).publish_state(cm >= high);
-          }
-        } else if (v.mode == pond::bench) {
-          id(fault).publish_state(!echo);
-        }
+        const char *profiles[] = {"Radio", "Banc", "Bassin", "Solaire", "Pression"};
+        id(profile).publish_state(profiles[v.mode - 1]);
+        ESP_LOGI("bassin", "session=%u seq=%u mesure=%u RSSI=%.1f SNR=%.1f", v.session, v.sequence, v.sample, rssi, snr);
+        id(refresh).execute();
+
+globals:
+  - id: zero_ua
+    type: uint16_t
+    restore_value: true
+    initial_value: "4000"
 
 script:
+  - id: refresh
+    then:
+      - lambda: |-
+          const auto &v = pond::receiver().last;
+          if (!v.mode || id(lost).state) return;
+          const bool loop = v.mode == pond::pressure;
+          const bool echo = !loop && pond::measurable(v.sample);
+          id(distance_mm).publish_state(echo ? float(v.sample) : NAN);
+          id(loop_ma).publish_state(loop && v.sample != pond::missing ? v.sample / 1000.f : NAN);
+          const auto l = loop ? pond::fromLoop(v.sample, id(zero_ua), ${plage_mm}, ${sonde_cm}, ${trop_plein_cm})
+                              : pond::fromEcho(v.sample, ${fond_mm}, ${plein_mm});
+          const bool level_ok = v.inService() && l.valid;
+          id(level).publish_state(level_ok ? l.cm : NAN);
+          id(fill).publish_state(level_ok ? fminf(100.f, l.cm * 100.f / l.full) : NAN);
+          id(dry).publish_state(level_ok && l.dry);
+          const char *states[] = {"Convertisseur muet", "Câble coupé", "Court-circuit", "Zéro décalé", "Eau sous la sonde", "Mesure correcte"};
+          if (loop) id(diagnostic).publish_state(states[int(pond::inspect(v.sample, id(zero_ua)))]);
+          else if (v.mode != pond::radio) id(diagnostic).publish_state(echo ? "Mesure correcte" : "Aucun écho");
+          if (v.inService()) id(fault).publish_state(!l.valid);
+          else if (v.mode == pond::bench) id(fault).publish_state(!echo);
+          if (!level_ok) return;
+          const auto a = pond::check(l, ${bas_cm}, ${haut_cm}, ${hiver_cm}, id(winter).state);
+          if (a.set) {
+            id(low_alarm).publish_state(a.low);
+            id(high_alarm).publish_state(a.high);
+          }
+          id(refill_alarm).publish_state(a.refill);
   - id: watchdog_radio
     mode: restart
     then:
@@ -102,16 +122,46 @@ script:
       - lambda: |-
           id(lost).publish_state(true);
           id(distance_mm).publish_state(NAN);
+          id(loop_ma).publish_state(NAN);
           id(level).publish_state(NAN);
           id(fill).publish_state(NAN);
           id(batt).publish_state(NAN);
           id(power_dbm).publish_state(NAN);
           id(quality_db).publish_state(NAN);
 
+switch:
+  - platform: template
+    id: winter
+    name: Hivernage
+    icon: mdi:snowflake
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - script.execute: refresh
+
+button:
+  - platform: template
+    name: Régler le zéro de la sonde
+    icon: mdi:numeric-0-circle-outline
+    entity_category: config
+    on_press:
+      - lambda: |-
+          const auto &v = pond::receiver().last;
+          if (v.mode != pond::pressure || !id(winter).state || v.sample < 3700 || v.sample > 4300) {
+            ESP_LOGW("bassin", "zero refuse : hivernage actif et sonde a sec obligatoires");
+            return;
+          }
+          id(zero_ua) = v.sample;
+          id(refresh).execute();
+
 text_sensor:
   - platform: template
     id: profile
     name: Profil émetteur
+    update_interval: never
+  - platform: template
+    id: diagnostic
+    name: Diagnostic sonde
     update_interval: never
 
 binary_sensor:
@@ -131,6 +181,13 @@ binary_sensor:
     id: high_alarm
     name: Dernier niveau haut
     device_class: problem
+  - platform: template
+    id: refill_alarm
+    name: Se remplit en hivernage
+    device_class: problem
+  - platform: template
+    id: dry
+    name: Eau sous la sonde
 
 sensor:
   - platform: template
@@ -143,6 +200,13 @@ sensor:
     name: Distance
     unit_of_measurement: mm
     accuracy_decimals: 0
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    id: loop_ma
+    name: Courant sonde
+    unit_of_measurement: mA
+    accuracy_decimals: 2
     state_class: measurement
     update_interval: never
   - platform: template

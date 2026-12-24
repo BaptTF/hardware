@@ -1,4 +1,4 @@
-"""NB-A harnesses in the enclosure coordinate system (mm, +Z up).
+"""NB-A and NB-B harnesses in the enclosure coordinate system (mm, +Z up).
 
 The pond scene uses its own 1:20 scale: 50 units per metre, coping at z = 100.
 """
@@ -12,26 +12,30 @@ SOUTH = radians(-41.55)
 CASE = (-6.28, 104.9, 147.5)
 MAST = (-0.75, 102, 186)
 ARM = (-5.3, 106.45)
+# Version B: post next to the valve chamber, probe hung inside that wall.
+CASE_B = (-160.7, 33, 147.5)
+MAST_B = (-157.5, 35.25, 186)
+PROBE = (-147.3, 31.11, 35)
 
 
 def pond(x, y, z):
     return x * METRE, y * METRE, COPING + z * METRE
 
 
-def case(x, y, z):
+def case(x, y, z, at=CASE):
     # Lid facing the valve chamber.
-    return CASE[0] + DETAIL * y, CASE[1] - DETAIL * x, CASE[2] + DETAIL * z
+    return at[0] + DETAIL * y, at[1] - DETAIL * x, at[2] + DETAIL * z
 
 
-def kit(x, y, z):
+def kit(x, y, z, mast=MAST):
     a, b = cos(SOUTH), sin(SOUTH)
-    return (MAST[0] + DETAIL * (a * x - b * y), MAST[1] + DETAIL * (b * x + a * y),
-            MAST[2] + DETAIL * z)
+    return (mast[0] + DETAIL * (a * x - b * y), mast[1] + DETAIL * (b * x + a * y),
+            mast[2] + DETAIL * z)
 
 
-def panel(x, y, z):
+def panel(x, y, z, mast=MAST):
     a, b = cos(radians(40)), sin(radians(40))
-    return kit(x, a * y - b * z - 27.3, b * y + a * z)
+    return kit(x, a * y - b * z - 27.3, b * y + a * z, mast)
 
 
 def rounded(points):
@@ -112,4 +116,34 @@ def station():
          kit(3, -8, -20.6), (1, 100.9, 176), (1.2, 102.6, 168), (1.2, 102.6, 143),
          (.4, 105.4, 139.5), (-6.28, 106.87, 139.5), case(-10, 0, -14))
     lead("support", "red", .12, panel(0, -20, -1), panel(0, -22, -7), panel(0, -14, -8))
+
+    # Version B. W265 straight to J4, white insulated.
+    lead("feedB", "black", 2.6, (-39, -54, 37), (-39, -42, 37),
+         (-39, -30, 29), (-39, -25, 29))
+    lead("feedB", "red", .76, (-40, -25.4, 30), (-40, -21, 30),
+         (-41, 19, 27), (-31, 23, 24), (-12.1, 23, 23.3))
+    lead("feedB", "black", .76, (-38, -25.4, 30), (-38, -21, 30),
+         (-37, 13, 27), (-29, 17.92, 24), (-12.1, 17.92, 23.3))
+    lead("feedB", "yellow", .6, (-38, -25.4, 28), (-38, -21, 28),
+         (-33, 8, 25.5), (-26, 12.84, 23.6), (-12.1, 12.84, 23.3))
+    lead("feedB", "white", .6, (-40, -25.4, 28), (-40, -22, 25),
+         (-51, -26, 22), (-51, -31, 22))
+    # Loop on J3.1 and J3.2. The probe's air tube ends next to the desiccant.
+    lead("loop", "black", 3.6, (6, -42, 24), (6, -101, 24), (40, -109, 20),
+         (86, -92, 19), (93, 40, 19), (103, 82, 20), (125, 82, 22), (125, 62, 22))
+    for x, color, dx in [(-1, "red", -1.5), (4.08, "black", 1.5)]:
+        lead("loop", color, .7, (6 + dx, -43, 25), (6 + dx, -41, 25),
+             (x, -35, 24), (x, -28.1, 23.3))
+    lead("loop", "white", 1, (6, -43, 22), (6, -41, 22), (0, -36.5, 18),
+         (-28, -36.5, 16), (-48, -35, 16), (-57, -29, 16), (-57, -21, 15))
+    lead("siteB", "black", .2, case(8, 0, -14, CASE_B), (-160.7, 31.42, 112),
+         (-159.4, 31.11, 103), (-155.2, 31.11, 101.94), (-147.9, 31.11, 101.2),
+         (-147.3, 31.11, 99.6), (-147.3, 31.11, 40.6))
+    lead("supportB", "black", .13, *(kit(*p, MAST_B) for p in
+         [(1, -18.48, -6.92), (1, -11, -13.6), (3, -8, -20.6)]),
+         (-159.7, 34.6, 179), (-159.3, 36.5, 176), (-157.9, 36.8, 170),
+         (-157.9, 36.8, 143), (-158.7, 36.4, 139.5), (-160.7, 34.97, 139),
+         case(-10, 0, -14, CASE_B))
+    lead("supportB", "red", .12, *(panel(*p, MAST_B) for p in
+         [(0, -20, -1), (0, -22, -7), (0, -14, -8)]))
     return wires
