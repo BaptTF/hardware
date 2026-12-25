@@ -7,6 +7,8 @@
 	import bom from '../../../../projects/niveau-bassin/hardware/NB-A.csv?raw';
 	import bomEn from '../../../static/bassin/NB-A.en.csv?raw';
 
+	let { packed }: { packed: boolean } = $props();
+
 	const wires = $derived([
 		['1 · VCC', 'Ve · J2.1', 'J3.1', t('Alimentation commutée 3,3 V', 'Switched 3.3 V supply'), '#e23429'],
 		['2 · GND', 'GND · J2.2', 'J3.2', t('Masse commune', 'Common ground'), '#52555a'],
@@ -79,8 +81,24 @@
 	<p>{t('Branche l’antenne sur la prise', 'Attach the antenna to the')} <strong>LoRa E2</strong>{t(', pas sur celle du Wi-Fi. Confirme le marquage sur ta révision. Branche ensuite l’USB seul et utilise le profil', 'connector, not the Wi-Fi one. Check the marking on your revision. Then connect USB only and use the')} <a class="text-link" href="#firmware">banc</a>{t('. Vérifie Ve pendant la courte phase de lecture. Le fil RX du capteur reste isolé, pas à la masse.', 'profile. Verify Ve during the short reading window. Insulate the sensor RX wire; do not ground it.')}</p>
 </section>
 
+{#if packed}
 <section class="panel sheet space-y-4">
-	<h3>{t('A2 · Raccorder le kit solaire', 'A2 · Connect the solar kit')}</h3>
+	<h3>{t('Raccorder le pack 18650', 'Connect the 18650 pack')}</h3>
+	<p>{t('Un pack 1S2P assemblé et protégé se branche sur JP1, la prise batterie de la Heltec. Jamais de pack 2S : la prise accepte 4,2 V au maximum.', 'An assembled, protected 1S2P pack plugs into JP1, the Heltec battery socket. Never use a 2S pack: the socket accepts 4.2 V at most.')} <strong>{t('USB débranché.', 'USB disconnected.')}</strong></p>
+	<div class="grid items-center gap-5 md:grid-cols-2">
+		<a href="#ouvert" class="dotted"><img src={stationImage('ouvert')} width="1950" height="1300" alt={t('Pack sanglé à gauche de la carte. Explorer le coffret en 3D.', 'Pack strapped to the left of the board. Explore the enclosure in 3D.')} /></a>
+		<ol>
+			<li>{t('Mesure la tension du pack : entre 3,0 et 4,2 V. Repère le + et le − au multimètre, sans te fier aux couleurs.', 'Measure the pack voltage: between 3.0 and 4.2 V. Identify + and − with a multimeter instead of trusting the colours.')}</li>
+			<li>{t('Compare avec le marquage de JP1 sur ta carte. Le sens varie d’un vendeur à l’autre et une inversion détruit la Heltec.', 'Compare with the JP1 marking on your board. Polarity varies between sellers, and reversing it destroys the Heltec.')}</li>
+			<li>{t('Sangle le pack sur la platine, à gauche de la NB-A, sans plier ses fils.', 'Strap the pack to the mounting plate, to the left of the NB-A, without bending its leads.')}</li>
+			<li>{t('Recharge-le à la maison avec un chargeur 1S adapté, jamais sous 0 °C.', 'Recharge it at home with a suitable 1S charger, never below 0 °C.')}</li>
+		</ol>
+	</div>
+	<div class="actions"><a class="button" href="#etape-4">{t('Mesurer la veille', 'Measure sleep current')}</a><a href="#comparatifs" class="text-link">{t('Calculer l’autonomie', 'Calculate runtime')}</a></div>
+</section>
+{:else}
+<section class="panel sheet space-y-4">
+	<h3>{t('Raccorder le kit solaire', 'Connect the solar kit')}</h3>
 	<p>{t('Le', 'The')} <a class="text-link" href="https://voltaicsystems.com/5-watt-axon/">Voltaic AxON 5 W</a> {t('porte sa propre batterie V50 au dos du panneau. Utilise sa sortie M8 régulée, avec le câble W265 à fils libres. Ni panneau nu, ni kit CORE 12 V.', 'has its own V50 battery behind the panel. Use its regulated M8 output with the W265 flying lead cable. Never use a bare panel or a 12 V CORE kit.')} <strong>{t('JP1 reste vide et l’USB débranché.', 'Leave JP1 empty and USB disconnected.')}</strong></p>
 	<div class="grid items-center gap-5 md:grid-cols-2">
 		<a href="#alimentation" class="dotted"><img src={stationImage('alimentation')} width="1950" height="1300" alt={t('Deuxième entrée de câble à gauche. Explorer l’alimentation en 3D.', 'Second cable entry on the left. Explore the power wiring in 3D.')} /></a>
@@ -99,6 +117,7 @@
 	</details>
 	<div class="actions"><a class="button" href="#etape-7">{t('Poser le panneau', 'Mount the panel')}</a><a href="#comparatifs" class="text-link">{t('Vérifier la réserve d’hiver', 'Check winter reserves')}</a></div>
 </section>
+{/if}
 
 <section class="panel sheet">
 	<div class="grid gap-6 items-center md:grid-cols-2">
@@ -153,15 +172,15 @@
 		{/each}
 	</div>
 	<p class="mt-2">{t('Imprime seulement la platine intérieure, à plat, en PETG. Point de départ : buse 0,4 mm, couches 0,2 mm, quatre périmètres. Compare le modèle de 128 × 90 mm au fond utilisable et aux plots du coffret. Essaie les vis sur une chute. Ne perce pas le fond pour fixer la platine.', 'Print only the internal plate, flat, in PETG. Start with a 0.4 mm nozzle, 0.2 mm layers and four perimeters. Compare the 128 × 90 mm model with the usable base area and enclosure posts. Test the screws on scrap. Do not drill through the base to mount the plate.')}</p>
-	<p class="mt-3">{t('À vide, marque deux entrées en bas : W265 à gauche, A02YYUW à droite. Mesure chaque gaine et vérifie le passage des fiches avant de percer. Si une fiche ne passe pas, prends un presse-étoupe divisible adapté. Serre sur la gaine et forme une boucle vers le bas. L’indice IP65 d’origine n’est pas garanti après perçage.', 'With the enclosure empty, mark two entries at the bottom: W265 on the left and A02YYUW on the right. Measure each jacket and check plug clearance before drilling. If a plug will not pass through, use a suitable split gland. Tighten onto the jacket and leave a downward drip loop. Drilling voids any guarantee of the original IP65 rating.')}</p>
+	<p class="mt-3">{packed ? t('À vide, marque une seule entrée en bas, pour l’A02YYUW.', 'With the enclosure empty, mark a single entry at the bottom for the A02YYUW.') : t('À vide, marque deux entrées en bas : W265 à gauche, A02YYUW à droite.', 'With the enclosure empty, mark two entries at the bottom: W265 on the left and A02YYUW on the right.')} {t('Mesure chaque gaine et vérifie le passage des fiches avant de percer. Si une fiche ne passe pas, prends un presse-étoupe divisible adapté. Serre sur la gaine et forme une boucle vers le bas. L’indice IP65 d’origine n’est pas garanti après perçage.', 'Measure each jacket and check plug clearance before drilling. If a plug will not pass through, use a suitable split gland. Tighten onto the jacket and leave a downward drip loop. Drilling voids any guarantee of the original IP65 rating.')}</p>
 	<PondSeal />
-	<p class="mt-3">{t('Après le test, fixe les jonctions à gauche et la NB-A à droite. Hors tension, branche la sonde et le coaxial sur E2 LoRa. Vérifie les faisceaux, ajoute le dessiccant et ferme sans pincer les câbles. Laisse le M8 accessible.', 'After testing, secure the splices on the left and the NB-A on the right. With power off, connect the probe and snap the coax onto E2 LoRa. Check the harnesses, add desiccant and close the lid without pinching the cables. Keep M8 accessible.')}</p>
+	<p class="mt-3">{packed ? t('Après le test, sangle le pack à gauche et fixe la NB-A à droite.', 'After testing, strap the pack on the left and secure the NB-A on the right.') : t('Après le test, fixe les jonctions à gauche et la NB-A à droite. Laisse le M8 accessible.', 'After testing, secure the splices on the left and the NB-A on the right. Keep M8 accessible.')} {t('Hors tension, branche la sonde et le coaxial sur E2 LoRa. Vérifie les faisceaux, ajoute le dessiccant et ferme sans pincer les câbles.', 'With power off, connect the probe and snap the coax onto E2 LoRa. Check the harnesses, add desiccant and close the lid without pinching the cables.')}</p>
 	<h3 class="mt-6">{t('05 · En France, sans rouvrir le coffret', '05 · In France, without reopening the case')}</h3>
 	<p class="mt-3">{t('Fixe la sonde sur ses deux oreilles, face horizontale vers l’eau. Contrôle sa distance au trop-plein et à la paroi depuis la berge. Compare au relevé manuel après pluie et à niveau bas. En période de gel, l’écho peut indiquer la glace plutôt que l’eau.', 'Mount the probe by both lugs with its face horizontal, pointing at the water. From the bank, check clearance to the overflow and wall. Compare with manual readings after rain and at low water. In freezing weather the echo may reflect off ice instead of water.')}</p>
 	<div class="actions">
 		<a class="button" href="#antenne">{t('Traversée SMA', 'SMA feedthrough')}</a>
-		<a class="button" href="#alimentation">{t('Arrivée solaire', 'Solar input')}</a>
-		<a class="button" href="#solaire">{t('Position de la sonde', 'Probe position')}</a>
+		{#if !packed}<a class="button" href="#alimentation">{t('Arrivée solaire', 'Solar input')}</a>{/if}
+		<a class="button" href={packed ? '#pose' : '#solaire'}>{t('Position de la sonde', 'Probe position')}</a>
 		<a class="text-link" href="#questions">{t('Consigner les essais', 'Log the tests')}</a>
 	</div>
 </section>

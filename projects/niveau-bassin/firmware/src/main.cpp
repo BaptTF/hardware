@@ -23,9 +23,8 @@ constexpr auto mode = pond::bench;
 #if defined(FAST) || defined(RADIO_ONLY)
 constexpr uint32_t period = 60;
 #else
-constexpr uint32_t period = mode == pond::bench ? 60 : 900;
+constexpr uint32_t period = mode == pond::bench ? 60 : mode == pond::pressure ? 1800 : 900;
 #endif
-constexpr int axonPin = mode == pond::pressure ? 2 : 4;
 RTC_DATA_ATTR uint16_t session, sequence;
 SX1262 modem = new Module(cs, irq, resetPin, busy);
 
@@ -83,9 +82,10 @@ uint32_t sampleSum(int pin) {
 }
 
 uint16_t readBattery() {
-  if (mode == pond::solar || mode == pond::pressure) {
+  if (mode == pond::pressure) return pond::cells((sampleSum(2) + 8) / 16);
+  if (mode == pond::solar) {
 #if defined(AXON_SENSE)
-    return pond::axonBattery((sampleSum(axonPin) + 8) / 16);
+    return pond::axonBattery((sampleSum(4) + 8) / 16);
 #else
     return pond::missing;
 #endif

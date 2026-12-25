@@ -10,7 +10,9 @@ substitutions:
   bas_cm: "0"
   haut_cm: "0"
   hiver_cm: "40"
-  silence: 60min
+  # Alerte piles : 4500 pour des alcalines, 4200 pour des AA rechargeables
+  piles_mv: "4500"
+  silence: 3h
 
 esphome:
   name: bassin-maison
@@ -76,6 +78,8 @@ sx126x:
         id(power_dbm).publish_state(rssi);
         id(quality_db).publish_state(snr);
         id(batt).publish_state(v.battery == pond::missing ? NAN : v.battery / 1000.f);
+        if (v.mode == pond::pressure && v.battery != pond::missing)
+          id(cells_low).publish_state(v.battery <= ${piles_mv} + (id(cells_low).state ? 200 : 0));
         const char *profiles[] = {"Radio", "Banc", "Bassin", "Solaire", "Pression"};
         id(profile).publish_state(profiles[v.mode - 1]);
         ESP_LOGI("bassin", "session=%u seq=%u mesure=%u RSSI=%.1f SNR=%.1f", v.session, v.sequence, v.sample, rssi, snr);
@@ -181,6 +185,10 @@ binary_sensor:
     id: high_alarm
     name: Dernier niveau haut
     device_class: problem
+  - platform: template
+    id: cells_low
+    name: Piles à changer
+    device_class: battery
   - platform: template
     id: refill_alarm
     name: Se remplit en hivernage

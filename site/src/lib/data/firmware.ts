@@ -41,7 +41,8 @@ const comments = new Map([
 	['secrets FACTICES pour validation uniquement — remplacer par les vraies valeurs (ne pas commiter)', 'DUMMY secrets for validation only — replace with actual values locally (do not commit)'],
 	['générer avec openssl rand -base64 32', 'generate with openssl rand -base64 32'],
 	['Ultrasons : distances depuis la face du capteur', 'Ultrasonic: distances from the sensor face'],
-	['Sonde immergée : plage, puis hauteurs au-dessus du fond', 'Submerged probe: range, then heights above the bottom']
+	['Sonde immergée : plage, puis hauteurs au-dessus du fond', 'Submerged probe: range, then heights above the bottom'],
+	['Alerte piles : 4500 pour des alcalines, 4200 pour des AA rechargeables', 'Battery alert: 4500 for alkaline cells, 4200 for rechargeable AA']
 ]);
 
 const labels = new Map([
@@ -58,7 +59,7 @@ const labels = new Map([
 	['Dernier niveau haut', 'Last level high'], ['Compteur radio', 'Radio counter'], ['Hauteur d’eau', 'Water level'],
 	['Hauteur relative', 'Relative level'], ['Tension pack', 'Pack voltage'], ['RSSI LoRa', 'LoRa RSSI'], ['SNR LoRa', 'LoRa SNR'],
 	['Hivernage', 'Winter mode'], ['Régler le zéro de la sonde', 'Set probe zero'], ['Diagnostic sonde', 'Probe diagnostic'],
-	['Se remplit en hivernage', 'Filling during winter'], ['Eau sous la sonde', 'Water below probe'], ['Courant sonde', 'Probe current'],
+	['Se remplit en hivernage', 'Filling during winter'], ['Eau sous la sonde', 'Water below probe'], ['Courant sonde', 'Probe current'], ['Piles à changer', 'Batteries low'],
 	['Bassin · surveiller un défaut', 'Pond · monitor a fault'],
 	['Silence radio, mesure à vérifier ou seuil de niveau', 'Radio silence, suspect reading or level threshold'],
 	['Actions si le défaut persiste ou si la passerelle devient indisponible', 'Actions if the fault persists or the gateway becomes unavailable'],

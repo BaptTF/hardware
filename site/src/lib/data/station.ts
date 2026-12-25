@@ -1,15 +1,21 @@
 import { bilingual } from '../i18n';
 import type { Assembly } from '$lib/montage';
 
-type View = Assembly & { id: string; title: string; detail: string; ivory?: string[]; version?: 'A' | 'B' };
+type View = Assembly & { id: string; title: string; detail: string; ivory?: string[]; version?: 'A' | 'B'; scan?: Partial<Assembly> };
 const plate = ['plate', 'plateBolts'];
 const kit = ['board', 'sockets', 'stick', 'bolts', ...plate];
 const ports = ['base', 'radio', 'sensorPort', 'solarPort'];
 const localPorts = ['ivory', 'radioIvory', 'sensorPortIvory', 'solarPortIvory'];
 const harness = ['m8', 'probe'];
 const wired = [...kit, ...harness, 'coax', 'feed'];
-const submerged = ['boardB', 'socketsB', 'stick', 'bolts', ...plate, ...ports, 'breather', 'coax', 'feedB', 'loop', 'm8'];
-const place = ['land', 'pond', 'fence', 'siteB'];
+const submerged = ['boardB', 'socketsB', 'stick', 'bolts', ...plate, 'backup', 'radio', 'sensorPort', 'breather', 'coax', 'cells', 'loop'];
+const place = ['land', 'pond', 'posts', 'fence', 'siteB'];
+
+// The 3D scan stands in for the modelled ground and pond.
+export const outdoors = (view: Assembly) => view.groups.includes('land');
+export const scanned = (view: View): View => ({
+	...view, ...view.scan, groups: ['scan', ...view.groups.filter(name => !['land', 'pond', 'oak'].includes(name))]
+});
 
 export const station = bilingual<View[]>(t => [
 	{
@@ -22,36 +28,37 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'bassin', title: t('Le bassin', 'The pond'), groups: ['land', 'pond', 'fence', 'oak'],
+		id: 'bassin', title: t('Le bassin', 'The pond'), groups: ['land', 'pond', 'posts', 'fence', 'oak'],
 		target: [-2, 62, 9], angle: [378, 300, 252], width: 640,
+		scan: { target: [-4, 58, 4], angle: [300, 270, 300], width: 700, fov: 30 },
 		labels: [[t('Trop-plein', 'Overflow'), -142, -35, 71], [t('Arrivée', 'Inlet'), -137, 86, 71], [t('Prise d’eau', 'Intake'), -112, 60, 26], [t('Vannes', 'Valves'), -186, -25, 91], [t('Regard', 'Manhole'), -196, 139, 82], [t('Talus', 'Bank'), 40, 160, 118]],
 		detail: t(
-			'Bassin en béton de 5,94 × 3,75 m et environ 1,50 m de fond, reconstitué d’après les photos du site. Les cotes sont fiables à 2 % près : confirme-les au mètre avant d’étalonner. Entre le fond et le trop-plein, compte environ 90 cm d’eau, soit 20 m³.',
-			'Concrete tank measuring 5.94 × 3.75 m and about 1.50 m deep, rebuilt from photos of the site. Dimensions are accurate to about 2%. Confirm them with a tape measure before calibrating. The overflow sits about 90 cm above the bottom, or 20 m³ of water.'
+			'Bassin en béton de 5,94 × 3,75 m et environ 1,50 m de fond. Le scan 3D confirme à 3 cm près la longueur et la largeur relevées sur photos. Mesure au mètre la profondeur et le trop-plein avant d’étalonner. Entre le fond et le trop-plein, compte environ 90 cm d’eau, soit 20 m³.',
+			'Concrete tank measuring 5.94 × 3.75 m and about 1.50 m deep. The 3D scan matches the length and width taken from photos to within 3 cm. Check the depth and overflow with a tape measure before calibrating. The overflow sits about 90 cm above the bottom, or 20 m³ of water.'
 		)
 	},
 	{
 		id: 'coffret-b', version: 'B', title: t('Coffret · sonde immergée', 'Enclosure · submerged probe'), groups: submerged,
 		target: [30, 29, 4], angle: [19, 460, 86], width: 400,
-		labels: [['M8 · 5 V', -83, -101, 37], ['J4 · AxON', -7, 18, 32], ['ADS1115', 9, 13, 24], [t('J3 · Sonde', 'J3 · Probe'), 4, -23, 32], [t('Bouchon respirant', 'Vent plug'), 37, -62, 24], [t('Sonde 0–2 m', '0–2 m probe'), 125, 5, 36], ['868 MHz', 50, 105, 36]],
+		labels: [[t('4 piles AA', '4 AA cells'), -39, 0, 38], [t('J4 · Piles', 'J4 · Batteries'), -7, 16, 32], ['ADS1115', 9, 13, 24], [t('J3 · Sonde', 'J3 · Probe'), 4, -23, 32], [t('Bouchon respirant', 'Vent plug'), 37, -62, 24], [t('Sonde 0–2 m', '0–2 m probe'), 125, 5, 36], ['868 MHz', 50, 105, 36]],
 		detail: t(
-			'La carte NB-B alimente la sonde en 24 V pendant deux secondes, lit le courant, puis coupe tout. Le tube d’air de la sonde finit dans le coffret, près du dessiccant. Le bouchon à membrane laisse passer l’air, pas la pluie.',
-			'The NB-B board powers the probe at 24 V for two seconds, reads the current, then switches everything off. The probe’s air tube ends inside the enclosure, next to the desiccant. The membrane plug lets air through but keeps rain out.'
+			'Quatre piles AA alimentent la carte NB-B. Elle donne 24 V à la sonde pendant deux secondes, lit le courant, puis coupe tout. Le tube d’air de la sonde finit dans le coffret, près du dessiccant. Le bouchon à membrane laisse passer l’air, pas la pluie.',
+			'Four AA cells power the NB-B board. It gives the probe 24 V for two seconds, reads the current, then switches everything off. The probe’s air tube ends inside the enclosure, next to the desiccant. The membrane plug lets air through but keeps rain out.'
 		)
 	},
 	{
 		id: 'carte-b', version: 'B', title: t('Carte NB-B équipée', 'Populated NB-B board'), groups: ['boardB', 'socketsB', 'stick'],
 		target: [22, 24, -3], angle: [65, 400, 170], width: 132,
-		labels: [['J4 · AxON', -7, 18, 32], ['K1', -6, 5.7, 23], ['U1 · 24 V', -5, -3.3, 30], ['U2 · ADS1115', 9, 13.6, 24], [t('J3 · Sonde', 'J3 · Probe'), 4, -23, 32], ['R1', 7, -7, 22], ['D1', 6, -14.4, 22], ['Heltec V3', 33, 2, 34]],
+		labels: [[t('J4 · Piles', 'J4 · Batteries'), -7, 16, 32], ['K1', 49, 21.6, 23], ['U1 · 24 V', 49, 7.5, 30], ['U3 · 3,3 V'.replace(',', t(',', '.')), 48.5, -4.4, 27], ['U2 · ADS1115', 9, 13.6, 24], [t('J3 · Sonde', 'J3 · Probe'), 4, -23, 32], ['R1', 7, -7, 22], ['D1', 6, -14.4, 22], ['Heltec V3', 33, 2, 34]],
 		detail: t(
-			'Repère les pièces avant de souder, des plus basses aux plus hautes. K1 coupe le 5 V entre deux mesures, U1 fabrique le 24 V et U2 lit le courant de la sonde aux bornes de R1. Utilise la vue dessous pour contrôler les soudures.',
-			'Locate the parts before soldering, lowest first. K1 cuts the 5 V supply between readings, U1 generates 24 V and U2 reads the probe current across R1. Use the bottom view to check the solder joints.'
+			'Repère les pièces avant de souder, des plus basses aux plus hautes. U3 fournit le 3,3 V de la Heltec. K1 coupe la sonde entre deux mesures, U1 fabrique son 24 V et U2 lit le courant de la sonde aux bornes de R1. Utilise la vue dessous pour contrôler les soudures.',
+			'Locate the parts before soldering, lowest first. U3 supplies the Heltec with 3.3 V. K1 cuts the probe supply between readings, U1 generates its 24 V and U2 reads the probe current across R1. Use the bottom view to check the solder joints.'
 		)
 	},
 	{
 		id: 'immergee', version: 'B', title: t('Sonde dans l’eau', 'Probe in the water'), groups: [...place, 'summer', 'column'],
 		target: [-134, 104, -28], angle: [330, 215, 190], width: 216,
-		labels: [[t('Coffret', 'Enclosure'), -161, 33, 150], [t('Sonde', 'Probe'), -147.3, 31.1, 34], [t('69 cm d’eau', '69 cm of water'), -147.3, 20, 53], [t('Trop-plein', 'Overflow'), -142, -35, 71], [t('Arrivée', 'Inlet'), -137, 86, 71]],
+		labels: [[t('Coffret', 'Enclosure'), -161, 33, 162], [t('Sonde', 'Probe'), -147.3, 31.1, 34], [t('69 cm d’eau', '69 cm of water'), -147.3, 20, 53], [t('Trop-plein', 'Overflow'), -142, -35, 71], [t('Arrivée', 'Inlet'), -137, 86, 71]],
 		detail: t(
 			'La sonde pend le long du mur côté vannes, à 26 cm du fond, loin de l’arrivée et de la prise d’eau. Bassin plein, elle mesure environ 69 cm d’eau au-dessus d’elle. Ni potence, ni écho : seul le câble passe le mur.',
 			'The probe hangs along the wall on the valve side, 26 cm above the bottom, away from the inlet and intake. With the pond full, it measures about 69 cm of water above it. No arm and no echo: only the cable crosses the wall.'
@@ -67,16 +74,16 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'station-b', version: 'B', title: t('Station côté vannes', 'Station by the valves'), groups: [...place, 'supportB', 'panelB'],
-		target: [-160, 140, -22], angle: [-360, 170, 240], width: 196,
-		labels: [['AxON', -160, 31, 191], [t('Coffret', 'Enclosure'), -161, 33, 152], [t('Chambre de vannes', 'Valve chamber'), -186, -25, 91]],
+		id: 'station-b', version: 'B', title: t('Station côté vannes', 'Station by the valves'), groups: place,
+		target: [-160, 130, -26], angle: [-360, 170, 240], width: 134,
+		labels: [[t('Coffret', 'Enclosure'), -161, 33, 163], [t('Chambre de vannes', 'Valve chamber'), -186, -25, 91]],
 		detail: t(
-			'Coffret et panneau partagent le poteau du mur côté vannes. Tout se pose et se contrôle depuis l’extérieur de la clôture. La gaine de la sonde est tenue par un serre-câble inox, sans écraser son tube d’air.',
-			'The enclosure and panel share the post on the valve-side wall. Everything can be installed and checked from outside the fence. A stainless grip holds the probe cable without crushing its air tube.'
+			'Le coffret tient seul sur le poteau, sans mât ni panneau. Les piles se changent depuis l’extérieur de la clôture. La gaine de la sonde est tenue par un serre-câble inox, sans écraser son tube d’air.',
+			'The enclosure mounts directly on the post, with no mast or panel. You can change the batteries from outside the fence. A stainless grip holds the probe cable without crushing its air tube.'
 		)
 	},
 	{
-		id: 'pose', version: 'A', title: t('Au bord de l’eau', 'At the water’s edge'), groups: ['land', 'pond', 'fence', 'site', 'echo'],
+		id: 'pose', version: 'A', title: t('Au bord de l’eau', 'At the water’s edge'), groups: ['land', 'pond', 'posts', 'fence', 'site', 'echo'],
 		target: [6, 78, -68], angle: [-270, 420, 258], width: 284,
 		labels: [[t('Coffret', 'Enclosure'), -6, 105, 158], [t('Potence', 'Arm'), -5, 80, 108], [t('Sonde', 'Probe'), -5, 46, 104], [t('Faisceau 60°', '60° beam'), -5, 0, 28]],
 		detail: t(
@@ -85,7 +92,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'solaire', version: 'A', title: t('Station solaire', 'Solar station'), groups: ['land', 'pond', 'fence', 'site', 'support', 'panel'],
+		id: 'solaire', version: 'A', title: t('Station solaire', 'Solar station'), groups: ['land', 'pond', 'posts', 'fence', 'site', 'support', 'panel'],
 		target: [-5, 145, -87], angle: [-340, 195, 300], width: 174,
 		labels: [['AxON', -4, 98, 191], [t('Coffret', 'Enclosure'), -6, 105, 152], [t('Sonde', 'Probe'), -5, 46, 104], [t('Mât', 'Mast'), -1, 102, 168]],
 		detail: t(

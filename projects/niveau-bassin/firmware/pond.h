@@ -53,6 +53,12 @@ inline uint8_t crc8(const uint8_t *p, size_t n) {
   return crc;
 }
 
+// Four AA cells behind a 1 M / 470 k divider. 1.5 V lithium cells start near 7.2 V.
+inline uint16_t cells(uint32_t senseMv) {
+  const uint32_t mv = senseMv * 147 / 47;
+  return mv >= 3000 && mv <= 7400 ? mv : missing;
+}
+
 inline uint16_t axonBattery(uint32_t senseMv) {
   return senseMv >= 1550 && senseMv <= 2150 ? senseMv * 2 : missing;
 }
@@ -118,6 +124,11 @@ struct Reading {
   uint16_t session, sequence, sample, battery;  // sample: mm, or uA in pressure mode
 
   bool inService() const { return mode == field || mode == solar || mode == pressure; }
+  bool powered() const {
+    if (battery == missing) return true;
+    return mode == pressure ? battery >= 3000 && battery <= 7400
+                            : inService() && battery >= 2500 && battery <= 4400;
+  }
   bool plausible() const {
     return sample == missing ||
            (mode == pressure ? sample <= 25000 : mode != radio && measurable(sample));
@@ -145,7 +156,7 @@ struct Receiver {
     auto word = [p](int i) -> uint16_t { return (p[i] << 8) | p[i + 1]; };
     Reading next{Mode(p[2] & 15), word(3), word(5), word(7), word(9)};
     if (!next.plausible()) return false;
-    if (next.battery != missing && (!next.inService() || next.battery < 2500 || next.battery > 4400)) return false;
+    if (!next.powered()) return false;
     if (last.mode && last.session == next.session) {
       const uint16_t delta = next.sequence - last.sequence;
       if (!delta || delta >= 0x8000) return false;

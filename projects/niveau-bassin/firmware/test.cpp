@@ -96,4 +96,14 @@ int main() {
   v.sample = 25001;
   v.encode(p);
   assert(!rx.accept(p, length));
+  assert(cells(1920) == 6005 && cells(900) == missing && cells(2500) == missing);
+  ++v.sequence;
+  v.sample = 4000;
+  v.battery = cells(1920);
+  v.encode(p);
+  assert(rx.accept(p, length) && rx.last.battery == 6005);
+  ++v.sequence;
+  v.battery = 7401;
+  v.encode(p);
+  assert(!rx.accept(p, length));
 }

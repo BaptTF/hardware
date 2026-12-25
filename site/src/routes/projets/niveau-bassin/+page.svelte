@@ -12,30 +12,36 @@
 	import Station from '$lib/components/Station.svelte';
 	import PondBuild from '$lib/components/PondBuild.svelte';
 	import PondPressure from '$lib/components/PondPressure.svelte';
+	import PondChoice from '$lib/components/PondChoice.svelte';
+	import PondCells from '$lib/components/PondCells.svelte';
 	import PondFirmware from '$lib/components/PondFirmware.svelte';
 	import { station as stationByLanguage, stationAnchors } from '$lib/data/station';
 	import { stationImage } from '$lib/data/stationImage';
 	import { solarInputs as solarInputsByLanguage, winter } from '$lib/data/solar';
-	import { BASSIN_BOM as BASSIN_BOMByLanguage, BASSIN_OPEN_QUESTIONS, BASSIN_SCENARIOS, BASSIN_TUTORIAL, BASSIN_TUTORIAL_B, computeBassinScenarioTotal, type BassinScenarioId } from '$lib/data/projects';
+	import { BASSIN_BOM as BASSIN_BOMByLanguage, BASSIN_OPEN_QUESTIONS, BASSIN_SCENARIOS, BASSIN_TUTORIAL, BASSIN_TUTORIAL_B, BASSIN_TUTORIAL_C, BASSIN_TUTORIAL_R, computeBassinScenarioTotal, type BassinScenarioId } from '$lib/data/projects';
+	import { runtime } from '$lib/data/cells';
+	import { versions, type Version } from '$lib/data/solutions';
 	import { checklist } from '$lib/stores/checklist.svelte';
 
 	let notes = $state<Record<string, string>>({});
-	// Start with the version that needs the least care.
-	const submerged = $derived(notes.version !== 'A2');
-	const versions = $derived([
-		['B', t('Sonde immergée', 'Submerged probe'), t('Conseillée · peu d’entretien', 'Recommended · low maintenance')],
-		['A2', t('Ultrasons', 'Ultrasonic'), t('Sans contact avec l’eau', 'No contact with water')]
-	]);
+	const version = $derived(versions.find(id => id === notes.version) ?? 'B');
+	const submerged = $derived(version === 'B' || version === 'R');
+	const switches = $derived([
+		[t('Mesure', 'Sensing'), submerged, [['B', t('Sonde immergée', 'Submerged probe')], ['A2', t('Ultrasons', 'Ultrasonic')]]],
+		[t('Énergie', 'Power'), false, submerged
+			? [['B', t('Piles AA', 'AA batteries')], ['R', t('AA rechargeables', 'Rechargeable AA')]]
+			: [['A2', t('Solaire', 'Solar')], ['C', t('Pack 18650', '18650 pack')]]]
+	] as [string, boolean, [Version, string][]][]);
 	const station = $derived(stationByLanguage[language.current]);
 	const solarInputs = $derived(solarInputsByLanguage[language.current]);
 	const BASSIN_BOM = $derived(BASSIN_BOMByLanguage[language.current]);
-	const questions = $derived(BASSIN_OPEN_QUESTIONS[language.current]);
+	const questions = $derived(BASSIN_OPEN_QUESTIONS[language.current].filter(q => version === 'A2' || !['nb-q4', 'nb-q-solar'].includes(q.id)));
 	const scenarios = $derived(BASSIN_SCENARIOS[language.current]);
-	const steps = $derived((submerged ? BASSIN_TUTORIAL_B : BASSIN_TUTORIAL)[language.current]);
+	const steps = $derived({ B: BASSIN_TUTORIAL_B, R: BASSIN_TUTORIAL_R, A2: BASSIN_TUTORIAL, C: BASSIN_TUTORIAL_C }[version][language.current]);
 
 	const sections = $derived([
 		{ id: 'terrain', label: 'Terrain', icon: Mountain },
-		{ id: 'achats', label: t('Matériel', 'Parts'), icon: Package },
+		{ id: 'achats', label: t('Matériel', 'Parts'), icon: Package, anchors: ['choix'] },
 		{ id: 'comparatifs', label: t('Autonomie', 'Runtime'), icon: Battery },
 		{ id: 'questions', label: t('Carnet', 'Notebook'), icon: ClipboardList },
 		{ id: 'montage', label: t('Vue 3D', '3D view'), icon: Box, anchors: stationAnchors },
@@ -74,14 +80,29 @@
 			nodes: [{ icon: Waves, label: t('Sonde', 'Probe'), value: '4–20 mA' }, { icon: CircuitBoard, label: 'NB-B', value: t('24 V, puis lecture', '24 V, then readout') }, { icon: Cpu, label: 'Heltec V3', value: t('Émission puis veille', 'Transmit, then sleep') }],
 			caption: t('La boucle ne reste allumée que deux secondes par mesure.', 'The loop stays on for only two seconds per reading.')
 		},
-		diagrams[2],
+		{
+			nodes: [{ icon: Battery, label: t('4 piles AA', '4 AA cells'), value: version === 'R' ? t('4,8 V', '4.8 V') : '6 V' }, { icon: Zap, label: t('Multimètre', 'Multimeter'), value: t('Veille en µA', 'Sleep in µA') }, { icon: Cpu, label: 'NB-B', value: t('Profil pression', 'Pressure profile') }],
+			caption: t('Mesure la veille piles seules, USB débranché.', 'Measure sleep current on batteries only, with USB unplugged.')
+		},
 		diagrams[3],
 		{
 			nodes: [{ icon: Zap, label: t('Courant', 'Current'), value: '6,72 mA'.replace(',', t(',', '.')) }, { icon: Waves, label: t('Hauteur', 'Water level'), value: '26 + 34 = 60 cm' }, { icon: Bell, label: t('Alerte', 'Alert'), value: t('Selon la saison', 'Depends on the season') }],
 			caption: t('Hauteur de la membrane, plus l’eau au-dessus d’elle : 12,5 cm par mA.', 'Diaphragm height plus the water above it: 12.5 cm per mA.')
 		},
-		diagrams[5]
-	] : diagrams);
+		{
+			nodes: [{ icon: Waves, label: t('Printemps', 'Spring'), value: t('Remise en eau', 'Refill') }, { icon: Battery, label: version === 'R' ? t('Bloc rechargé', 'Charged pack') : t('Piles neuves', 'New batteries'), value: t('Deux fois par an', 'Twice a year') }, { icon: Bell, label: t('Automne', 'Autumn'), value: t('Vanne et Hivernage', 'Valve and winter mode') }],
+			caption: t('Tout l’entretien se fait à ces deux moments.', 'These two services cover all the maintenance.')
+		}
+	] : version === 'C' ? diagrams.map((diagram, i) => ({
+		2: {
+			nodes: [{ icon: Battery, label: t('Pack 1S2P', '1S2P pack'), value: '6 800 mAh'.replace(' ', t(' ', ',')) }, { icon: Zap, label: t('Multimètre', 'Multimeter'), value: t('Veille en µA', 'Sleep in µA') }, { icon: Cpu, label: 'NB-A', value: t('Profil bassin', 'Pond profile') }],
+			caption: t('Mesure la veille sur le pack seul, USB débranché.', 'Measure sleep current on the pack only, with USB unplugged.')
+		},
+		5: {
+			nodes: [{ icon: Battery, label: 'Pack', value: '3,0–4,2 V'.replaceAll(',', t(',', '.')) }, { icon: Cpu, label: 'Heltec', value: t('Prise JP1', 'JP1 socket') }, { icon: House, label: t('Recharge', 'Charging'), value: t('À la maison', 'At home') }],
+			caption: t('Un seul pack protégé, jamais en même temps que l’USB.', 'One protected pack, never at the same time as USB.')
+		}
+	}[i] ?? diagram)) : diagrams);
 	const radioOptions = $derived([
 		[t('LoRa point à point', 'Point-to-point LoRa'), t('Piste retenue : deux cartes SX1262 et aucune passerelle intermédiaire.', 'Selected design: two SX1262 boards and no intermediate gateway.')],
 		['LoRaWAN', t('Couverture à vérifier ou passerelle locale à ajouter.', 'Check coverage or add a local gateway.')],
@@ -90,7 +111,8 @@
 		[t('4G et LTE-M', '4G and LTE-M'), t('Couverture au bassin non testée et abonnement à prévoir.', 'Coverage at the pond is untested and a subscription is required.')]
 	]);
 	let scenario = $state<BassinScenarioId>('B');
-	$effect(() => { scenario = submerged ? 'B' : 'A2'; });
+	let parts = $state<HTMLElement>();
+	$effect(() => { scenario = version; });
 	const active = $derived(scenarios.find(s => s.id === scenario)!);
 	const items = $derived(BASSIN_BOM.filter(item => item.qtyByScenario[scenario]));
 	const itemIds = $derived(items.map(i => i.id));
@@ -98,12 +120,18 @@
 	const storage = 'hardware-bassin-notes-v1';
 	const illustrations = $derived(submerged
 		? ['hivernage', 'antenne', 'carte-b', 'immergee', 'maison', 'coffret-b', 'station-b']
+		: version === 'C' ? ['bassin', 'antenne', 'sonde', 'ouvert', 'maison', 'ferme', 'pose']
 		: ['bassin', 'antenne', 'sonde', 'alimentation', 'maison', 'ferme', 'solaire']);
 	const callouts = $derived(submerged ? [
 		{ name: '868 MHz', id: 'antenne', x: 545, y: 82, path: 'M545 82L600 42H706', left: 68, top: 0 },
 		{ name: t('Sonde 0–2 m', '0–2 m probe'), id: 'immergee', x: 662, y: 330, path: 'M662 330L752 286H874', left: 83, top: 39 },
-		{ name: 'M8 · 5 V', id: 'coffret-b', x: 128, y: 446, path: 'M128 446L62 386V350', left: 1, top: 50 },
+		{ name: t('4 piles AA', '4 AA cells'), id: 'coffret-b', x: 300, y: 262, path: 'M300 262L170 306H118', left: 2, top: 48 },
 		{ name: 'ADS1115', id: 'carte-b', x: 408, y: 246, path: 'M408 246L262 92H96', left: 10, top: 7 }
+	] : version === 'C' ? [
+		{ name: '868 MHz', id: 'antenne', x: 530, y: 110, path: 'M530 110L585 58H704', left: 68, top: 2 },
+		{ name: 'Heltec V3', id: 'carte', x: 440, y: 312, path: 'M440 312H583L650 227H795', left: 74, top: 30 },
+		{ name: t('Pack 1S2P', '1S2P pack'), id: 'ouvert', x: 262, y: 300, path: 'M262 300L160 336H112', left: 1, top: 53 },
+		{ name: 'A02YYUW', id: 'sonde', x: 640, y: 446, path: 'M640 446L757 398H861', left: 84, top: 58 }
 	] : [
 		{ name: '868 MHz', id: 'antenne', x: 536, y: 98, path: 'M536 98L591 55H704', left: 68, top: 2 },
 		{ name: 'Heltec V3', id: 'carte', x: 447, y: 299, path: 'M447 299H583L650 227H795', left: 74, top: 30 },
@@ -112,6 +140,7 @@
 		{ name: t('Platine PETG', 'PETG plate'), id: 'platine', x: 272, y: 208, path: 'M272 208L176 112H42', left: 5, top: 11 }
 	]);
 	const solar = $derived(winter(notes));
+	const cells = $derived(runtime(notes, version === 'R' ? 'R' : 'B'));
 	const wh = (n: number) => n.toLocaleString(t('fr-FR', 'en-GB'), { maximumFractionDigits: 2 }) + ' Wh';
 	const cadenceMin = $derived(Number(notes.cadence ?? 15));
 	const batteryCount = $derived(Number(notes.pack ?? 2));
@@ -124,7 +153,7 @@
 	const practicalMonths = $derived(theoreticalDays * 0.65 / 30.4);
 	const trials = $derived([t('Sec · SF9', 'Dry · SF9'), t('Après pluie · SF9', 'After rain · SF9'), t('Sec · SF10', 'Dry · SF10'), t('Après pluie · SF10', 'After rain · SF10')]);
 	const fields = $derived([t('Lieu et hauteur', 'Location and height'), t('Envoyés', 'Sent'), t('Reçus', 'Received'), 'RSSI / SNR', t('Pertes consécutives', 'Consecutive losses')]);
-	const keys = $derived([...questionIds, ...solarInputs.map(f => f.id), 'cadence', 'pack', 'sleep', 'charge', 'version', 'fond', 'plein', 'sonde', 'trop', 'bas', 'haut', 'hiver',
+	const keys = $derived([...questionIds, ...solarInputs.map(f => f.id), 'cadence', 'pack', 'sleep', 'charge', 'veille', 'rythme', 'version', 'fond', 'plein', 'sonde', 'trop', 'bas', 'haut', 'hiver',
 		...trials.flatMap((_, i) => fields.map((_, j) => `trial-${i}-${j}`))]);
 	function rate(i: number) {
 		const sent = Number(notes[`trial-${i}-1`]);
@@ -140,11 +169,16 @@
 			...questions.map(q => `[${checklist.isChecked(q.id) ? 'x' : ' '}] ${q.title} : ${notes[q.id] ?? ''}`),
 			...trials.map((title, i) => [title, rate(i), ...fields.map((f, j) => `${f} : ${notes[`trial-${i}-${j}`] ?? ''}`)].join(' · ')),
 			`${submerged ? t('Membrane / trop-plein (cm) :', 'Diaphragm / overflow (cm):') : t('Fond / plein (mm) :', 'Bottom / overflow (mm):')} ${(submerged ? notes.sonde : notes.fond) ?? '—'} / ${(submerged ? notes.trop : notes.plein) ?? '—'} ; ${t('bas / haut (cm) :', 'low / high (cm):')} ${notes.bas ?? '—'} / ${notes.haut ?? '—'}`,
-			`${t('C sans panneau :', 'C battery only:')} ${cadenceMin} min · ${batteryCount * 3400} mAh · ${sleep ?? '—'} µA · ${charge || '—'} mAh/cycle · ${dailyMah ? decimal(dailyMah, 2) : '—'} ${t('mAh/j', 'mAh/day')}`,
+			`${t('Version :', 'Version:')} ${active.name}`,
+			...(submerged ? [cells ? t(`Piles : veille ${cells.sleep} µA, une mesure toutes les ${cells.minutes} min, ${cells.days} jours`,
+				`Batteries: ${cells.sleep} µA sleep current, one reading every ${cells.minutes} min, ${cells.days} days`) : t('Paramètres à corriger', 'Check the inputs')] : version === 'C' ? [
+			`${t('Pack :', 'Pack:')} ${cadenceMin} min · ${batteryCount * 3400} mAh · ${sleep ?? '—'} µA · ${charge || '—'} mAh/cycle · ${dailyMah ? decimal(dailyMah, 2) : '—'} ${t('mAh/j', 'mAh/day')}`
+			] : [
 			t('Simulation décembre · AxON 5 W / 48 Wh · sud 40°', 'December simulation · AxON 5 W / 48 Wh · 40° south'),
 			...solarInputs.map(f => `${f.name} : ${notes[f.id] ?? f.initial + t(' (hypothèse)', ' (assumption)')}`),
 			solar ? t(`Besoin : ${wh(solar.usage)}/j · réserve : ${solar.days} j · bilan mensuel : ${wh(solar.balance)}`,
 				`Demand: ${wh(solar.usage)}/day · reserve: ${solar.days} days · monthly balance: ${wh(solar.balance)}`) : t('Paramètres à corriger', 'Check the inputs')
+			])
 		];
 		const link = document.createElement('a');
 		link.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
@@ -169,21 +203,27 @@
 </script>
 
 <svelte:head>
-	<title>{t('Niveau du bassin LoRa solaire — Hardware Journey', 'Solar LoRa pond level monitor — Hardware Journey')}</title>
-	<meta name="description" content={t('Station solaire LoRa de suivi du niveau d’eau : sonde immergée ou à ultrasons, bilan solaire et intégration Home Assistant.', 'Solar LoRa water level monitor: submerged or ultrasonic probe, solar energy budget and Home Assistant integration.')} />
+	<title>{t('Niveau du bassin LoRa — Hardware Journey', 'LoRa pond level monitor — Hardware Journey')}</title>
+	<meta name="description" content={t('Station LoRa de suivi du niveau d’eau : sonde immergée sur piles ou ultrasons, carte à souder et intégration Home Assistant.', 'LoRa water level monitor: battery-powered submerged probe or ultrasonic sensor, a board to solder and Home Assistant integration.')} />
 </svelte:head>
 
 <!-- Hero -->
 <Guide {steps} {sections} title={t('Niveau du', 'Pond')} accent={t('bassin', 'level')} eyebrow={t(`Station NB-${submerged ? 'B' : 'A'} · Conception`, `NB-${submerged ? 'B' : 'A'} station · Design`)}
-	description={submerged ? t('Station autonome LoRa 868 MHz, pensée pour demander peu d’entretien. Une sonde immergée mesure le niveau, un kit solaire de 5 W l’alimente et la maison reçoit les relevés à 209 m.', 'A standalone 868 MHz LoRa station designed for low maintenance. A submerged probe measures the level, a 5 W solar kit powers it, and the house receives the readings 209 m away.') : t('Station autonome LoRa 868 MHz alimentée par un kit solaire de 5 W. La sonde à ultrasons mesure le niveau du bassin et transmet les relevés jusqu’à la maison, à 209 m.', 'A standalone 868 MHz LoRa station powered by a 5 W solar kit. An ultrasonic sensor measures the water level and sends readings to the house, 209 m away.')}
+	description={submerged ? t('Station autonome LoRa 868 MHz, entretenue au printemps et à l’automne. Une sonde immergée mesure le niveau, quatre piles AA, jetables ou rechargeables, l’alimentent. La maison reçoit les relevés à 209 m.', 'A standalone 868 MHz LoRa station serviced in spring and autumn. A submerged probe measures the level and four AA cells, disposable or rechargeable, power it. The house receives the readings 209 m away.') : version === 'C' ? t('Station autonome LoRa 868 MHz alimentée par un pack 18650, sans panneau. La sonde à ultrasons mesure le niveau du bassin et transmet les relevés jusqu’à la maison, à 209 m.', 'A standalone 868 MHz LoRa station powered by an 18650 pack, with no panel. An ultrasonic sensor measures the water level and sends readings to the house, 209 m away.') : t('Station autonome LoRa 868 MHz alimentée par un kit solaire de 5 W. La sonde à ultrasons mesure le niveau du bassin et transmet les relevés jusqu’à la maison, à 209 m.', 'A standalone 868 MHz LoRa station powered by a 5 W solar kit. An ultrasonic sensor measures the water level and sends readings to the house, 209 m away.')}
 	facts={[{ icon: MapPin, label: t('209 m · +26,7 m', '209 m · +26.7 m') }, { icon: Radio, label: 'LoRa 868 MHz' }]}
-	image={stationImage(submerged ? 'coffret-b' : 'alimentation')} alt={submerged ? t('Coffret NB-B ouvert, sonde de niveau inox à droite, fiche M8 à gauche et antenne LoRa en haut', 'Open NB-B enclosure, stainless level probe on the right, M8 plug on the left and LoRa antenna at the top') : t('Coffret NB-A ouvert, fiche M8 à gauche, antenne LoRa en haut et sonde A02YYUW à droite', 'Open NB-A enclosure, M8 plug on the left, LoRa antenna at the top and A02YYUW probe on the right')}
+	image={stationImage(submerged ? 'coffret-b' : version === 'C' ? 'ouvert' : 'alimentation')} alt={submerged ? t('Coffret NB-B ouvert, sonde de niveau inox à droite, quatre piles AA à gauche et antenne LoRa en haut', 'Open NB-B enclosure, stainless level probe on the right, four AA cells on the left and LoRa antenna at the top') : version === 'C' ? t('Coffret NB-A ouvert, pack 18650 à gauche, antenne LoRa en haut et sonde A02YYUW à droite', 'Open NB-A enclosure, 18650 pack on the left, LoRa antenna at the top and A02YYUW probe on the right') : t('Coffret NB-A ouvert, fiche M8 à gauche, antenne LoRa en haut et sonde A02YYUW à droite', 'Open NB-A enclosure, M8 plug on the left, LoRa antenna at the top and A02YYUW probe on the right')}
 	completion={t('Parcours terminé. Conserve les mesures de référence et surveille les premières semaines de fonctionnement.', 'Guide complete. Keep your reference measurements and monitor the station during its first few weeks.')}>
 	{#snippet options()}
-		<div class="versions" role="group" aria-label={t('Choisir la sonde', 'Choose the probe')}>
-			{#each versions as [id, name, note]}
-				<button type="button" aria-pressed={submerged === (id === 'B')} onclick={() => record('version', id)}><strong>{name}</strong>{note}</button>
+		<div class="versions">
+			{#each switches as [name, probe, choices]}
+				<span>{name}</span>
+				<div role="group" aria-label={name}>
+					{#each choices as [id, label], i}
+						<button type="button" aria-pressed={probe || (i === 1 && name === switches[0][0]) ? submerged === (id === 'B') : version === id} onclick={() => record('version', id)}>{label}</button>
+					{/each}
+				</div>
 			{/each}
+			<a class="text-link" href="#choix">{t('Comparer les 4 versions', 'Compare all 4 versions')}</a>
 		</div>
 	{/snippet}
 	{#snippet annotations()}
@@ -213,7 +253,7 @@
 			{:else}
 				<a class="text-link" href="#eclate">{t('Vue éclatée', 'Exploded view')}</a>
 			{/if}
-			<a class="text-link" href={submerged ? '#station-b' : '#solaire'}>{t('Station installée', 'Installed station')}</a>
+			<a class="text-link" href={submerged ? '#station-b' : version === 'C' ? '#pose' : '#solaire'}>{t('Station installée', 'Installed station')}</a>
 			{#if step.number >= 2}<a class="text-link" href="#firmware">{t('Firmware et étalonnage', 'Firmware and calibration')}</a>{/if}
 			{#if [3, 6, 7].includes(step.number)}<a class="text-link" href="#fabrication">{t('Câblage et fabrication', 'Wiring and fabrication')}</a>{/if}
 			{#if [1, 6, 7].includes(step.number)}
@@ -222,7 +262,7 @@
 			{#if step.number <= 2}
 				<a class="text-link" href="#terrain">{t('Simuler la hauteur des antennes', 'Simulate antenna heights')}</a>
 			{:else if step.number === 3}
-				<a class="text-link" href="#achats">{t('Comparer les quatre scénarios', 'Compare all four scenarios')}</a>
+				<a class="text-link" href="#choix">{t('Comparer les quatre versions', 'Compare all four versions')}</a>
 			{:else if step.number === 4 || step.number === 7}
 				<a class="text-link" href="#comparatifs">{t('Calculer l’autonomie avec ma mesure', 'Calculate runtime from my reading')}</a>
 			{/if}
@@ -232,11 +272,11 @@
 		<div class="reference space-y-6">
 			{#if !saved}<p role="alert">{t('Stockage local indisponible. Exporte le carnet avant de quitter.', 'Local storage unavailable. Export the notebook before leaving.')}</p>{/if}
 			{#if section === 'montage'}
-				<Station version={submerged ? 'B' : 'A'} />
+				<Station version={submerged ? 'B' : 'A'} start={submerged ? 'coffret-b' : version === 'C' ? 'ouvert' : 'alimentation'} />
 			{:else if section === 'fabrication'}
-				{#if submerged}<PondPressure />{:else}<PondBuild />{/if}
+				{#if submerged}<PondPressure rechargeable={version === 'R'} />{:else}<PondBuild packed={version === 'C'} />{/if}
 			{:else if section === 'firmware'}
-				{#key submerged}<PondFirmware {notes} {record} {submerged} />{/key}
+				{#key version}<PondFirmware {notes} {record} {version} />{/key}
 			{:else if section === 'terrain'}
 				<!-- Interactive Elevation Profile -->
 				<section class="panel sheet space-y-5">
@@ -260,6 +300,40 @@
 					{/each}
 				</section>
 			{:else if section === 'achats'}
+				<PondChoice {version} choose={id => record('version', id)} compare={() => { scenario = 'A1'; parts?.scrollIntoView({ behavior: 'smooth' }); }} />
+				<!-- Scenarios & Interactive BOM -->
+				<section class="panel sheet" bind:this={parts}>
+					<h2 class="title">{t('Pièces', 'Parts')} · {active.name}</h2>
+					<p class="lead">{t('Achète d’abord les deux cartes radio, leurs antennes et les câbles d’antenne : environ 68 €. Ils servent à toutes les versions. Le reste attend l’essai radio et la mesure de la veille.', 'Buy the two radio boards, antennas and antenna cables first: about €68. Every version uses them. Everything else can wait for the radio test and the sleep current reading.')} <a class="text-link" href="#fabrication">{t('Câblage et pièces du PCB', 'PCB wiring and parts')}</a>.</p>
+					{#if scenario === 'A1'}
+						<p class="mt-4 font-bold text-[var(--accent-text)]">{t('Comparaison uniquement. Le CN3791 seul ne protège pas contre la charge à froid. Ne pas installer tel quel.', 'For comparison only. The CN3791 alone does not prevent charging in freezing conditions. Do not install as shown.')} <button type="button" class="text-link" onclick={() => scenario = version}>{t('Revenir à ma version', 'Back to my version')}</button></p>
+					{/if}
+					<!-- BOM summary bar -->
+					<div class="summary flex flex-wrap items-center justify-between gap-3">
+						<span class="price">{eur(computeBassinScenarioTotal(scenario))} {t('TTC', 'incl. tax')}</span>
+						{#if scenario === 'A2'}<strong>{t('+ kit à 147 $ US hors frais', '+ US$147 kit before fees')}</strong>{/if}
+						<span>{checklist.countChecked(itemIds)} / {items.length} {t('articles prêts', 'items ready')}</span>
+						{#if checklist.countChecked(itemIds)}<button type="button" class="text-link" onclick={() => checklist.resetKeys(itemIds)}>{t('Tout décocher', 'Clear all')}</button>{/if}
+					</div>
+					<p class="meta mb-4">{t('Sous-total indicatif des lignes en euros. Port renseigné inclus une fois par ligne. Pièces à chiffrer, PCB et mât non inclus. Pour le kit, confirmer port, TVA et disponibilité en France.', 'Indicative subtotal for items priced in euros. Listed shipping is included once per line. Excludes unpriced parts, PCB and mast. Confirm kit shipping, VAT and availability in France.')}</p>
+					<!-- BOM Table -->
+					{#each items as item (item.id)}
+						{@const qty = item.qtyByScenario[scenario]!}
+						<div class="row grid grid-cols-[auto_1fr] gap-4 sm:grid-cols-[auto_1fr_auto]">
+							<input type="checkbox" aria-label={item.name} checked={checklist.isChecked(item.id)} onchange={() => checklist.toggle(item.id)} />
+							<div>
+								{#if item.url}<a class="font-bold text-[var(--ink)] hover:underline" href={item.url} target="_blank" rel="noreferrer">{item.name} ↗</a>{:else}<strong>{item.name}</strong>{/if}
+								<p>{item.role}</p>
+								{#if item.notes}<p class="meta mt-1">{item.notes}</p>{/if}
+								{#if item.status === 'unverified'}<span class="text-sm text-[var(--accent-text)]">{t('Référence à confirmer', 'Verify part number')}</span>{/if}
+							</div>
+							<div class="col-start-2 sm:col-start-3 sm:text-right">
+								<div class="price">{item.unitPrice === null ? t('À chiffrer', 'Price needed') : eur(qty * item.unitPrice + (item.shipping ?? 0))}</div>
+								<div class="meta">× {qty}{item.shipping ? ` · ${t('port', 'shipping')} ${eur(item.shipping)}` : ''}</div>
+							</div>
+						</div>
+					{/each}
+				</section>
 				<section class="panel sheet">
 					<span class="label-mono text-[var(--accent-text)]">{t('Montréal · $ CA avant taxes', 'Montréal · CAD before tax')}</span>
 					<h2 class="title mt-1">{t('Quel coffret pour la platine ?', 'Which enclosure fits the plate?')}</h2>
@@ -291,60 +365,10 @@
 						<p class="mt-3">{t('Pour la NB-A, demande le', 'For the NB-A, ask for the')} <a class="text-link" href="https://www.digikey.ca/en/products/detail/phoenix-contact/1715747/260633">{t('bornier 1715747', '1715747 terminal block')}</a> {t('et le', 'and the')} <a class="text-link" href="https://www.digikey.ca/en/products/detail/kyocera-avx/SR215C104KAR/936830">100 nF X7R SR215C104KAR</a>{t('. Disponibilité locale non confirmée. Chez DigiKey, regroupe les achats pour amortir les', '. Local availability is unconfirmed. At DigiKey, combine orders to spread the')} <a class="text-link" href="https://www.digikey.ca/en/help-support/delivery-information/delivery-time-and-cost">{t('frais de livraison', 'shipping cost')}</a>.</p>
 					</details>
 				</section>
-				<!-- Scenarios & Interactive BOM -->
-				<section class="panel sheet">
-					<h2 class="title">{t('Choisir le matériel', 'Choose the parts')}</h2>
-					<p class="lead">{t('Achète d’abord les deux cartes radio et leurs antennes. Elles servent aux deux versions. Le reste attend le résultat de l’essai sur place.', 'Buy the two radio boards and their antennas first. Both versions use them. Everything else can wait for the field test.')} <a class="text-link" href="#fabrication">{t('Câblage et pièces du PCB', 'PCB wiring and parts')}</a>.</p>
-					<div class="options">
-						{#each scenarios as choice}
-							<button class="button" type="button" aria-pressed={choice === active} onclick={() => scenario = choice.id}>
-								{choice.id} · {choice.name.split(' — ')[1]} · {eur(computeBassinScenarioTotal(choice.id))}{['A2', 'B'].includes(choice.id) ? ' + kit' : ''}
-							</button>
-						{/each}
-					</div>
-					<!-- Active scenario pros/cons -->
-					<h3>{active.badge ?? active.name}</h3>
-					<p class="mt-2">{active.summary}</p>
-					<div class="mt-5 grid gap-6 sm:grid-cols-2">
-						{#each [active.pros, active.cons] as group, i}
-							<div>
-								<strong>{i === 0 ? t('Points forts', 'Strengths') : t('Contraintes', 'Constraints')}</strong>
-								<ul class="mt-2 list-disc space-y-2 pl-5 text-[15px]">{#each group as line}<li>{line}</li>{/each}</ul>
-							</div>
-						{/each}
-					</div>
-					{#if scenario === 'A2' || scenario === 'B'}
-						<p class="mt-4"><a href="#comparatifs" class="text-link">{t('Simuler la réserve d’hiver', 'Simulate winter reserves')}</a> · <a href={scenario === 'B' ? '#coffret-b' : '#alimentation'} class="text-link">{t('Voir le coffret sans batterie interne', 'View the enclosure without an internal battery')}</a></p>
-					{:else if scenario === 'A1'}
-						<p class="mt-4 font-bold text-[var(--accent-text)]">{t('Comparaison uniquement. Le CN3791 seul ne protège pas contre la charge à froid. Ne pas installer tel quel.', 'For comparison only. The CN3791 alone does not prevent charging in freezing conditions. Do not install as shown.')}</p>
-					{/if}
-					<!-- BOM summary bar -->
-					<div class="summary flex flex-wrap items-center justify-between gap-3">
-						<span class="price">{eur(computeBassinScenarioTotal(scenario))} {t('TTC', 'incl. tax')}</span>
-						{#if scenario === 'A2' || scenario === 'B'}<strong>{t('+ kit à 147 $ US hors frais', '+ US$147 kit before fees')}</strong>{/if}
-						<span>{checklist.countChecked(itemIds)} / {items.length} {t('articles prêts', 'items ready')}</span>
-						{#if checklist.countChecked(itemIds)}<button type="button" class="text-link" onclick={() => checklist.resetKeys(itemIds)}>{t('Tout décocher', 'Clear all')}</button>{/if}
-					</div>
-					<p class="meta mb-4">{t('Sous-total indicatif des lignes en euros. Port renseigné inclus une fois par ligne. Pièces à chiffrer, PCB et mât non inclus. Pour le kit, confirmer port, TVA et disponibilité en France.', 'Indicative subtotal for items priced in euros. Listed shipping is included once per line. Excludes unpriced parts, PCB and mast. Confirm kit shipping, VAT and availability in France.')}</p>
-					<!-- BOM Table -->
-					{#each items as item (item.id)}
-						{@const qty = item.qtyByScenario[scenario]!}
-						<div class="row grid grid-cols-[auto_1fr] gap-4 sm:grid-cols-[auto_1fr_auto]">
-							<input type="checkbox" aria-label={item.name} checked={checklist.isChecked(item.id)} onchange={() => checklist.toggle(item.id)} />
-							<div>
-								{#if item.url}<a class="font-bold text-[var(--ink)] hover:underline" href={item.url} target="_blank" rel="noreferrer">{item.name} ↗</a>{:else}<strong>{item.name}</strong>{/if}
-								<p>{item.role}</p>
-								{#if item.notes}<p class="meta mt-1">{item.notes}</p>{/if}
-								{#if item.status === 'unverified'}<span class="text-sm text-[var(--accent-text)]">{t('Référence à confirmer', 'Verify part number')}</span>{/if}
-							</div>
-							<div class="col-start-2 sm:col-start-3 sm:text-right">
-								<div class="price">{item.unitPrice === null ? t('À chiffrer', 'Price needed') : eur(qty * item.unitPrice + (item.shipping ?? 0))}</div>
-								<div class="meta">× {qty}{item.shipping ? ` · ${t('port', 'shipping')} ${eur(item.shipping)}` : ''}</div>
-							</div>
-						</div>
-					{/each}
-				</section>
+			{:else if section === 'comparatifs' && submerged}
+				<PondCells {notes} {record} version={version === 'R' ? 'R' : 'B'} />
 			{:else if section === 'comparatifs'}
+				{#if version === 'A2'}
 				<section class="panel sheet">
 					<h2 class="title">{t('Le solaire passera-t-il l’hiver ?', 'Will solar power last through winter?')}</h2>
 					<p class="lead">{t('AxON 5 W et batterie de 48 Wh. Remplace les exemples par tes relevés. Mets 100 % pour un panneau dégagé, 25 % si les arbres bloquent trois quarts de l’énergie. Le gel et la neige peuvent empêcher toute recharge pendant plusieurs jours.', 'AxON 5 W and 48 Wh battery. Replace the examples with your measurements. Enter 100% for an unobstructed panel or 25% if trees block three quarters of the energy. Frost and snow may prevent charging for days.')}</p>
@@ -380,16 +404,17 @@
 					<p class="meta mt-2">{t('Ce calcul ne simule ni la météo jour par jour ni le vieillissement. L’orientation à 60° de l’ancienne étude ne correspond pas au support BK102. Charge uniquement de 0 à 45 °C ; la sortie peut se couper sous −15 °C.', 'This calculation does not model daily weather or ageing. The 60° angle from the earlier study does not match the BK102 bracket. Charge only from 0 to 45 °C. Output may shut off below −15 °C.')}</p>
 					<div class="options">
 						<a class="button primary" href="#etape-4">{t('Mesurer sur 24 h', 'Measure over 24 h')}</a>
-						<a class="button" href={submerged ? '#station-b' : '#solaire'}>{t('Voir la pose', 'View installation')}</a>
+						<a class="button" href="#solaire">{t('Voir la pose', 'View installation')}</a>
 						<a class="button" href="#questions">{t('Carnet et export', 'Notebook and export')}</a>
 					</div>
 					<SolarChart />
 				</section>
+				{:else}
 				<!-- Radio, sensors & autonomy calculator -->
 				<section class="panel sheet">
 					<!-- Interactive autonomy calculator -->
-					<h2 class="title">{t('C · Alternative sans solaire', 'C · Battery-only alternative')}</h2>
-					<p class="lead">{t('Simulation indépendante, uniquement pour le pack branché sur JP1. Mesure le courant en série côté batterie, USB et solaire absents. Débranche avant de changer de calibre. Ne place jamais l’ampèremètre entre les bornes du pack.', 'Separate simulation for the pack on JP1 only. Measure current in series on the battery side with USB and solar disconnected. Disconnect power before switching ranges. Never place an ammeter across the pack terminals.')}</p>
+					<h2 class="title">{t('Combien de temps le pack tiendra-t-il ?', 'How long will the pack last?')}</h2>
+					<p class="lead">{t('Pour le pack 18650 branché sur JP1. Mesure le courant en série côté batterie, USB et solaire absents. Débranche avant de changer de calibre. Ne place jamais l’ampèremètre entre les bornes du pack.', 'For the 18650 pack on JP1. Measure current in series on the battery side with USB and solar disconnected. Disconnect power before switching ranges. Never place an ammeter across the pack terminals.')}</p>
 					<h3 class="mt-6">{t('Une mesure toutes les…', 'Take a reading every…')}</h3>
 					<div class="options">
 						{#each [5, 15, 30, 60] as minutes}
@@ -415,13 +440,13 @@
 					<p class="mt-3">{t('À 15 min et 0,033 mAh par réveil, le pack de 6 800 mAh avec 35 % de réserve tient environ 198 jours si la veille atteint 800 µA. Pour viser un an, reste sous 373 µA dans ces hypothèses. Mesure avant de choisir la fréquence d’entretien.', 'At 15-minute intervals and 0.033 mAh per wake-up, a 6,800 mAh pack with 35% reserve lasts about 198 days if sleep current reaches 800 µA. For a year under these assumptions, stay below 373 µA. Measure before deciding on a service interval.')}</p>
 					<a href="#ouvert" class="text-link mt-3 inline-block">{t('Voir la version sur pack', 'View the battery-only version')}</a>
 				</section>
-				<!-- Solar chart -->
+				{/if}
 			{:else}
 				<!-- Open questions checklist -->
 				<section class="panel sheet">
 					<h2 class="title">{t('Carnet de terrain', 'Field notebook')}</h2>
 					<p class="lead">{t('Note tes observations et coche chaque point vérifié. Les réponses restent dans ce navigateur.', 'Record your observations and tick each item as you verify it. Your answers stay in this browser.')}</p>
-					<div class="summary">{checklist.countChecked(questionIds)} / {questions.length} {t('points vérifiés', 'items checked')}</div>
+					<div class="summary">{checklist.countChecked(questions.map(q => q.id))} / {questions.length} {t('points vérifiés', 'items checked')}</div>
 					<div class="flex flex-wrap gap-4 items-center">
 						<button type="button" class="button primary" onclick={download}><Download size={16}/>{t('Exporter le carnet', 'Export notebook')}</button>
 						<a href="#firmware" class="text-link">{t('Cotes et seuils', 'Dimensions and thresholds')}</a>
@@ -455,11 +480,12 @@
 </Guide>
 
 <style>
-	.versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 440px; margin-top: 24px; }
-	.versions button { display: grid; gap: 2px; text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); font-size: 13px; color: var(--body); }
-	.versions strong { font-size: 15px; color: var(--ink); }
-	.versions button:hover, .versions [aria-pressed=true] { border-color: var(--accent); background: var(--tint); }
-	.versions [aria-pressed=true] strong { color: var(--accent-text); }
+	.versions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: center; max-width: 440px; margin-top: 22px; font-size: 14px; }
+	.versions > span { color: var(--muted); font-weight: 650; }
+	.versions div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); }
+	.versions button { padding: 7px 8px; border-radius: 8px; font-weight: 700; color: var(--body); }
+	.versions button:hover, .versions [aria-pressed=true] { background: var(--tint); color: var(--accent-text); }
+	.versions a { grid-column: 2; justify-self: start; }
 	.station-link { display: flex; gap: 8px; flex-direction: column; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 20px; }
 	.station-link img { width: 100%; max-height: 300px; object-fit: contain; }
 	.station-link span { display: flex; align-items: center; gap: 6px; color: var(--accent-text); font-weight: 750; font-size: 14px; }

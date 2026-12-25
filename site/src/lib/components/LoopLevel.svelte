@@ -1,12 +1,9 @@
 <script lang="ts">
 	import { decimal, t } from '$lib/stores/language.svelte';
+	import { drained, loop, overflow, probe } from '$lib/data/level';
 
-	// Heights in cm above the bottom, estimated from the photos.
-	const probe = 26, overflow = 95, drained = 11;
 	let water = $state(60);
-	const above = $derived(Math.max(0, water - probe));
-	const current = $derived(4 + above * 0.08);
-	const dry = $derived(above < 1.5);
+	const { above, current, dry } = $derived(loop(water));
 	const y = (cm: number) => 202 - cm * 1.6;
 	const marks = $derived([
 		[overflow, t('Trop-plein', 'Overflow')], [probe, t('Membrane', 'Diaphragm')], [drained, t('Vanne ouverte', 'Valve open')]

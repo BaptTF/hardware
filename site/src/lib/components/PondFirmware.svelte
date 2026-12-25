@@ -2,6 +2,7 @@
 	import { t } from '$lib/stores/language.svelte';
 	import { englishYaml } from '$lib/data/firmware';
 	import { Download } from '@lucide/svelte';
+	import type { Version } from '$lib/data/solutions';
 	import { stationFile } from '$lib/data/stationImage';
 	import CodeBlock from './CodeBlock.svelte';
 	import receiver from '../../../../projects/niveau-bassin/firmware/maison.yaml?raw';
@@ -10,7 +11,9 @@
 	import ini from '../../../../projects/niveau-bassin/firmware/platformio.ini?raw';
 	import alert from '../../../../projects/niveau-bassin/firmware/alerte.yaml?raw';
 
-	let { notes, record, submerged }: { notes: Record<string, string>; record: (key: string, value: string) => void; submerged: boolean } = $props();
+	let { notes, record, version }: { notes: Record<string, string>; record: (key: string, value: string) => void; version: Version } = $props();
+	const submerged = $derived(version === 'B' || version === 'R');
+	const packed = $derived(version === 'C');
 	const thresholds = $derived([['bas', t('Seuil bas (cm d’eau)', 'Low threshold (cm of water)')], ['haut', t('Seuil haut (cm d’eau)', 'High threshold (cm of water)')]]);
 	const fields = $derived(submerged ? [
 		['sonde', t('Fond → membrane (cm)', 'Bottom → diaphragm (cm)')], ['trop', t('Fond → trop-plein (cm)', 'Bottom → overflow (cm)')],
@@ -24,22 +27,24 @@
 		? first > 0 && full > first && full <= first + 200 && low > first && low < high && high <= full && refill > first && refill <= full
 		: Number.isInteger(first) && Number.isInteger(full) && full > 30 && first > full && first <= 4500 && low > 0 && low < high && high <= (first - full) / 10);
 	const settings = $derived<Record<string, number>>(submerged
-		? { sonde_cm: first, trop_plein_cm: full, bas_cm: low, haut_cm: high, hiver_cm: refill }
+		? { sonde_cm: first, trop_plein_cm: full, bas_cm: low, haut_cm: high, hiver_cm: refill, piles_mv: version === 'R' ? 4200 : 4500 }
 		: { fond_mm: first, plein_mm: full, bas_cm: low, haut_cm: high });
 	const template = $derived(t(receiver, englishYaml(receiver)));
-	const yaml = $derived(valid ? template.replace(/^(  (\w+_[cm]m): )"[^"]*"/gm, (line, start: string, key: string) =>
+	const yaml = $derived(valid ? template.replace(/^(  (\w+_(?:[cm]m|mv)): )"[^"]*"/gm, (line, start: string, key: string) =>
 		key in settings ? `${start}"${settings[key]}"` : line) : template);
 	const profiles = $derived(submerged ? [
 		['radio', t('Essai sans sonde', 'Test without probe'), t('USB seul · compteur et qualité radio, aucun niveau.', 'USB only · counter and radio quality, no level.')],
 		['pression-banc', t('Essai avec sonde', 'Test with probe'), t('USB seul · une mesure par minute, courant en µA.', 'USB only · one reading per minute, current in µA.')],
-		['pression', t('Sur site', 'On site'), t('AxON 5 V · une mesure toutes les 15 min, niveau et alertes après étalonnage.', 'AxON 5 V · one reading every 15 min, level and alerts after calibration.')],
-		['pression-mesure', t('Sur site + tension', 'On site + voltage'), t('Comme « Sur site », avec la tension de la V50 lue sur J4.', 'Same as “On site”, plus the V50 voltage read on J4.')]
+		['pression', t('Sur site', 'On site'), t('Piles AA · une mesure toutes les 30 min, niveau et alertes après étalonnage.', 'AA batteries · one reading every 30 min, level and alerts after calibration.')]
 	] : [
 		['radio', t('Essai sans capteur', 'Test without sensor'), t('USB seul · compteur et qualité radio, aucune hauteur.', 'USB only · counter and radio quality, no level.')],
 		['banc', t('Essai avec capteur', 'Test with sensor'), t('USB seul · médiane en mm, hauteur désactivée.', 'USB only · median in mm, level disabled.')],
-		['solaire', t('Solaire', 'Solar'), t('AxON 5 V · hauteur et seuils après calibration, sans mesure de batterie.', 'AxON 5 V · level and thresholds after calibration, no battery measurement.')],
-		['solaire-mesure', t('Solaire + tension', 'Solar + voltage'), t('AxON 5 V et fil de mesure vérifié sur GPIO4.', 'AxON 5 V and verified sense wire on GPIO4.')],
-		['bassin', t('Pack seul', 'Battery only'), t('Pack 1S seul · mesure, tension et seuils après calibration.', '1S pack only · readings, voltage and thresholds after calibration.')]
+		...(packed ? [
+			['bassin', t('Pack seul', 'Battery only'), t('Pack 1S seul · mesure, tension et seuils après calibration.', '1S pack only · readings, voltage and thresholds after calibration.')]
+		] : [
+			['solaire', t('Solaire', 'Solar'), t('AxON 5 V · hauteur et seuils après calibration, sans mesure de batterie.', 'AxON 5 V · level and thresholds after calibration, no battery measurement.')],
+			['solaire-mesure', t('Solaire + tension', 'Solar + voltage'), t('AxON 5 V et fil de mesure vérifié sur GPIO4.', 'AxON 5 V and verified sense wire on GPIO4.')]
+		])
 	]);
 	let selected = $state(0);
 	const files = $derived([
@@ -50,7 +55,7 @@
 <section class="sheet panel space-y-4">
 	<span class="label-mono">NB-{submerged ? 'B' : 'A'} {t('· Deux cartes, deux programmes', '· Two boards, two programs')}</span>
 	<h2 class="title">{t('Tester la liaison avant de mesurer l’eau', 'Test the link before measuring water level')}</h2>
-	<p>{t('Débranche entièrement le faisceau solaire et le pack avant de connecter l’USB. Programme le récepteur en premier : les anciens fichiers ne reconnaissent pas les nouveaux profils. Fixe les antennes 868 MHz avant toute alimentation.', 'Disconnect the entire solar harness and battery pack before connecting USB. Program the receiver first: older files do not recognise the newer profiles. Attach the 868 MHz antennas before applying power.')}</p>
+	<p>{t('Une seule alimentation à la fois : retire les piles, le pack ou le faisceau solaire avant de connecter l’USB. Programme le récepteur en premier : les anciens fichiers ne reconnaissent pas les nouveaux profils. Fixe les antennes 868 MHz avant toute alimentation.', 'Use one power source at a time: remove the batteries, pack or solar harness before connecting USB. Program the receiver first: older files do not recognise the newer profiles. Attach the 868 MHz antennas before applying power.')}</p>
 	<div class="flex gap-4 items-center flex-wrap">
 		<a href={stationFile('NB-A-firmware.zip')} download class="button primary"><Download size={17}/>{t('Télécharger les sources', 'Download source files')}</a>
 		<a href="#fabrication" class="text-link">{t('Vérifier le câblage', 'Check wiring')}</a>
@@ -74,13 +79,10 @@
 	{:else if submerged && selected === 1}
 		<p>{t('Hors tension, branche la sonde sur J3 et laisse J4 vide. Dans l’air, attends environ 4 000 µA. Sous 60 cm d’eau, environ 8 800 µA.', 'With power off, connect the probe to J3 and leave J4 empty. In air, expect about 4,000 µA. Under 60 cm of water, about 8,800 µA.')} <code>uA=0</code> {t('signale un câble coupé,', 'means a cut cable,')} <code>uA=65535</code> {t('un convertisseur ADS1115 qui ne répond pas.', 'an ADS1115 converter that does not respond.')}</p>
 	{:else if submerged}
-		<p>{t('Retire l’USB et laisse JP1 vide. Branche le', 'Unplug USB and leave JP1 empty. Connect the')} <a class="text-link" href="#fabrication">{t('faisceau AxON sur J4', 'AxON harness to J4')}</a>{t(', puis la fiche M8. Vérifie le profil « Pression » et un relevé environ toutes les 15 min.', ', then the M8 plug. Check for the “Pressure” profile and a reading roughly every 15 min.')}</p>
-		{#if selected === 3}
-			<p>{t('À n’utiliser qu’après avoir mesuré 1,6 à 2,1 V entre le fil jaune et le noir. Le programme double cette valeur et ignore celles hors de 1,55 à 2,15 V.', 'Only use this after measuring 1.6–2.1 V between the yellow and black wires. The program doubles that value and ignores readings outside 1.55–2.15 V.')}</p>
-		{/if}
+		<p>{t('Retire l’USB, laisse JP1 vide et installe les piles sur J4. Vérifie le profil « Pression », la tension des piles et un relevé toutes les 30 min.', 'Unplug USB, leave JP1 empty and connect the batteries to J4. Check for the “Pressure” profile, the battery voltage and a reading every 30 min.')}</p>
 	{:else if selected === 1}
 		<p>{t('Hors tension, branche la sonde. À chaque réveil, trois trames UART valides sont attendues en 2,5 s. Essaie une cible plane à 30, 60 puis 100 cm : attends environ 300, 600 et 1 000 mm.', 'With power off, connect the probe. On each wake-up, the firmware expects three valid UART frames within 2.5 s. Try a flat target at 30, 60 and 100 cm. Expect about 300, 600 and 1,000 mm.')} <code>65535</code> {t('indique une donnée absente, jamais une cuve vide. Vérifie Ve, GND et le sens TX → GPIO18 si la mesure manque.', 'means a missing reading, never an empty pond. Check Ve, GND and the TX → GPIO18 connection if no reading arrives.')}</p>
-	{:else if selected === 2 || selected === 3}
+	{:else if !packed && selected >= 2}
 		<p>{t('Retire l’USB. Laisse JP1 vide. Raccorde le', 'Unplug USB. Leave JP1 empty. Connect the')} <a class="text-link" href="#fabrication">{t('faisceau 5 V AxON', 'AxON 5 V harness')}</a>{t('. Vérifie « Solaire » puis un relevé environ toutes les 15 min.', '. Check for solar mode and a reading roughly every 15 min.')}</p>
 		{#if selected === 2}
 			<p>{t('Blanc et jaune isolés séparément. « Tension pack » inconnue est normal : la sortie régulée à 5 V ne mesure pas l’état de la batterie.', 'Insulate white and yellow separately. An unknown pack voltage is normal: the regulated 5 V output does not indicate battery state.')}</p>
@@ -125,8 +127,8 @@
 	{/if}
 	<h3>{t('04 · Intégrer à Home Assistant', '04 · Connect to Home Assistant')}</h3>
 	<p>{t('Dans Paramètres → Appareils et services → ESPHome, ajoute', 'Under Settings → Devices & services → ESPHome, add')} <code>bassin-maison.local</code> {t('ou son IP et la clé API. Contrôle le profil, le compteur, le RSSI et le SNR.', 'or its IP address and the API key. Check the profile, counter, RSSI and SNR.')} {submerged ? t('Le niveau part du fond du bassin.', 'The level starts from the bottom of the pond.') : t('En profil Solaire ou Bassin, la hauteur vaut (fond − distance) ÷ 10.', 'In solar or pond mode, level = (bottom − distance) ÷ 10.')} {t('Le pourcentage mesure une hauteur, pas un volume.', 'The percentage represents height, not volume.')}</p>
-	<p>{t('Copie', 'Copy')} <code>alerte.yaml</code> {t('dans', 'into')} <code>config/blueprints/automation/bassin/</code> {t('sur Home Assistant. Recharge les automatisations. Dans Paramètres → Automatisations et scènes, crée une automatisation à partir du plan pour chaque défaut : silence, mesure à vérifier, derniers niveaux bas et haut, et remplissage en hivernage avec la sonde immergée. Sélectionne les actions de notification et de retour. Ajoute un seuil de tension séparé après étalonnage du pack.', 'in Home Assistant. Reload automations. Under Settings → Automations & scenes, create an automation from the blueprint for each fault: radio silence, suspect reading, last levels low and high, and filling during winter with the submerged probe. Select notification and recovery actions. Add a separate voltage threshold after calibrating the pack.')}</p>
-	<p>{t('En mode banc, débranche la sonde hors tension puis redémarre : attends un défaut, pas zéro cm. Pour tester le silence rapidement, règle', 'In bench mode, disconnect power, unplug the probe and restart. Expect a fault, not zero cm. For a quick radio silence test, set')} <code>silence: 3min</code> {t('sur le récepteur, vérifie une réception puis coupe l’émetteur. Après rétablissement, remets', 'on the receiver, confirm reception, then turn off the transmitter. Once reception resumes, restore')} <code>60min</code> {t('avant le passage à 15 minutes. Les deux indicateurs de seuil conservent le dernier état connu en cas de défaut.', 'before switching to 15-minute intervals. Both threshold indicators retain their last known state during a fault.')}</p>
+	<p>{t('Copie', 'Copy')} <code>alerte.yaml</code> {t('dans', 'into')} <code>config/blueprints/automation/bassin/</code> {t('sur Home Assistant. Recharge les automatisations. Dans Paramètres → Automatisations et scènes, crée une automatisation à partir du plan pour chaque défaut : silence, mesure à vérifier, derniers niveaux bas et haut, et, avec la sonde immergée, remplissage en hivernage et piles à changer. Sélectionne les actions de notification et de retour. Ajoute un seuil de tension séparé après étalonnage du pack.', 'in Home Assistant. Reload automations. Under Settings → Automations & scenes, create an automation from the blueprint for each fault: radio silence, suspect reading, last levels low and high, and, with the submerged probe, filling during winter and batteries low. Select notification and recovery actions. Add a separate voltage threshold after calibrating the pack.')}</p>
+	<p>{t('En mode banc, débranche la sonde hors tension puis redémarre : attends un défaut, pas zéro cm. Pour tester le silence rapidement, règle', 'In bench mode, disconnect power, unplug the probe and restart. Expect a fault, not zero cm. For a quick radio silence test, set')} <code>silence: 3min</code> {t('sur le récepteur, vérifie une réception puis coupe l’émetteur. Après rétablissement, remets', 'on the receiver, confirm reception, then turn off the transmitter. Once reception resumes, restore')} <code>3h</code> {t('avant la pose. Les deux indicateurs de seuil conservent le dernier état connu en cas de défaut.', 'before installation. Both threshold indicators retain their last known state during a fault.')}</p>
 	<p class="meta">{t('L’archive contient les sources originales en français.', 'The ZIP contains the original French sources. For English display names, use the YAML files below. Keep existing entity names when updating an installation.')}</p>
 	{#each files as [name, code]}
 		<details><summary>{name}{name === 'maison.yaml' && valid ? t(' · personnalisé', ' · customised') : ''}</summary>

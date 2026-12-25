@@ -16,7 +16,6 @@ from wiring import (
     COPING,
     DETAIL,
     MAST,
-    MAST_B,
     METRE,
     PROBE,
     SOUTH,
@@ -328,11 +327,12 @@ def disc(x, y, dx, dy, m=orange):
     box(x + dx / 2, y + dy / 2, 22.6, w, d, 5, m, 0.8)
 
 
-def tvs(x, y):
+def diode(x, y, flip=False):
+    """DO-41 body, 10.16 mm between leads. The band marks the cathode."""
     leads((x, y), (x + 10.16, y), h=1.6)
     cyl(x + 5.08, y, 20.2, 0.36, 10.4, tin).rotation_euler.y = pi / 2
     cyl(x + 5.08, y, 20.2, 1.35, 5.2, black, 0.15).rotation_euler.y = pi / 2
-    cyl(x + 3.4, y, 20.2, 1.38, 0.9, rim).rotation_euler.y = pi / 2
+    cyl(x + (6.76 if flip else 3.4), y, 20.2, 1.38, 0.9, rim).rotation_euler.y = pi / 2
 
 
 def pcb():
@@ -359,24 +359,34 @@ def pcb():
     headers()
     for i in range(3):
         terminal_block(-1 + i * 5.08, -23.4)
+    for i in range(4):
         terminal_block(-7.4, 23 - i * 5.08, -pi / 2)
     brown = material("784924")
     resistor(3.5, -7, [brown, black, black, black, black])
     resistor(3.5, -3.6, [brown, black, red, gold])
-    resistor(-2.5, 30.8, [orange, orange, brown, gold])
-    resistor(17.3, -11.6, [brown, black, orange, gold], False)
-    disc(-11.1, -10.3, 5, 0)
+    resistor(44.1, 26, [orange, orange, brown, gold])
+    resistor(46.2, 0, [teal, blue, brown, gold])
+    resistor(17.3, -11.6, [brown, black, teal, gold], False)
+    leads((16.79, -22.2), (14.25, -22.2), h=1)
+    cyl(16.79, -22.2, 22.4, 1.25, 6.3, blue, 0.12)
+    disc(51.9, 16.3, -5, 0)
     disc(15.3, -2.4, 0, -5)
     disc(14.25, -19, 0, 5)
-    disc(-3, -9, 0, -5)
-    tvs(1.2, -14.4)
-    tvs(3, -10.7)
-    leads((-9.8, 7), (-9.8, 4.46), (-2.18, 4.46), (-2.18, 7), h=1.5)
-    box(-6, 5.73, 21.1, 6.4, 4.58, 3.65, black, 0.25)
-    cyl(-8.4, 7.2, 22.95, 0.45, 0.08, rim)
-    leads(*((-8.8 + i * 2.54, -5) for i in range(4)), h=1)
-    box(-4.99, -3.3, 24, 11.6, 6, 10.16, black, 0.3)
-    label(-4.99, -3.3, 29.13, "24 V", 2.2)
+    disc(54.7, 7, 0, 5)
+    disc(46, -11.6, 5, 0)
+    disc(53.2, -16.7, -5, 0)
+    diode(1.2, -14.4)
+    diode(3, -10.7)
+    diode(-11, 1, True)
+    diode(-11, -3, True)
+    leads((45.6, 22.9), (45.6, 20.36), (53.22, 20.36), (53.22, 22.9), h=1.5)
+    box(49.41, 21.63, 21.1, 6.4, 4.58, 3.65, black, 0.25)
+    cyl(47, 23.1, 22.95, 0.45, 0.08, rim)
+    leads(*((47.2, 11.3 - i * 2.54) for i in range(4)), h=1)
+    box(49.06, 7.5, 24, 6, 11.6, 10.16, black, 0.3)
+    label(49.06, 7.5, 29.13, "24 V", 2.2, white, pi / 2)
+    leads(*((46 + i * 2.54, -4.4) for i in range(3)), h=4)
+    cyl(48.54, -4.4, 24.6, 2.35, 4.6, black, 0.2)
     leads(*((16, 25 - i * 2.54) for i in range(10)), h=5)
     box(16, 13.57, 19.85, 2.5, 25.4, 2.5, black, 0.1)
     box(8.8, 13.57, 21.9, 17.2, 28, 1.6, module, 0.2)
@@ -474,8 +484,22 @@ def outdoor():
     cyl(37, -57.4, 24, 8, 4.4, rubber, 0.5, 6, True)
     cyl(37, -60.4, 24, 6.6, 2, black, 0.4, 32, True)
     cyl(37, -49.6, 24, 8, 3.4, rubber, 0.4, 6, True)
-    box(-57, 4, 15, 19, 46, 9, white, 3)
-    label(-57, 4, 19.6, "SILICA GEL", 4, ink, pi / 2)
+    box(-38, -41, 15, 46, 16, 9, white, 3)
+    label(-38, -41, 19.6, "SILICA GEL", 4, ink)
+    group("cells")
+    box(-39, 0, 23.5, 31, 57, 3, black, 0.6)
+    for y in (-27.5, 27.5):
+        box(-39, y, 23.5, 31, 2, 27, black, 0.6)
+    for x in (-46.4, -31.6):
+        for z in (16.9, 30.1):
+            flip = 1 if (x < -39) == (z < 23) else -1
+            cyl(x, -flip * 2, z, 7, 44, cell, 0.5, 32, True)
+            cyl(x, flip * 22, z, 7, 4, gold, 0.5, 32, True)
+            cyl(x, flip * 25, z, 2.6, 2.4, steel, 0.2, 20, True)
+    for y in (-15, 15):
+        box(-39, y, 37.9, 33.5, 9.8, 1.4, rubber, 0.5)
+        for x in (-55.6, -22.4):
+            box(x, y, 23.6, 1.4, 9.8, 27.2, rubber, 0.5)
     group("loop")
     cyl(125, 58.5, 22, 6.5, 9, rubber, 0.8, 32, True)
     cyl(125, 5, 22, 13, 98, silver, 0.8, 48, True)
@@ -795,30 +819,6 @@ def tank():
         0.35,
         white,
     )
-    fence = survey["fence"]
-    cx, cy = fence["corner"]
-    posts = [(px, s * cy) for px in fence["long"] for s in (-1, 1)]
-    posts += [(s * (cx + 0.02), py) for py in fence["short"] for s in (-1, 1)]
-    posts += [(i * cx, j * cy) for i in (-1, 1) for j in (-1, 1)]
-    for px, py in posts:
-        sx, sy = (1 if px > 0 else -1), (1 if py > 0 else -1)
-        if abs(py) == cy:
-            slab(px - 0.02, px + 0.02, py + sy * 0.016, py + sy * 0.02, -0.02, fence["post"], galvanised)
-            slab(px - 0.02, px - 0.016, py - 0.02, py + 0.02, -0.02, fence["post"], galvanised)
-        else:
-            slab(px + sx * 0.016, px + sx * 0.02, py - 0.02, py + 0.02, -0.02, fence["post"], galvanised)
-            slab(px - 0.02, px + 0.02, py - 0.02, py - 0.016, -0.02, fence["post"], galvanised)
-    d, top = fence["brace"], fence["height"]
-    rods(
-        [
-            (pond(*foot, 0), pond(i * cx, j * cy, 1.12))
-            for i in (-1, 1)
-            for j in (-1, 1)
-            for foot in ((i * (cx - d), j * cy), (i * cx, j * (cy - d)))
-        ],
-        0.75,
-        galvanised,
-    )
     chamber = survey["chamber"]
     (a, b), (c, d), (z0, z1) = chamber["x"], chamber["y"], chamber["z"]
     slab(a + 0.05, b, c + 0.05, d - 0.05, -1.3, z0 - 0.01, block)
@@ -850,6 +850,31 @@ def tank():
         ),
     ]:
         cable([pond(*p) for p in points], r * METRE, m)
+    group("posts")
+    fence = survey["fence"]
+    cx, cy = fence["corner"]
+    posts = [(px, s * cy) for px in fence["long"] for s in (-1, 1)]
+    posts += [(s * (cx + 0.02), py) for py in fence["short"] for s in (-1, 1)]
+    posts += [(i * cx, j * cy) for i in (-1, 1) for j in (-1, 1)]
+    for px, py in posts:
+        sx, sy = (1 if px > 0 else -1), (1 if py > 0 else -1)
+        if abs(py) == cy:
+            slab(px - 0.02, px + 0.02, py + sy * 0.016, py + sy * 0.02, -0.02, fence["post"], galvanised)
+            slab(px - 0.02, px - 0.016, py - 0.02, py + 0.02, -0.02, fence["post"], galvanised)
+        else:
+            slab(px + sx * 0.016, px + sx * 0.02, py - 0.02, py + 0.02, -0.02, fence["post"], galvanised)
+            slab(px - 0.02, px + 0.02, py - 0.02, py - 0.016, -0.02, fence["post"], galvanised)
+    d, top = fence["brace"], fence["height"]
+    rods(
+        [
+            (pond(*foot, 0), pond(i * cx, j * cy, 1.12))
+            for i in (-1, 1)
+            for j in (-1, 1)
+            for foot in ((i * (cx - d), j * cy), (i * cx, j * (cy - d)))
+        ],
+        0.75,
+        galvanised,
+    )
     # 55 mm chain link. One opening is centred on the arm and its probe.
     group("fence")
     pitch, lines = fence["mesh"] * 2**0.5, []
@@ -960,7 +985,7 @@ def bracket():
         box(5, -6.7, z, 5, 1.8, 3.5, steel, 0.3)
 
 
-def cells():
+def solar_cells():
     box(0, 0, -1, 35, 55, 0.65, steel, 0.2)
     box(0, 0, 0, 34.25, 55.5, 1, rubber, 0.45)
     glass = material("122945", 0.34, 0.25)
@@ -979,26 +1004,20 @@ def cells():
 
 
 def solar():
-    for suffix, at, mast in (("", CASE, MAST), ("B", CASE_B, MAST_B)):
-        group("support" + suffix)
-        x, y, z = mast
-        foot, top = COPING + 4, z + 10.5
-        cyl(x, y, (foot + top) / 2, 1, top - foot, steel, 0.15)
-        for h in (COPING + 13, COPING + 63):
-            for side in (-1.25, 1.25):
-                if suffix:
-                    box(x + side, y - 1.25, h, 0.35, 4.4, 1.5, tin, 0.1)
-                else:
-                    box(x - 1.25, y + side, h, 4.4, 0.35, 1.5, tin, 0.1)
-        reduced(lambda: cyl(-10, 0, -15, 2, 5, ink, 0.35, 6), at, -pi / 2)
-        reduced(bracket, mast, SOUTH)
-        frame = group("panel" + suffix)
-        frame.location = kit(0, -27.3, 0, mast)
-        frame.rotation_euler = (radians(40), 0, SOUTH)
-        frame.scale = (DETAIL,) * 3
-        cells()
-    group("feedB")
-    cyl(-51, -32, 22, 1.25, 5, rubber, 0.3, 24, True)
+    group("support")
+    x, y, z = MAST
+    foot, top = COPING + 4, z + 10.5
+    cyl(x, y, (foot + top) / 2, 1, top - foot, steel, 0.15)
+    for h in (COPING + 13, COPING + 63):
+        for side in (-1.25, 1.25):
+            box(x - 1.25, y + side, h, 4.4, 0.35, 1.5, tin, 0.1)
+    reduced(lambda: cyl(-10, 0, -15, 2, 5, ink, 0.35, 6), CASE, -pi / 2)
+    reduced(bracket, MAST, SOUTH)
+    frame = group("panel")
+    frame.location = kit(0, -27.3, 0)
+    frame.rotation_euler = (radians(40), 0, SOUTH)
+    frame.scale = (DETAIL,) * 3
+    solar_cells()
     group("feed")
     for x in [-49, -32]:
         box(x, -3, 19, 13, 19, 9, rim, 1.25)
@@ -1076,34 +1095,29 @@ def render(name):
             462,
         ),
         "maison": ("house receiver", (4, 40, 13), (75, -194, 430), 275),
-        "bassin": ("land pond fence oak", (-2, -9, 62), (378, -252, 300), 640),
-        "pose": ("land pond fence site echo", (6, 68, 78), (-270, -258, 420), 284),
+        "bassin": ("land pond posts fence oak", (-2, -9, 62), (378, -252, 300), 640),
+        "pose": ("land pond posts fence site echo", (6, 68, 78), (-270, -258, 420), 284),
         "solaire": (
-            "land pond fence site support panel",
+            "land pond posts fence site support panel",
             (-5, 87, 145),
             (-340, -300, 195),
             174,
         ),
         "coffret-b": (
-            f"boardB socketsB stick plate bolts plateBolts coax feedB loop breather m8 {ports}",
+            "boardB socketsB stick plate bolts plateBolts coax loop breather cells backup radio sensorPort",
             (30, -4, 29),
             (19, -86, 460),
             400,
         ),
         "carte-b": ("boardB socketsB stick", (22, 3, 24), (65, -170, 400), 126),
         "immergee": (
-            "land pond fence siteB summer column",
+            "land pond posts fence siteB summer column",
             (-134, 28, 104),
             (330, -190, 215),
             216,
         ),
-        "hivernage": ("land pond fence siteB", (-140, 26, 62), (330, -150, 235), 128),
-        "station-b": (
-            "land pond fence siteB supportB panelB",
-            (-160, 22, 140),
-            (-360, -240, 170),
-            196,
-        ),
+        "hivernage": ("land pond posts fence siteB", (-140, 26, 62), (330, -150, 235), 128),
+        "station-b": ("land pond posts fence siteB", (-160, 26, 130), (-360, -240, 170), 134),
         "alimentation": (f"{wired} {ports}", (32, 9, 29), (19, -86, 460), 400),
         "alimentation-ivoire": (f"{wired} {local}", (32, 9, 29), (19, -86, 460), 400),
     }

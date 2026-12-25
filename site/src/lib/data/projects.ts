@@ -44,25 +44,25 @@ export const PROJECTS = bilingual<ProjectSummary[]>(t => [
 	},
 	{
 		slug: 'niveau-bassin',
-		title: t('Niveau d’eau du bassin — LoRa solaire', 'Solar LoRa pond level monitor'),
+		title: t('Niveau d’eau du bassin — LoRa', 'LoRa pond level monitor'),
 		shortTitle: t('Niveau Bassin', 'Pond level'),
 		status: 'design',
 		platform: 'ESP32-S3 + LoRa 868 MHz (SX1262)',
 		integration: t('Home Assistant (récepteur ESPHome sur Pi 4)', 'Home Assistant (ESPHome receiver on a Pi 4)'),
 		location: t('Alpes du Sud · 209 m, +26,7 m', 'Southern Alps · 209 m, +26.7 m'),
 		budgetSummary: t(
-			'131,23 € de matériel chiffré + kit solaire 147 $ US, hors frais et accessoires',
-			'€131.23 for priced parts + US$147 for the solar kit, excluding fees and accessories'
+			'131,23 € de matériel chiffré, hors piles, composants de la carte et fixations',
+			'€131.23 for priced parts, excluding batteries, board components and mounting hardware'
 		),
 		description:
 			t(
-				'Station solaire autonome, pensée pour demander peu d’entretien. Une sonde immergée ou à ultrasons mesure le niveau et transmet les relevés par LoRa jusqu’à la maison, à 209 m.',
-				'Self-contained solar station designed for low maintenance. A submerged or ultrasonic probe measures the water level and sends readings to the house over LoRa, 209 m away.'
+				'Station autonome sur piles AA, entretenue au printemps et à l’automne. Une sonde immergée ou à ultrasons mesure le niveau et transmet les relevés par LoRa jusqu’à la maison, à 209 m.',
+				'Self-contained station on AA batteries, serviced in spring and autumn. A submerged or ultrasonic probe measures the water level and sends readings to the house over LoRa, 209 m away.'
 			),
 		highlights: [
-			t('Bassin relevé sur photos, profil IGN LiDAR HD, ensoleillement PVGIS', 'Pond measured from photos, IGN LiDAR HD profile and PVGIS solar data'),
+			t('Scan 3D du bassin à explorer, profil radio sur LiDAR HD de l’IGN', '3D scan of the pond to explore, radio profile from IGN LiDAR HD data'),
 			t('Deux Heltec et un essai radio avant fabrication', 'Two Heltec boards and a radio test before fabrication'),
-			t('Recharge solaire avec coupure au gel · pack 1S2P en alternative', 'Solar charging with a low-temperature cutoff, or a 1S2P pack instead')
+			t('Quatre piles AA par saison, sans panneau ni batterie à recharger', 'Four AA cells per season, no panel and no battery to recharge')
 		],
 		href: '/projets/niveau-bassin'
 	},
@@ -1215,7 +1215,7 @@ YAML`,
 	}
 ]);
 
-export type BassinScenarioId = 'C' | 'A2' | 'A1' | 'B';
+export type BassinScenarioId = 'C' | 'A2' | 'A1' | 'B' | 'R';
 
 export interface BassinScenario {
 	id: BassinScenarioId;
@@ -1229,26 +1229,44 @@ export interface BassinScenario {
 export const BASSIN_SCENARIOS = bilingual<BassinScenario[]>(t => [
 	{
 		id: 'B',
-		name: t('Scénario B — Solaire + sonde immergée', 'Scenario B — Solar + submerged probe'),
-		badge: t('Conseillé · peu d’entretien', 'Recommended · low maintenance'),
+		name: t('Sonde immergée + piles AA', 'Submerged probe + AA batteries'),
+		badge: t('Conseillé · le moins cher à entretenir', 'Recommended · cheapest to maintain'),
 		summary: t(
-			'La sonde pend dans l’eau et mesure la pression au-dessus d’elle. Pas de potence, pas d’écho à régler : un coffret, un câble et le panneau.',
-			'The probe hangs in the water and measures the pressure above it. No arm and no echo to tune: one enclosure, one cable and the panel.'
+			'La sonde pend dans l’eau et mesure la pression au-dessus d’elle. Quatre piles AA l’alimentent : un coffret, un câble, ni panneau ni potence.',
+			'The probe hangs in the water and measures the pressure above it. Four AA cells power it: one enclosure, one cable, no panel and no arm.'
 		),
 		pros: [
-			t('Insensible aux feuilles, au vent, à la mousse et aux parois', 'Unaffected by leaves, wind, foam and nearby walls'),
-			t('Pannes visibles à distance : câble coupé, court-circuit, sonde au sec, silence radio', 'Faults visible remotely: cut cable, short circuit, dry probe, radio silence'),
+			t('Environ 5 € de piles par an au lieu d’un kit solaire à 147 $ US', 'About €5 of batteries a year instead of a US$147 solar kit'),
+			t('Pannes visibles à distance : câble coupé, sonde au sec, piles faibles, silence radio', 'Faults visible remotely: cut cable, dry probe, low batteries, radio silence'),
 			t('Au sec quand la vanne est ouverte l’hiver, 15 cm au-dessus de l’eau qui reste', 'Dry when the valve is open in winter, 15 cm above the remaining water')
 		],
 		cons: [
 			t('Les 26 cm du fond ne sont pas mesurés : Home Assistant affiche « Eau sous la sonde »', 'The bottom 26 cm is not measured: Home Assistant shows “Water below probe”'),
 			t('La glace peut détruire la sonde si le bassin reste plein par grand froid', 'Ice can destroy the probe if the pond stays full in severe cold'),
-			t('Carte NB-B à souder et dessiccant à changer environ une fois par an', 'NB-B board to solder and desiccant to replace about once a year')
+			t('Carte NB-B à souder, piles à changer au printemps et à l’automne', 'NB-B board to solder; batteries to change in spring and autumn')
+		]
+	},
+	{
+		id: 'R',
+		name: t('Sonde immergée + AA rechargeables', 'Submerged probe + rechargeable AA'),
+		badge: t('Même carte, piles à recharger', 'Same board, rechargeable cells'),
+		summary: t(
+			'Même carte et même coffret, avec des AA NiMH. Deux blocs tournent : l’un travaille, l’autre se recharge à la maison.',
+			'Same board and enclosure, with NiMH AA cells. Two packs take turns: one works while the other recharges at home.'
+		),
+		pros: [
+			t('Aucune pile à jeter, et le bloc se remplace en une minute avec un connecteur', 'No cells to throw away, and a connector lets you swap the pack in a minute'),
+			t('Supporte mieux le froid que des alcalines', 'Copes better with cold than alkaline cells')
+		],
+		cons: [
+			t('Moins de réserve : la veille doit rester sous 86 µA pour tenir six mois', 'Less reserve: sleep current must stay below 86 µA to last six months'),
+			t('Environ 19 € d’accus et de chargeur, soit près de quatre ans de piles alcalines', 'About €19 for cells and charger, or nearly four years of alkaline cells'),
+			t('Seuil d’alerte à régler sur 4,2 V, sinon elle se déclenche trop tôt', 'Set the alert threshold to 4.2 V, otherwise it triggers too early')
 		]
 	},
 	{
 		id: 'A2',
-		name: t('Scénario A2 — Solaire + A02YYUW', 'Scenario A2 — Solar + A02YYUW'),
+		name: t('Ultrasons + solaire', 'Ultrasonic + solar'),
 		badge: t('Variante sans contact avec l’eau', 'Non-contact option'),
 		summary: t(
 			'La batterie extérieure du kit AxON se recharge au soleil et fournit 5 V à la station. Pas d’accus à changer chaque année si le bilan d’hiver se confirme.',
@@ -1277,7 +1295,7 @@ export const BASSIN_SCENARIOS = bilingual<BassinScenario[]>(t => [
 	},
 	{
 		id: 'C',
-		name: t('Scénario C — Sans solaire (2×18650)', 'Scenario C — Battery only (2×18650)'),
+		name: t('Ultrasons + pack 18650', 'Ultrasonic + 18650 pack'),
 		badge: t('Alternative sans panneau', 'Alternative without a panel'),
 		summary: t(
 			'LoRa P2P 868 MHz + A02YYUW IP67 + pack 18650 (pas de panneau ni chargeur MPPT).',
@@ -1298,7 +1316,7 @@ export const BASSIN_SCENARIOS = bilingual<BassinScenario[]>(t => [
 	},
 	{
 		id: 'A1',
-		name: t('Scénario A1 — Solaire + JSN-SR04T', 'Scenario A1 — Solar + JSN-SR04T'),
+		name: t('Ultrasons premier prix + solaire', 'Low-cost ultrasonic + solar'),
 		summary: t(
 			'LoRa P2P 868 MHz + JSN-SR04T économique + boost 5 V + solaire + 18650.',
 			'868 MHz LoRa P2P + low-cost JSN-SR04T + 5 V boost converter + solar + 18650.'
@@ -1331,7 +1349,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('1× émetteur bassin + 1× récepteur maison (RCmall)', 'One pond transmitter and one home receiver (RCmall)'),
 		url: 'https://fr.aliexpress.com/item/1005007201660898.html',
 		unitPrice: 26.99,
-		qtyByScenario: { C: 2, A2: 2, A1: 2, B: 2 },
+		qtyByScenario: { C: 2, A2: 2, A1: 2, B: 2, R: 2 },
 		status: 'verified',
 		notes: t(
 			'Bien choisir la bande 863–928 MHz (EU868), pas 433 MHz. Alternative Heltec IOT Store (~41,42 € les 2 port inclus) : vérifier variante SX1262.',
@@ -1382,7 +1400,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('Mesure la pression de l’eau au-dessus d’elle. Inox, IP68, −20 à 60 °C.', 'Measures the pressure of the water above it. Stainless steel, IP68, −20 to 60 °C.'),
 		url: 'https://fr.aliexpress.com/item/1005005848308192.html',
 		unitPrice: 39.19,
-		qtyByScenario: { B: 1 },
+		qtyByScenario: { B: 1, R: 1 },
 		status: 'unverified',
 		notes: t(
 			'Choisir « 4-20mA output » et « 2m range 5m cable ». Prix relevé sur une autre variante de la même annonce, à confirmer au panier.',
@@ -1394,16 +1412,53 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		name: t('Carte NB-B et ses composants', 'NB-B board and components'),
 		role: t('Fournit 24 V à la sonde pendant la mesure et lit son courant. Liste complète dans l’onglet PCB.', 'Supplies 24 V to the probe during a reading and measures its current. Full list in the PCB tab.'),
 		unitPrice: null,
+		qtyByScenario: { B: 1, R: 1 },
+		status: 'accessory',
+		notes: t('Pièces à ne pas confondre : relais TLP222A, convertisseur B0324S-1WR3 (pas B0524S) et régulateur HT7833 (pas HT7333).', 'Parts not to mix up: TLP222A photorelay, B0324S-1WR3 converter (not B0524S) and HT7833 regulator (not HT7333).')
+	},
+	{
+		id: 'nb-aa',
+		name: t('4 piles AA', '4 AA cells'),
+		role: t('Alimentent la station pendant une saison.', 'Power the station for one season.'),
+		unitPrice: null,
 		qtyByScenario: { B: 1 },
 		status: 'accessory',
-		notes: t('Pièces propres à cette carte : relais statique TLP222A et convertisseur B0524S-1WR3.', 'Parts specific to this board: TLP222A photorelay and B0524S-1WR3 converter.')
+		notes: t(
+			'Alcalines, ou lithium 1,5 V si le coffret gèle souvent. Jamais plus de quatre en série : le régulateur supporte 8 V.',
+			'Alkaline, or 1.5 V lithium if the enclosure often freezes. Never more than four in series: the regulator is rated for 8 V.'
+		)
+	},
+	{
+		id: 'nb-nimh',
+		name: t('8 AA rechargeables IKEA LADDA 2 450 mAh et chargeur STENKOL', '8 IKEA LADDA 2,450 mAh rechargeable AA cells and STENKOL charger'),
+		role: t('Deux jeux de quatre : un dans la station, un à recharger.', 'Two sets of four: one in the station, one to recharge.'),
+		url: 'https://www.ikea.com/fr/fr/p/stenkol-ladda-chargeur-et-4-piles-s59419637/',
+		unitPrice: 18.97,
+		qtyByScenario: { R: 1 },
+		status: 'verified',
+		notes: t(
+			'Lot chargeur et 4 accus à 11,98 €, plus un lot de 4 à 6,99 €. Garde chaque jeu ensemble et charge-le à la maison.',
+			'Charger and 4 cells for €11.98, plus a pack of 4 for €6.99. Keep each set together and charge it at home.'
+		)
+	},
+	{
+		id: 'nb-holder',
+		name: t('Coupleur 2 + 2 AA à fils et sangle', '2 + 2 AA holder with leads, and strap'),
+		role: t('Met les quatre piles en série dans le coffret.', 'Connects the four cells in series inside the enclosure.'),
+		unitPrice: null,
+		qtyByScenario: { B: 1, R: 2 },
+		status: 'accessory',
+		notes: t(
+			'Environ 57 × 31 × 27 mm. Avec des accus, prévois deux coupleurs et un connecteur détrompé (JST-XH) pour échanger le bloc entier.',
+			'About 57 × 31 × 27 mm. With rechargeable cells, get two holders and a keyed connector (JST-XH) to swap the whole pack.'
+		)
 	},
 	{
 		id: 'nb-b-mount',
 		name: t('Serre-câble inox, bouchon respirant M12 et traversée SMA à joint', 'Stainless cable grip, M12 vent plug and sealed SMA bulkhead'),
 		role: t('Tient la sonde à la bonne hauteur et laisse le coffret respirer sans prendre l’eau.', 'Holds the probe at the right height and lets the enclosure breathe while keeping water out.'),
 		unitPrice: null,
-		qtyByScenario: { B: 1 },
+		qtyByScenario: { B: 1, R: 1 },
 		status: 'accessory',
 		notes: t('Ajouter un presse-étoupe PG9 et 100 g de dessiccant.', 'Add a PG9 gland and 100 g of desiccant.')
 	},
@@ -1413,7 +1468,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('Lit le courant de la sonde immergée sur la carte NB-B', 'Reads the submerged probe’s current on the NB-B board'),
 		url: 'https://fr.aliexpress.com/item/1005006861698893.html',
 		unitPrice: 2.13,
-		qtyByScenario: { B: 1 },
+		qtyByScenario: { B: 1, R: 1 },
 		status: 'unverified'
 	},
 	{
@@ -1434,7 +1489,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		),
 		url: 'https://voltaicsystems.com/5-watt-axon/',
 		unitPrice: null,
-		qtyByScenario: { B: 1, A2: 1 },
+		qtyByScenario: { A2: 1 },
 		status: 'unverified',
 		notes: t(
 			'147 $ US au catalogue, hors port et taxes. Confirmer la livraison en France et le câble W265. Ne pas ajouter de chargeur ni de pack interne.',
@@ -1449,7 +1504,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 			'Ø 42 mm tube, about 1.85 m long, two clamps for the fence post, UV-resistant ties and a second cable gland. For the NB-A, add two insulated splices and a detachable keyed connector.'
 		),
 		unitPrice: null,
-		qtyByScenario: { B: 1, A2: 1 },
+		qtyByScenario: { A2: 1 },
 		status: 'accessory',
 		notes: t(
 			'NB-A seulement, pour lire la tension : 10 kΩ en série et 100 nF vers la masse sur GPIO4. La NB-B a déjà ces pièces.',
@@ -1494,7 +1549,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('Protection électronique au bord du bassin (entrepôt Pologne)', 'Protects the electronics at the pond (ships from Poland)'),
 		url: 'https://fr.aliexpress.com/item/1005013725390382.html',
 		unitPrice: 19.96,
-		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1, R: 1 },
 		status: 'verified'
 	},
 	{
@@ -1504,7 +1559,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		url: 'https://fr.aliexpress.com/item/1005006503951952.html',
 		unitPrice: 2.99,
 		shipping: 3.49,
-		qtyByScenario: { C: 2, A2: 2, A1: 2, B: 2 },
+		qtyByScenario: { C: 2, A2: 2, A1: 2, B: 2, R: 2 },
 		status: 'verified'
 	},
 	{
@@ -1513,7 +1568,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('Sortie antenne étanche à travers le coffret IP65', 'Sealed antenna feedthrough for the IP65 enclosure'),
 		url: 'https://fr.aliexpress.com/item/1005009812335103.html',
 		unitPrice: 2.46,
-		qtyByScenario: { C: 2, A2: 2, A1: 2, B: 2 },
+		qtyByScenario: { C: 2, A2: 2, A1: 2, B: 2, R: 2 },
 		status: 'unverified'
 	},
 	{
@@ -1522,7 +1577,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 		role: t('Boîtier propre pour le récepteur ESPHome en intérieur', 'Houses the indoor ESPHome receiver'),
 		url: 'https://fr.aliexpress.com/item/1005012340982424.html',
 		unitPrice: 1.58,
-		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1, R: 1 },
 		status: 'unverified'
 	},
 	{
@@ -1545,7 +1600,7 @@ export const BASSIN_BOM = bilingual<BassinBomItem[]>(t => [
 			'Power independent of the Home Assistant Pi 4 and condensation control in the IP65 enclosure'
 		),
 		unitPrice: null,
-		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1 },
+		qtyByScenario: { C: 1, A2: 1, A1: 1, B: 1, R: 1 },
 		status: 'accessory',
 		notes: t(
 			'Tester plusieurs positions accessibles avant de choisir la fixation. Un seul mât de 5 m ne dégage pas le relief.',
@@ -1854,8 +1909,8 @@ export const BASSIN_TUTORIAL = bilingual<AssemblyStep[]>(t => [
 				'The field profiles and calibrated YAML give the level in cm: distance to the bottom in cm − measured distance in mm ÷ 10. Missing or stale readings must show as unknown, never zero.'
 			),
 			t(
-				'Teste les seuils bas et haut, puis le silence radio (1 h à 15 min de cadence). Ne programme une alerte batterie qu’avec une mesure de tension validée : elle est absente du profil solaire de base.',
-				'Test the low and high thresholds, then radio silence (1 hour at 15-minute intervals). Only set a battery alert if you have verified the voltage reading. The basic solar profile does not report it.'
+				'Teste les seuils bas et haut, puis le silence radio (3 h par défaut). Ne programme une alerte batterie qu’avec une mesure de tension validée : elle est absente du profil solaire de base.',
+				'Test the low and high thresholds, then radio silence (3 hours by default). Only set a battery alert if you have verified the voltage reading. The basic solar profile does not report it.'
 			),
 			t(
 				'À Montréal, prépare et teste le coffret selon la rubrique PCB : traversée SMA à joint, deux presse-étoupes vers le bas, essai d’étanchéité à vide, platine et câblage. Ajoute le dessiccant et ferme le couvercle avant le transport.',
@@ -1940,8 +1995,8 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 					'Mark the diaphragm height 26 cm above the bottom. Any lower and you would measure slightly more water, but risk frost damage.'
 				),
 				t(
-					'Vérifie que le poteau ne bouge pas : il portera le coffret et le panneau. Côté maison, cherche un point haut vers l’est-nord-est avec prise et Wi-Fi.',
-					'Check that the post is rigid: it will carry the enclosure and panel. At the house, look for a high spot facing east-northeast with an outlet and Wi-Fi.'
+					'Vérifie que le poteau ne bouge pas : il portera le coffret. Côté maison, cherche un point haut vers l’est-nord-est avec prise et Wi-Fi.',
+					'Check that the post is rigid: it will carry the enclosure. At the house, look for a high spot facing east-northeast with an outlet and Wi-Fi.'
 				)
 			],
 			check: [t(
@@ -1992,8 +2047,8 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 				fix: t('Coupe l’alimentation. Cherche un court-circuit entre +24V et RET, puis vérifie le sens de D1 et D2.', 'Turn off the power. Look for a short between +24V and RET, then check the orientation of D1 and D2.')
 			}],
 			warning: t(
-				'Laisse JP1 vide. Ne branche jamais l’USB et le kit solaire en même temps.',
-				'Leave JP1 empty. Never connect USB and the solar kit at the same time.'
+				'Laisse JP1 vide. Une seule source à la fois : retire les piles avant de brancher l’USB.',
+				'Leave JP1 empty. Use one power source at a time: remove the batteries before connecting USB.'
 			)
 		},
 		{
@@ -2002,14 +2057,14 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 			phase: t('Prototype sur table', 'Bench prototype'),
 			label: t('Vérifier dans l’eau', 'Check in water'),
 			title: t('Contrôler la mesure et la consommation', 'Check the reading and power use'),
-			duration: t('24 h de relevé', '24 h of readings'),
+			duration: '1–2 h',
 			summary: t(
 				'Deux hauteurs d’eau connues valident toute la chaîne, de la membrane à Home Assistant.',
 				'Two known water depths validate the whole chain, from the diaphragm to Home Assistant.'
 			),
 			needs: [
 				t('Tube PVC fermé ou poubelle haute, mètre et eau claire.', 'Capped PVC pipe or tall bin, tape measure and clean water.'),
-				t('Compteur USB en Wh, sensible aux faibles courants.', 'USB watt-hour meter sensitive to low currents.')
+				t('Multimètre avec un calibre µA et quatre piles AA neuves.', 'Multimeter with a µA range and four new AA cells.')
 			],
 			details: [
 				t(
@@ -2021,8 +2076,8 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 					'A constant offset comes from the zero point. If it grows with depth, the range is wrong: check that you have a 0–2 m probe.'
 				),
 				t(
-					'Passe au profil `pression`, laisse tourner 24 h sur le compteur USB et reporte les Wh dans Autonomie.',
-					'Switch to the `pression` profile, run it for 24 h on the USB meter and enter the Wh in the Runtime tab.'
+					'Flashe le profil `pression`, retire l’USB et installe les piles, avec le multimètre en série sur un fil. Ponte-le avec un fil pendant le réveil, puis lis le courant de veille. Sous 160 µA, quatre alcalines tiennent une saison avec de la marge.',
+					'Flash the `pression` profile, unplug USB and fit the batteries with the multimeter in series on one lead. Bridge the meter with a wire during wake-up, then read the sleep current. Below 160 µA, four alkaline cells last a season with some margin.'
 				),
 				t(
 					'Coupe puis rétablis l’alimentation. La station doit reprendre seule, sans appuyer sur un bouton.',
@@ -2052,8 +2107,8 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 					'In Home Assistant, open **Settings → Devices & services → ESPHome**. Add the receiver and check the current, diagnostic and level.'
 				),
 				t(
-					'Avec le plan `alerte.yaml`, crée une alerte pour chacun : silence radio, mesure à vérifier, dernier niveau bas et « Se remplit en hivernage ».',
-					'Using the `alerte.yaml` blueprint, create an alert for each: radio silence, check reading, last level low and “Filling during winter”.'
+					'Avec le plan `alerte.yaml`, crée une alerte pour chacun : silence radio, mesure à vérifier, dernier niveau bas, « Se remplit en hivernage » et « Piles à changer ».',
+					'Using the `alerte.yaml` blueprint, create an alert for each: radio silence, check reading, last level low, “Filling during winter” and “Batteries low”.'
 				),
 				t(
 					'Quand la vanne s’ouvre pour l’hiver, active **Hivernage**. L’alerte de niveau bas se tait et celle de remplissage s’arme à 40 cm. Désactive-le à la remise en eau.',
@@ -2069,8 +2124,8 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 				)
 			],
 			check: [t(
-				'Sonde débranchée : « Câble coupé » et une alerte. Émetteur éteint : silence radio au bout d’une heure.',
-				'Probe disconnected: “Cut cable” and an alert. Transmitter off: radio silence after one hour.'
+				'Sonde débranchée : « Câble coupé » et une alerte. Émetteur éteint : silence radio au bout de trois heures.',
+				'Probe disconnected: “Cut cable” and an alert. Transmitter off: radio silence after three hours.'
 			)]
 		},
 		{
@@ -2078,7 +2133,7 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 			number: 7,
 			phase: t('Maison et installation', 'Home setup and installation'),
 			label: t('Poser la station', 'Install the station'),
-			title: t('Suspendre la sonde et poser le panneau', 'Hang the probe and mount the panel'),
+			title: t('Suspendre la sonde et fixer le coffret', 'Hang the probe and mount the enclosure'),
 			duration: t('Pose et suivi sur 7 jours', 'Installation and 7 days of monitoring'),
 			summary: t(
 				'Tout se fixe au même poteau, depuis l’extérieur de la clôture. Rien ne dépasse au-dessus de l’eau.',
@@ -2086,8 +2141,8 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 			),
 			details: [
 				t(
-					'Fixe le tube, le panneau plein sud à 40° et le coffret déjà fermé, entrées vers le bas, derrière un pare-soleil.',
-					'Mount the tube, the panel facing due south at 40° and the closed enclosure behind a sun shield, with its cable entries facing down.'
+					'Fixe le coffret en haut du poteau, entrées vers le bas, derrière un pare-soleil. L’antenne doit dépasser le grillage : le métal affaiblit la radio.',
+					'Mount the enclosure near the top of the post, cable entries down, behind a sun shield. The antenna must clear the fence: metal weakens the radio signal.'
 				),
 				t(
 					'Passe la sonde dans une maille et descends-la contre le mur jusqu’au repère. Tiens la gaine avec le serre-câble inox sans l’écraser : elle contient le tube d’air.',
@@ -2098,13 +2153,17 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 					'Protect the cable at the edge of the wall with a piece of split hose. Leave a downward loop before the enclosure so rain drips off.'
 				),
 				t(
-					'Branche la fiche M8 puis allume la V50. Vérifie une nuit complète et la reprise au soleil. À la remise en eau, compare le niveau au mètre.',
-					'Plug in the M8 connector, then switch on the V50. Check a full night and recovery in sunlight. When you refill the pond, compare the level with a tape measure.'
+					'Installe les piles en dernier, attends un relevé dans Home Assistant, puis ferme le couvercle. À la remise en eau, compare le niveau au mètre.',
+					'Fit the batteries last, wait for a reading in Home Assistant, then close the lid. When you refill the pond, compare the level with a tape measure.'
+				),
+				t(
+					'Au printemps : piles et dessiccant neufs, remise en eau, **Hivernage** désactivé. À l’automne : piles neuves, vanne ouverte, **Hivernage** activé.',
+					'In spring: new batteries and desiccant, refill the pond, turn **Winter mode** off. In autumn: new batteries, open the valve, turn **Winter mode** on.'
 				)
 			],
 			check: [t(
-				'Le niveau concorde au centimètre avec le mètre. Les relevés passent la nuit et la batterie se recharge le jour.',
-				'The level matches the tape measure to within a centimetre. Readings continue overnight and the battery recharges by day.'
+				'Le niveau concorde au centimètre avec le mètre. Un relevé arrive toutes les 30 minutes.',
+				'The level matches the tape measure to within a centimetre. A reading arrives every 30 minutes.'
 			)],
 			warning: t(
 				'Vidange le bassin avant les fortes gelées : la glace peut détruire une sonde immergée.',
@@ -2113,6 +2172,129 @@ export const BASSIN_TUTORIAL_B = bilingual<AssemblyStep[]>((t, language) => {
 		}
 	];
 });
+
+type Patch = Partial<Omit<AssemblyStep, 'details'>> & { details?: Record<number, string> };
+
+// Versions share their steps and progress: only the lines about power change.
+const adapt = (steps: AssemblyStep[], patches: Record<string, Patch>) => steps.map(step => {
+	const { details, ...rest } = patches[step.id] ?? {};
+	return { ...step, ...rest, details: step.details.map((line, i) => details?.[i] ?? line) };
+});
+
+export const BASSIN_TUTORIAL_R = bilingual<AssemblyStep[]>((t, language) => adapt(BASSIN_TUTORIAL_B[language], {
+	'nb-b-step-4': {
+		needs: [
+			t('Tube PVC fermé ou poubelle haute, mètre et eau claire.', 'Capped PVC pipe or tall bin, tape measure and clean water.'),
+			t('Multimètre avec un calibre µA et quatre AA rechargeables pleines.', 'Multimeter with a µA range and four fully charged rechargeable AA cells.')
+		],
+		details: {
+			2: t(
+				'Flashe le profil `pression`, retire l’USB et installe les accus, avec le multimètre en série sur un fil. Ponte-le avec un fil pendant le réveil, puis lis le courant de veille. Sous 86 µA, un jeu tient une saison avec de la marge.',
+				'Flash the `pression` profile, unplug USB and fit the cells with the multimeter in series on one lead. Bridge the meter with a wire during wake-up, then read the sleep current. Below 86 µA, one set lasts a season with some margin.'
+			)
+		}
+	},
+	'nb-b-step-6': {
+		details: {
+			1: t(
+				'Avec le plan `alerte.yaml`, crée une alerte pour chacun : silence radio, mesure à vérifier, dernier niveau bas, « Se remplit en hivernage » et « Piles à changer ». Garde `piles_mv` à 4200, comme dans le fichier de l’onglet Firmware.',
+				'Using the `alerte.yaml` blueprint, create an alert for each: radio silence, check reading, last level low, “Filling during winter” and “Batteries low”. Keep `piles_mv` at 4200, as in the file from the Firmware tab.'
+			)
+		}
+	},
+	'nb-b-step-7': {
+		details: {
+			4: t(
+				'Au printemps et à l’automne, échange le bloc contre un jeu chargé, puis recharge l’autre à la maison. Printemps : dessiccant neuf, remise en eau, **Hivernage** désactivé. Automne : vanne ouverte, **Hivernage** activé.',
+				'In spring and autumn, swap the pack for a charged set, then recharge the other one at home. Spring: new desiccant, refill the pond, turn **Winter mode** off. Autumn: open the valve, turn **Winter mode** on.'
+			)
+		}
+	}
+}));
+
+export const BASSIN_TUTORIAL_C = bilingual<AssemblyStep[]>((t, language) => adapt(BASSIN_TUTORIAL[language], {
+	'nb-step-3': {
+		summary: t(
+			'Teste la sonde A02YYUW avec le profil banc sur USB avant de brancher le pack.',
+			'Test the A02YYUW probe on USB with the `banc` profile before connecting the pack.'
+		),
+		details: {
+			4: t(
+				'Mets à jour le récepteur avec le nouveau maison.yaml et pond.h. Flashe ensuite le profil `bassin`, prévu pour le pack, puis retire l’USB.',
+				'Update the receiver with the new maison.yaml and pond.h. Then flash the `bassin` profile, made for the pack, and unplug USB.'
+			)
+		},
+		warning: t(
+			'Vérifie la polarité de JP1 au multimètre avant de brancher le pack. Débranche-le avant toute connexion USB.',
+			'Check JP1 polarity with a multimeter before connecting the pack. Unplug it before connecting USB.'
+		)
+	},
+	'nb-step-4': {
+		label: t('Mesurer la veille', 'Measure sleep current'),
+		title: t('Vérifier combien de temps le pack tiendra', 'Check how long the pack will last'),
+		duration: '1 h',
+		summary: t(
+			'Le pack alimente la Heltec par la prise JP1. Sa durée dépend surtout du courant de veille.',
+			'The pack powers the Heltec through socket JP1. Its runtime depends mostly on sleep current.'
+		),
+		details: {
+			0: t(
+				'USB débranché, place un multimètre en µA en série sur le fil positif du pack. Ponte-le avec un fil pendant le réveil, puis lis le courant de veille.',
+				'With USB unplugged, connect a multimeter in µA in series on the positive lead of the pack. Bridge it with a wire during wake-up, then read the sleep current.'
+			),
+			1: t(
+				'Reporte la veille et la cadence dans Autonomie. Avec 6 800 mAh, une mesure toutes les 15 min tient plus d’un an à 40 µA, mais environ six mois à 800 µA.',
+				'Enter the sleep current and interval in the Runtime tab. With 6,800 mAh, one reading every 15 min lasts over a year at 40 µA, but about six months at 800 µA.'
+			),
+			2: t(
+				'Recharge le pack à la maison avec un chargeur 1S adapté. Jamais sous 0 °C, jamais dans le coffret fermé.',
+				'Recharge the pack at home with a suitable 1S charger. Never below 0 °C and never inside the closed enclosure.'
+			)
+		},
+		check: [t(
+			'La veille est notée et la durée calculée dépasse l’intervalle entre deux recharges.',
+			'You have recorded the sleep current, and the calculated runtime exceeds the interval between charges.'
+		)]
+	},
+	'nb-step-6': {
+		details: {
+			2: t(
+				'Teste les seuils bas et haut, puis le silence radio (3 h par défaut). Le profil `bassin` envoie la tension du pack : ajoute une alerte sous 3,5 V.',
+				'Test the low and high thresholds, then radio silence (3 hours by default). The `bassin` profile reports pack voltage: add an alert below 3.5 V.'
+			)
+		}
+	},
+	'nb-step-7': {
+		label: t('Poser la station', 'Install the station'),
+		title: t('Installer la station sur pack', 'Install the battery-powered station'),
+		summary: t(
+			'Le coffret et la potence se fixent au poteau du milieu, côté talus. Le pack reste dans le coffret, sans panneau ni mât.',
+			'The enclosure and arm attach to the middle post on the bank side. The pack stays inside the enclosure, with no panel or mast.'
+		),
+		details: {
+			1: t(
+				'Sangle le pack sur la platine et garde l’antenne LoRa à distance du métal.',
+				'Strap the pack to the mounting plate and keep the LoRa antenna away from metal.'
+			),
+			2: t(
+				'Fixe les câbles sans traction avec une boucle anti-goutte. Antenne en place, branche le pack sur JP1 en dernier, puis ferme le couvercle.',
+				'Secure the cables without tension and leave a drip loop. With the antenna fitted, connect the pack to JP1 last, then close the lid.'
+			),
+			3: t(
+				'Vérifie la réception coffret fermé pendant une nuit complète. Relève la tension chaque semaine dans Home Assistant et recommence au premier épisode de gel.',
+				'Check reception with the lid closed through a full night. Check the voltage weekly in Home Assistant and repeat at the first frost.'
+			)
+		},
+		check: [t(
+			'La tension reste stable pendant l’émission et baisse au rythme calculé.',
+			'Voltage stays stable during transmission and falls at the calculated rate.'
+		)],
+		warning: t(
+			'Pack 1S protégé uniquement. Ne le charge jamais sous 0 °C.',
+			'Use a protected 1S pack only. Never charge it below 0 °C.'
+		)
+	}
+}));
 
 export interface ToolItem {
 	id: string;

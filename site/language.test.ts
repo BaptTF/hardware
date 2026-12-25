@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { englishYaml } from './src/lib/data/firmware';
 import {
-	BASSIN_BOM, BASSIN_TUTORIAL, BASSIN_TUTORIAL_B, MULTICAPTEUR_BOM, MULTICAPTEUR_PINS,
+	BASSIN_BOM, BASSIN_TUTORIAL, BASSIN_TUTORIAL_B, BASSIN_TUTORIAL_C, BASSIN_TUTORIAL_R, MULTICAPTEUR_BOM, MULTICAPTEUR_PINS,
 	MULTICAPTEUR_TUTORIAL, PROJECTS, TOOLING_ITEMS
 } from './src/lib/data/projects';
 import { workshop } from './src/lib/data/workshop';
@@ -15,7 +15,7 @@ describe('French and English guides', () => {
 		for (const data of [MULTICAPTEUR_BOM, BASSIN_BOM, TOOLING_ITEMS, MATERIEL]) {
 			expect(data.en.map(item => item.id)).toEqual(data.fr.map(item => item.id));
 		}
-		for (const data of [MULTICAPTEUR_TUTORIAL, BASSIN_TUTORIAL, BASSIN_TUTORIAL_B, workshop, ETAPES]) {
+		for (const data of [MULTICAPTEUR_TUTORIAL, BASSIN_TUTORIAL, BASSIN_TUTORIAL_B, BASSIN_TUTORIAL_R, BASSIN_TUTORIAL_C, workshop, ETAPES]) {
 			expect(data.en.length).toBe(data.fr.length);
 			for (const [i, step] of data.fr.entries()) {
 				const translated = data.en[i];
