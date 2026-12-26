@@ -226,7 +226,6 @@ SOURCES = {
     "out bank": ("150313027", "150333904"),
     "hatch": ("150535881", "150243792", "150230119"),
     "chamber bank": ("150243792", "150230119", "150529460"),
-    "chamber front": ("150529460", "150230119", "150535881"),
     "lid": ("150230119", "150529460", "150243792"),
     "ring": ("150230119", "150529460", "150243792"),
 }
@@ -621,6 +620,76 @@ def glb(path, tri, uv, sides, shades, atlas, width, quality):
     print(f"{path.name}: {path.stat().st_size / 1e6:.2f} MB")
 
 
+# Concrete free of plants on the photos: metres along and down each outer face.
+CLEAN = {
+    "out valves": [(0.56, 1.72, 0, 0.72), (0.98, 1.6, 0.72, 0.84), (1.72, 3.4, 0, 0.12)],
+    "out bank": [(0.84, 1.2, 0, 0.16), (1.42, 2.18, 0, 0.3), (0.3, 1.2, 0.37, 0.72), (0.74, 1.2, 0.72, 0.98), (1.62, 2.2, 0.6, 1.15)],
+    "ring": [(0.48, 1.12, 0, 0.27)],
+    "chamber bank": [(0.02, 0.27, 0.06, 0.33), (0.42, 0.68, 0.03, 0.31)],
+}
+# Real too, but not to be repeated: the broken opening of the manhole.
+KEEP = {"ring": [(1.12, 1.72, 0, 0.3), (1.12, 1.75, 0.3, 0.5)]}
+
+
+def rebuild(name, image, surface, spare, tone, block):
+    """Keep the clean concrete of a face, extend it with blocks taken at about the same height."""
+    width, height, ppm = surface[:3]
+    rows, cols = round(height * ppm), round(width * ppm)
+    boxes = [np.s_[int(c * ppm) : int(d * ppm), int(a * ppm) : int(b * ppm)] for a, b, c, d in CLEAN.get(name, ())]
+    known = np.zeros((rows, cols), bool)
+    for box in boxes:
+        known[box] = True
+    if tone is None:
+        # Usual colour at each height: work on the ratio to it.
+        level = np.flatnonzero(known.sum(1) > 0.1 * ppm)
+        middle = np.stack([np.median(image[r][known[r]], 0) for r in level])
+        tone = np.stack([np.interp(np.arange(rows), level, middle[:, k]) for k in range(3)], 1)
+        tone = nd.gaussian_filter1d(tone, 0.06 * ppm, axis=0), ppm
+    shade = tone[0][(np.arange(rows) * tone[1] / ppm).astype(int).clip(0, len(tone[0]) - 1)][:, None].astype("f4")
+    ratio = np.ones((rows, cols, 3), "f4") if image is None else (image / shade).astype("f4")
+    if known.any():
+        # Even out the light between the clean areas, keep stains and streaks.
+        ratio /= np.where(known[..., None], soft(ratio, known, 0.16 * ppm), 1).clip(0.3, 3) ** 0.75
+    own = [(ratio[box].copy(), box[0].start / ppm, ppm) for box in boxes]
+    own += [(piece[:, ::-1].copy(), top, scale) for piece, top, scale in own]
+    for a, b, c, d in KEEP.get(name, ()):
+        known[int(c * ppm) : int(d * ppm), int(a * ppm) : int(b * ppm)] = True
+    print(f"{name}: {known.mean():.0%} real concrete")
+    pieces = [(cv2.resize(piece, None, fx=ppm / scale, fy=ppm / scale, interpolation=cv2.INTER_AREA), int(top * ppm)) for piece, top, scale in [*own, *spare]]
+    quilt(ratio, known, pieces, ppm, int(block * ppm))
+    return ratio * shade, own, tone
+
+
+def quilt(ratio, known, pieces, ppm, size):
+    lap, used = int(0.3 * size), [np.ones(piece.shape[:2], "f4") for piece, _ in pieces]
+    for top in range(0, known.shape[0], size - lap):
+        for left in range(0, known.shape[1], size - lap):
+            box = np.s_[top : top + size, left : left + size]
+            done = known[box]
+            if done.all():
+                continue
+            (h, w), choices = done.shape, []
+            mask = np.repeat(done[..., None], 3, 2).astype("f4")
+            for k, (piece, lift) in enumerate(pieces):
+                room = piece.shape[0] - h
+                if room < 0 or piece.shape[1] < w:
+                    continue
+                low, high = (int(np.clip(top - lift + d * 0.08 * ppm, 0, room)) for d in (-1, 1))
+                cost = rng.random((high - low + 1, piece.shape[1] - w + 1)) * 0.01
+                if done.any():
+                    cost = np.nan_to_num(cv2.matchTemplate(piece[low : high + h], ratio[box], cv2.TM_SQDIFF, mask=mask), nan=1e6).clip(0) / mask.sum()
+                away = abs(np.arange(low, high + 1) + lift - top) / ppm
+                cost = (cost + 2e-3) * used[k][low : high + 1, : cost.shape[1]] * (1 + 4 * away)[:, None]
+                r, c = np.unravel_index(cost.argmin(), cost.shape)
+                choices.append((cost[r, c], k, low + r, c))
+            _, k, r, c = min(choices)
+            used[k][max(0, r - size // 3) : r + size // 3, max(0, c - size // 3) : c + size // 3] *= 1.8
+            edge = cv2.distanceTransform(done.astype("u1"), cv2.DIST_L2, 5)
+            share = np.where(done, (1 - edge / (0.5 * lap)).clip(0, 1), 1)[..., None]
+            ratio[box] = ratio[box] * (1 - share) + pieces[k][0][r : r + h, c : c + w] * share
+            known[box] = True
+
+
 def paint(photos, patches):
     textures = {name: compose(name, patches[name], photos) for name in SOURCES}
     # One mortar band runs around the pond: bring the four walls closer to it.
@@ -636,18 +705,16 @@ def paint(photos, patches):
         textures[name] = textures[name] * (middle / band[name]) ** np.array([0.75, 0.75, 0.75])
     grey = np.median(textures["bottom"].reshape(-1, 3), 0)
     textures["bottom"] = textures["bottom"] * (np.array([96, 118, 122]) / grey) ** 0.8
-    # Beyond the valve chamber: mirror of the visible side of that wall.
-    ppm, (c, d) = patches["out valves"][2], CHAMBER[1]
-    wall, a, b = textures["out valves"], int((OY - d) * ppm), int((OY - c) * ppm)
-    wall[:, b:] = wall[:, a - (wall.shape[1] - b) : a][:, ::-1]
-    # No photo shows these faces: same concrete as the clean part of the bank side.
-    ppm = patches["out bank"][2]
-    clean = textures["out bank"][:, int(0.45 * ppm) : int(2.7 * ppm)]
-    clean = np.concatenate([clean, clean[:, ::-1]], 1)
+    # Outer faces: grass hid most of the concrete.
+    build = lambda name, spare=(), tone=None, block=0.3: rebuild(name, textures.get(name), patches[name], spare, tone, block)
+    textures["out valves"], valves, _ = build("out valves")
+    textures["out bank"], bank, shade = build("out bank", valves)
     for name in ("out far", "out low"):
-        width, height = (round(n * ppm) for n in patches[name][:2])
-        textures[name] = np.tile(clean, (1, width // clean.shape[1] + 1, 1))[:height, :width]
-    textures["chamber low"] = textures["chamber bank"][:, ::-1]
+        textures[name], _, _ = build(name, bank + valves, shade)
+    textures["ring"], _, _ = build("ring", valves, block=0.2)
+    textures["chamber bank"], blocks, shade = build("chamber bank", block=0.22)
+    for name in ("chamber front", "chamber low"):
+        textures[name], _, _ = build(name, blocks, shade, 0.22)
     return textures
 
 
