@@ -1,17 +1,16 @@
 """Build the photorealistic pond shown on the site from the private photos and 3D scan.
 
 Concrete, bottom, hatch and manhole: photos straightened onto the surfaces of
-assets/bassin.json. Ground: 3D scan. Pipes, fence and plants are modelled by
+assets/bassin.json. Ground: 3D scan. Plants: plants.py. Pipes and fence are modelled by
 render.py; the photos are only used where none of them stands in the way.
 
 Input: raw scan and photo archives kept in infra-private.
-Output: scan.glb and scan-2k.glb, in the units of wiring.py (50 per metre, coping at 100).
+Output: scan.glb, scan-2k.glb and plants.glb, in the units of wiring.py (50 per metre, coping at 100).
 Frame: metres, x along the pond (valves at -x), y towards the bank, z = 0 on the coping.
 """
 
 import io
 import json
-import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +24,8 @@ from scipy import ndimage as nd
 from scipy.interpolate import RegularGridInterpolator
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
+
+from plants import grow, pack
 
 Image.MAX_IMAGE_PIXELS = None
 METRE, COPING = 50, 100
@@ -350,7 +351,7 @@ def load(path):
     return points[faces[:, :, 0]], np.c_[uvs[:, 0] * width, (1 - uvs[:, 1]) * height][faces[:, :, 1]], photo
 
 
-def raster(tri, tex, photo, lowest=False):
+def raster(tri, tex, photo):
     """Top view of the block at PPM: height and colour."""
     height, width = round((Y1 - Y0) * PPM), round((X1 - X0) * PPM)
     depth, colour = np.full((height, width), np.nan), np.zeros((height, width, 3), "f4")
@@ -444,6 +445,7 @@ def ground(scan, coping):
     level = level(np.stack(np.meshgrid(gy, gx, indexing="ij"), -1).reshape(-1, 2)).reshape(height.shape)
     offset = nd.percentile_filter(height - level, 30, size=15)
     level += nd.gaussian_filter(offset, 7).clip(-0.18, 0.18)
+    rise = nd.percentile_filter(height - level, 75, size=7)
     height = level + nd.gaussian_filter(nd.median_filter(height, 5) - level, 1).clip(-0.05, 0.08)
     # Missing ground: grass copied from a well scanned strip.
     hole = ~seen
@@ -454,7 +456,9 @@ def ground(scan, coping):
     visible = hole & ~footprint(px, py, -0.1)
     colour[visible] = laplace(visible, seen, colour, grass).clip(0, 255)
     print(f"ground: {(seen & ~footprint(px, py, 0)).sum() / (~footprint(px, py, 0)).sum():.0%} scanned")
-    return gx, gy, height, colour
+    # Tufts grow on top: keep the tone of the ground, drop the grass flattened by the scanner.
+    tone = blur(colour, 0.05 * PPM)
+    return (gx, gy, height, tone * 0.85 + (colour - tone) * 0.35), rise, tone
 
 
 # ----------------------------------------------------------------- model
@@ -610,13 +614,9 @@ def glb(path, tri, uv, sides, shades, atlas, width, quality):
         "bufferViews": views,
         "buffers": [{"byteLength": len(data)}],
     }
-    text = json.dumps(scene).encode()
-    text += b" " * (-len(text) % 4)
     with TemporaryDirectory() as temp:
         raw = Path(temp) / "raw.glb"
-        header = struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(data))
-        chunks = (struct.pack("<I4s", len(c), kind) + c for c, kind in ((text, b"JSON"), (bytes(data), b"BIN\0")))
-        raw.write_bytes(header + b"".join(chunks))
+        raw.write_bytes(pack(scene, data))
         subprocess.run(["gltfpack", "-i", raw, "-o", path, "-kn", "-km", "-cc", "-ce", "ext", "-vp", "15", "-vt", "14"], check=True)
     print(f"{path.name}: {path.stat().st_size / 1e6:.2f} MB")
 
@@ -674,7 +674,25 @@ def main(scan, photos, out):
     expose(photos, patches)
     textures = paint({shot.name: shot for shot in photos}, patches)
     coping = np.median(np.concatenate([textures[n].reshape(-1, 3) for n in textures if n.startswith("coping")]), 0)
-    land = ground(load(scan), coping)
+    land, rise, tone = ground(load(scan), coping)
+    gx, gy, height, _ = land
+    read = lambda grid: lambda x, y: RegularGridInterpolator((gy, gx), grid, bounds_error=False, fill_value=None)(np.c_[y, x])
+
+    def near(x, y):
+        """Distance to the pipes lying on the ground."""
+        out = np.full(len(x), 9.0)
+        for name in ("supply", "feed", "drain"):
+            path = np.array(POND["pipes"][name]["path"])[:, :2]
+            for a, b in zip(path, path[1:]):
+                t = (((x - a[0]) * (b - a)[0] + (y - a[1]) * (b - a)[1]) / ((b - a) ** 2).sum()).clip(0, 1)
+                out = np.minimum(out, np.hypot(x - a[0] - t * (b - a)[0], y - a[1] - t * (b - a)[1]))
+        return out
+
+    def tint(x, y):
+        rows, cols = ((Y1 - y) * PPM).astype(int), ((x - X0) * PPM).astype(int)
+        return tone[rows.clip(0, tone.shape[0] - 1), cols.clip(0, tone.shape[1] - 1), ::-1]
+
+    grow(out / "plants.glb", (X0, X1, Y0, Y1), (OX, OY), footprint, near, read(height), read(rise), tint)
     tri, uv, atlas = model(patches, textures, land)
     sides, shades = soil(*land[:3])
     print(f"triangles: {len(tri) + len(sides)}")

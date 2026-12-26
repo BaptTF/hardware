@@ -18,4 +18,14 @@ describe('public 3D scan', () => {
 		for (let i = 12; i + 8 <= picture.length; i += 8 + picture.readUInt32LE(i + 4) + picture.readUInt32LE(i + 4) % 2) chunks.push(picture.subarray(i, i + 4).toString());
 		expect(chunks).toEqual(['VP8 ']);
 	});
+
+	test('plants.glb only holds shuffled instances, without any picture', () => {
+		const file = readFileSync(`${import.meta.dir}/static/bassin/plants.glb`);
+		const text = file.subarray(20, 20 + file.readUInt32LE(12)).toString();
+		const scene = JSON.parse(text);
+		expect(scene.nodes[0].name).toBe('plants');
+		expect(scene.nodes.slice(1).every((node: { extensions?: object }) => 'EXT_mesh_gpu_instancing' in (node.extensions ?? {}))).toBe(true);
+		expect(scene.images).toBeUndefined();
+		expect(text).not.toMatch(/extras|copyright|generator/i);
+	});
 });

@@ -1,5 +1,5 @@
 import {
-	Box3, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PCFSoftShadowMap, PerspectiveCamera,
+	Box3, DirectionalLight, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, OrthographicCamera, PCFSoftShadowMap, PerspectiveCamera,
 	PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, Vector3, WebGLRenderer, type Group
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -25,6 +25,7 @@ function release(group: Group) {
 	group.traverse(object => {
 		if (object instanceof Mesh) {
 			object.geometry.dispose();
+			if (object instanceof InstancedMesh) object.dispose();
 			object.material.map?.dispose();
 			object.material.dispose();
 		}
@@ -177,11 +178,16 @@ export async function loadMontage(canvas: HTMLCanvasElement, onProject: (markers
 		return config.groups.every(name => model.children.some(child => child.name === name));
 	}
 
-	async function attach(url: string) {
+	async function attach(url: string, density = 1) {
 		const extra = await loadAsset(url, signal);
 		if (signal.aborted) return release(extra);
 		for (const child of [...extra.children]) {
 			child.traverse(object => {
+				if (object instanceof InstancedMesh) {
+					// Instances are shuffled: a part of them still covers the ground evenly.
+					object.count = Math.ceil(object.count * density);
+					return;
+				}
 				if (!(object instanceof Mesh) || !(object.material instanceof MeshBasicMaterial)) return;
 				if (object.material.map) object.material.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 				// The scan carries its own daylight: only the fence and the station add their shadows.

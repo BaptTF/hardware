@@ -14,7 +14,7 @@ const place = ['land', 'pond', 'pipes', 'posts', 'fence', 'siteB'];
 // Photos and 3D scan stand in for the modelled ground and concrete.
 export const outdoors = (view: Assembly) => view.groups.includes('land');
 export const scanned = (view: View): View => ({
-	...view, ...view.scan, groups: ['scan', ...view.groups.filter(name => !['land', 'pond'].includes(name))]
+	...view, ...view.scan, groups: ['scan', 'plants', ...view.groups.filter(name => !['land', 'pond'].includes(name))]
 });
 
 export const station = bilingual<View[]>(t => [
