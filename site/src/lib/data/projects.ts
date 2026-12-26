@@ -60,7 +60,7 @@ export const PROJECTS = bilingual<ProjectSummary[]>(t => [
 				'Self-contained station on AA batteries, serviced in spring and autumn. A submerged or ultrasonic probe measures the water level and sends readings to the house over LoRa, 209 m away.'
 			),
 		highlights: [
-			t('Scan 3D du bassin à explorer, profil radio sur LiDAR HD de l’IGN', '3D scan of the pond to explore, radio profile from IGN LiDAR HD data'),
+			t('Bassin réel à explorer en 3D, profil radio sur LiDAR HD de l’IGN', 'Real pond to explore in 3D, radio profile from IGN LiDAR HD data'),
 			t('Deux Heltec et un essai radio avant fabrication', 'Two Heltec boards and a radio test before fabrication'),
 			t('Quatre piles AA par saison, sans panneau ni batterie à recharger', 'Four AA cells per season, no panel and no battery to recharge')
 		],

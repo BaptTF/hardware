@@ -30,8 +30,8 @@ Cotes tirées des photos par photogrammétrie, échelle calée sur le LiDAR HD, 
 | Profondeur | ≈ 1,50 m sous l’arase, fond en pente de 10 cm vers la chambre de vannes au SO |
 | Trop-plein | Ø ≈ 7 cm, mur SO, bas du tube ≈ 61 cm sous l’arase |
 | Eau utile | ≈ 90 cm sous le trop-plein, 20 m³. 1 cm ≈ 220 L |
-| Arrivée | Ø ≈ 7 cm, mur NO contre l’angle ouest, 56 cm sous l’arase, filet permanent |
-| Prise d’eau | Ø ≈ 8 cm, mur SO à 65 cm de l’angle ouest, plonge jusqu’au fond |
+| Arrivée | Ø ≈ 6,5 cm, mur NO contre l’angle ouest, axe à 57 cm sous l’arase, filet permanent |
+| Prise d’eau | Ø ≈ 7 cm, mur SO à 63 cm de l’angle ouest, sort à 99 cm sous l’arase et plonge jusqu’au fond |
 | Clôture | Grillage de 1,20 m à maille de 55 mm, poteaux cornières de 40 mm hauts de 1,41 m scellés dans l’arase |
 | Soleil | ≈ 94 % du direct de décembre au poteau NO du milieu, 2 m au-dessus de l’arase, ombre avant 10 h. 60 % côté SE à 1,5 m (LiDAR de juillet 2021, végétation supposée opaque) |
 | Hiver | Bassin vidangé, vanne ouverte, pour que la glace n’abîme pas le béton. Il reste ≈ 11 cm d’eau, encore liquide fin décembre alors que le sentier gelait à l’ombre |
@@ -240,8 +240,8 @@ Après un plantage, un blocage de 30 s ou une chute de tension, la carte dort un
 
 ## 11. Fabrication optionnelle
 
-- NB-B : [projet KiCad](hardware/NB-B.kicad_pro), [gabarit](https://hardware.bapttf.com/bassin/gabarit-b.pdf) et [schéma](https://hardware.bapttf.com/bassin/schema-b.pdf). Même contour, mêmes trous et même platine que NB-A. Vérifier l’ordre des broches du module ADS1115 : V, G, SCL, SDA, ADDR, ALRT, A0 à A3. Souder les résistances, D1 (P4KE33A) et D2 (P4KE6.8A), K1, U3, D3 et D4, les condensateurs, les supports et borniers, puis U1 et U2. Avant d’insérer la Heltec, vérifier 3,3 V entre J2.2 et J2.3 piles en place.
-- [Projet KiCad](hardware/NB-A.kicad_pro) et [gabarit](https://hardware.bapttf.com/bassin/gabarit.pdf) à 100 %, sans ajustement. Mesurer 70 × 64 mm, 48,26 mm entre 1 et 20, entraxe supposé 20,32 mm, dégagement de la fiche sous le module. Relire les 7 couches et 2 perçages dans GerbView. Après validation seulement, PCB nu FR-4 1,6 mm, deux couches 1 oz, sans assemblage.
+- NB-B : [projet KiCad](hardware/NB-B.kicad_pro), [gabarit et schéma](https://hardware.bapttf.com/projets/niveau-bassin/#fabrication). Même contour, mêmes trous et même platine que NB-A. Vérifier l’ordre des broches du module ADS1115 : V, G, SCL, SDA, ADDR, ALRT, A0 à A3. Souder les résistances, D1 (P4KE33A) et D2 (P4KE6.8A), K1, U3, D3 et D4, les condensateurs, les supports et borniers, puis U1 et U2. Avant d’insérer la Heltec, vérifier 3,3 V entre J2.2 et J2.3 piles en place.
+- [Projet KiCad](hardware/NB-A.kicad_pro) et [gabarit](https://hardware.bapttf.com/projets/niveau-bassin/#fabrication) à 100 %, sans ajustement. Mesurer 70 × 64 mm, 48,26 mm entre 1 et 20, entraxe supposé 20,32 mm, dégagement de la fiche sous le module. Relire les 7 couches et 2 perçages dans GerbView. Après validation seulement, PCB nu FR-4 1,6 mm, deux couches 1 oz, sans assemblage.
 - Souder R1 puis C1, aligner J1/J2 avec la Heltec non alimentée, pointer les extrémités et retirer la carte avant de finir. Souder le bornier entrées vers le bas. Vérifier continuité des rails et absence de court-circuit ; environ 1 kΩ entre J3.4 et J2.9. Monter un exemplaire et refaire les essais.
 
 ### Coffret à préparer à Montréal
@@ -267,8 +267,8 @@ done
 openscad -o "$work/platine.stl" enclosure/platine.scad
 for mode in glb all; do blender -b --python-exit-code 1 -P enclosure/render.py -- "$work" "$mode"; done
 gltfpack -i "$work/station.glb" -o ../../site/static/bassin/station.glb -kn -cc -ce ext -vp 16
-# Scan 3D : archive brute dans infra-private, Python avec numpy, scipy et pillow
-python enclosure/scan.py "$infra_private/devices/assets/niveau-bassin-scan-obj.zip" ../../site/static/bassin
+# Bassin réel : scan et photos dans infra-private (photos : release niveau-bassin-raw), Python avec numpy, scipy, pillow et opencv
+python enclosure/scan.py "$infra_private/devices/assets/niveau-bassin-scan-obj.zip" "$photos/niveau-bassin-photos.zip" ../../site/static/bassin
 for mode in ouvert carte pcb eclate ferme bassin pose maison solaire alimentation platine antenne sonde eclate-ivoire ferme-ivoire alimentation-ivoire platine-ivoire coffret-b carte-b immergee hivernage station-b; do magick "$work/$mode.png" -strip -quality 92 "../../site/static/bassin/$mode.webp"; done
 ```
 

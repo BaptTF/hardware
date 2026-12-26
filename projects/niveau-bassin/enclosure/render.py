@@ -90,8 +90,13 @@ leaf = material("3d332b", 0, 0.9)
 block = material("99968b", 0, 0.95)
 rust = material("6f5148", 0.1, 0.8)
 rust_dark = material("5f372d", 0.2, 0.75)
-pvc = material("b9bcbb", 0, 0.45)
-pipe = material("66788a", 0, 0.5)
+pvc = material("c3cad3", 0, 0.38)
+pipe = material("7d8b9b", 0, 0.42)
+crusted = material("85807b", 0, 0.95)
+copper = material("6b4a3f", 0.25, 0.7)
+bore = material("15120f", 0, 1)
+stream = material("e6eef2", 0, 0.08)
+stream.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.5
 lake = material("4f8f95", 0, 0.05)
 lake.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = 0.4
 silver = material("c9ced2", 0.8, 0.3)
@@ -192,6 +197,45 @@ def screw(x, y, z, r=2.9):
     cyl(x, y, z, r, 1.35, steel, 0.35)
     for a in [0, pi / 2]:
         box(x, y, z + 0.69, r * 1.4, 0.53, 0.08, ink).rotation_euler.z = a
+
+
+def point_at(path, t):
+    """Point at a fraction of the length of a path."""
+    points = [Vector(p) for p in path]
+    lengths = [(b - a).length for a, b in zip(points, points[1:])]
+    rest = t * sum(lengths)
+    for a, b, length in zip(points, points[1:], lengths):
+        if rest <= length:
+            return tuple(a.lerp(b, rest / length))
+        rest -= length
+    return tuple(points[-1])
+
+
+def tube(path, diameter, m):
+    """Open pipe along surveyed points: outer skin, rim and dark bore."""
+    points = [Vector(pond(*p)) for p in path]
+    r = diameter / 2 * METRE
+    n, vertices, faces, tones = 20, [], [], []
+    ahead = [(points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized() for i in range(len(points))]
+    side = ahead[0].orthogonal().normalized()
+    rings = []
+    for p, d in zip(points, ahead):
+        side = (side - d * side.dot(d)).normalized()
+        rings.append((p, d, side, d.cross(side)))
+    p, d, u, v = rings[-1]
+    layers = [(*ring, r) for ring in rings] + [(p, d, u, v, r * 0.9), (p - d * r * 2.4, d, u, v, r * 0.9)]
+    for p, d, u, v, w in layers:
+        vertices += [p + w * (cos(2 * pi * k / n) * u + sin(2 * pi * k / n) * v) for k in range(n)]
+    for i in range(len(layers) - 1):
+        for k in range(n):
+            a, b = i * n + k, i * n + (k + 1) % n
+            faces.append((a, b, b + n, a + n))
+            tones.append(1 if i == len(layers) - 2 else 0)
+    faces.append(tuple((len(layers) - 1) * n + k for k in range(n)))
+    tones.append(1)
+    o = mesh(vertices, faces, [m, bore], tones)
+    for face in o.data.polygons:
+        face.use_smooth = len(face.vertices) == 4
 
 
 def heltec():
@@ -810,15 +854,6 @@ def tank():
         [(0, 1, 2, 3)],
         [water],
     )
-    for name in ("overflow", "inlet", "intake"):
-        part = survey[name]
-        cable([pond(*part["at"]), pond(*part["tip"])], part["diameter"] / 2 * METRE, pvc)
-    a, b, c = survey["inlet"]["tip"]
-    cable(
-        [pond(a, b - 0.14 * i / 8, c - 0.02 + (level - c) * (i / 8) ** 2) for i in range(9)],
-        0.35,
-        white,
-    )
     chamber = survey["chamber"]
     (a, b), (c, d), (z0, z1) = chamber["x"], chamber["y"], chamber["z"]
     slab(a + 0.05, b, c + 0.05, d - 0.05, -1.3, z0 - 0.01, block)
@@ -837,19 +872,24 @@ def tank():
     cyl(px, py, pz / 2, r, pz, block, 0.6, 40)
     bpy.ops.mesh.primitive_torus_add(major_radius=r * 0.52, minor_radius=0.35, major_segments=40, minor_segments=4)
     finish(bpy.context.object, (px, py, pz), stained)
-    for points, r, m in [
-        ([(-3.24, 0.33, -0.6), (-3.36, 0.37, -0.63), (-4.3, 0.62, -0.93)], 0.05, pvc),
-        ([(-3.35, 2.45, -0.55), (-2.75, 2.12, -0.56)], 0.04, pvc),
-        (
-            on_ground(
-                [(-4.9, 3.1), (-3.5, 2.6), (-1.5, 2.55), (0.9, 2.75), (2.6, 3.1), (4.4, 3.65)],
-                0.045,
-            ),
-            0.032,
-            pipe,
-        ),
-    ]:
-        cable([pond(*p) for p in points], r * METRE, m)
+    group("pipes")
+    pipes = survey["pipes"]
+    for name, m in (("overflow", pvc), ("inlet", pvc), ("intake", crusted), ("supply", pipe), ("feed", pvc), ("drain", pvc)):
+        tube(pipes[name]["path"], pipes[name]["diameter"], m)
+    # Union and sleeve near the end of the intake.
+    path, wide = pipes["intake"]["path"], pipes["intake"]["diameter"]
+    for start, end, extra, m in ((0.555, 0.625, 0.004, copper), (0.63, 0.74, 0.003, pvc)):
+        tube([point_at(path, start + (end - start) * k / 4) for k in range(5)], wide + extra, m)
+    # Water running from the inlet, slightly pushed away from the wall.
+    (x1, y1, z1), (x2, y2) = pipes["inlet"]["path"][-1], pipes["inlet"]["falls"]
+    level, drop = survey["water"], z1 - 0.02 - survey["water"]
+    reach = [(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, z1 - 0.02 - drop * t * t) for t in (k / 10 for k in range(11))]
+    for k, r in ((-1, 0.12), (0, 0.24), (1, 0.14)):
+        cable([pond(a + 0.008 * k, b, c) for a, b, c in reach], r, stream)
+    a, b, _ = reach[-1]
+    for r, w in ((1.8, 0.12), (3.6, 0.07)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=w, major_segments=40, minor_segments=4)
+        finish(bpy.context.object, pond(a, b, level + 0.002), stream)
     group("posts")
     fence = survey["fence"]
     cx, cy = fence["corner"]
@@ -1095,10 +1135,10 @@ def render(name):
             462,
         ),
         "maison": ("house receiver", (4, 40, 13), (75, -194, 430), 275),
-        "bassin": ("land pond posts fence oak", (-2, -9, 62), (378, -252, 300), 640),
-        "pose": ("land pond posts fence site echo", (6, 68, 78), (-270, -258, 420), 284),
+        "bassin": ("land pond pipes posts fence oak", (-2, -9, 62), (378, -252, 300), 640),
+        "pose": ("land pond pipes posts fence site echo", (6, 68, 78), (-270, -258, 420), 284),
         "solaire": (
-            "land pond posts fence site support panel",
+            "land pond pipes posts fence site support panel",
             (-5, 87, 145),
             (-340, -300, 195),
             174,
@@ -1111,13 +1151,13 @@ def render(name):
         ),
         "carte-b": ("boardB socketsB stick", (22, 3, 24), (65, -170, 400), 126),
         "immergee": (
-            "land pond posts fence siteB summer column",
+            "land pond pipes posts fence siteB summer column",
             (-134, 28, 104),
             (330, -190, 215),
             216,
         ),
-        "hivernage": ("land pond posts fence siteB", (-140, 26, 62), (330, -150, 235), 128),
-        "station-b": ("land pond posts fence siteB", (-160, 26, 130), (-360, -240, 170), 134),
+        "hivernage": ("land pond pipes posts fence siteB", (-140, 26, 62), (330, -150, 235), 128),
+        "station-b": ("land pond pipes posts fence siteB", (-160, 26, 130), (-360, -240, 170), 134),
         "alimentation": (f"{wired} {ports}", (32, 9, 29), (19, -86, 460), 400),
         "alimentation-ivoire": (f"{wired} {local}", (32, 9, 29), (19, -86, 460), 400),
     }

@@ -9,12 +9,12 @@ const localPorts = ['ivory', 'radioIvory', 'sensorPortIvory', 'solarPortIvory'];
 const harness = ['m8', 'probe'];
 const wired = [...kit, ...harness, 'coax', 'feed'];
 const submerged = ['boardB', 'socketsB', 'stick', 'bolts', ...plate, 'backup', 'radio', 'sensorPort', 'breather', 'coax', 'cells', 'loop'];
-const place = ['land', 'pond', 'posts', 'fence', 'siteB'];
+const place = ['land', 'pond', 'pipes', 'posts', 'fence', 'siteB'];
 
-// The 3D scan stands in for the modelled ground and pond.
+// Photos and 3D scan stand in for the modelled ground and concrete.
 export const outdoors = (view: Assembly) => view.groups.includes('land');
 export const scanned = (view: View): View => ({
-	...view, ...view.scan, groups: ['scan', ...view.groups.filter(name => !['land', 'pond', 'oak'].includes(name))]
+	...view, ...view.scan, groups: ['scan', ...view.groups.filter(name => !['land', 'pond'].includes(name))]
 });
 
 export const station = bilingual<View[]>(t => [
@@ -28,9 +28,9 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'bassin', title: t('Le bassin', 'The pond'), groups: ['land', 'pond', 'posts', 'fence', 'oak'],
+		id: 'bassin', title: t('Le bassin', 'The pond'), groups: ['land', 'pond', 'pipes', 'posts', 'fence', 'oak'],
 		target: [-2, 62, 9], angle: [378, 300, 252], width: 640,
-		scan: { target: [-4, 58, 4], angle: [300, 270, 300], width: 700, fov: 30 },
+		scan: { target: [-14, 50, -4], angle: [300, 290, 300], width: 770, fov: 30 },
 		labels: [[t('Trop-plein', 'Overflow'), -142, -35, 71], [t('Arrivée', 'Inlet'), -137, 86, 71], [t('Prise d’eau', 'Intake'), -112, 60, 26], [t('Vannes', 'Valves'), -186, -25, 91], [t('Regard', 'Manhole'), -196, 139, 82], [t('Talus', 'Bank'), 40, 160, 118]],
 		detail: t(
 			'Bassin en béton de 5,94 × 3,75 m et environ 1,50 m de fond. Le scan 3D confirme à 3 cm près la longueur et la largeur relevées sur photos. Mesure au mètre la profondeur et le trop-plein avant d’étalonner. Entre le fond et le trop-plein, compte environ 90 cm d’eau, soit 20 m³.',
@@ -83,7 +83,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'pose', version: 'A', title: t('Au bord de l’eau', 'At the water’s edge'), groups: ['land', 'pond', 'posts', 'fence', 'site', 'echo'],
+		id: 'pose', version: 'A', title: t('Au bord de l’eau', 'At the water’s edge'), groups: ['land', 'pond', 'pipes', 'posts', 'fence', 'site', 'echo'],
 		target: [6, 78, -68], angle: [-270, 420, 258], width: 284,
 		labels: [[t('Coffret', 'Enclosure'), -6, 105, 158], [t('Potence', 'Arm'), -5, 80, 108], [t('Sonde', 'Probe'), -5, 46, 104], [t('Faisceau 60°', '60° beam'), -5, 0, 28]],
 		detail: t(
@@ -92,7 +92,7 @@ export const station = bilingual<View[]>(t => [
 		)
 	},
 	{
-		id: 'solaire', version: 'A', title: t('Station solaire', 'Solar station'), groups: ['land', 'pond', 'posts', 'fence', 'site', 'support', 'panel'],
+		id: 'solaire', version: 'A', title: t('Station solaire', 'Solar station'), groups: ['land', 'pond', 'pipes', 'posts', 'fence', 'site', 'support', 'panel'],
 		target: [-5, 145, -87], angle: [-340, 195, 300], width: 174,
 		labels: [['AxON', -4, 98, 191], [t('Coffret', 'Enclosure'), -6, 105, 152], [t('Sonde', 'Probe'), -5, 46, 104], [t('Mât', 'Mast'), -1, 102, 168]],
 		detail: t(

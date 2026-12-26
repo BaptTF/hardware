@@ -110,7 +110,7 @@
 			</div>
 			{#if outdoor}
 				<div class="switch" role="group" aria-label={t('Rendu du bassin', 'Pond rendering')}>
-					<button type="button" aria-pressed={textured} disabled={scan === 'failed'} onclick={() => real = true}><ScanLine size={15} />{t('Scan 3D', '3D scan')}</button>
+					<button type="button" aria-pressed={textured} disabled={scan === 'failed'} onclick={() => real = true}><ScanLine size={15} />{t('Photos et scan', 'Photos and scan')}</button>
 					<button type="button" aria-pressed={!textured} onclick={() => real = false}><Box size={15} />{t('Maquette', 'Model')}</button>
 				</div>
 			{/if}
@@ -156,7 +156,7 @@
 	{:else if active.ivory}
 		<p class="meta mt-4">{ivory ? t('PUREVOLT 11-34 · 170 × 114 × 57 mm utiles annoncés. Vérifie les nervures, les coins et les entraxes des plots.', 'PUREVOLT 11-34 · Listed usable space: 170 × 114 × 57 mm. Check ribs, corners and mounting post spacing.') : t('Coffret noir du panier · Seules les dimensions extérieures sont connues. Vérifie le fond utile et les plots.', 'Black enclosure in the cart · Only external dimensions are known. Check the usable base area and posts.')} <a class="text-link" href="#achats">{t('Comparer les prix à Montréal', 'Compare Montréal prices')}</a></p>
 	{/if}
-	<p class="meta mt-3">{t('Circuit issu de KiCad, platine issue d’OpenSCAD, bassin relevé sur photos, calé sur le LiDAR HD de l’IGN et contrôlé par un scan 3D. La clôture est modélisée. Coffrets, fixations, câbles raccourcis et implantation de la station sont indicatifs. Ne perce pas à partir de ces images.', 'PCB from KiCad, mounting plate from OpenSCAD, pond measured from photos, scaled against IGN LiDAR HD data and checked with a 3D scan. The fence is modelled. Enclosures, fasteners, shortened cables and the station’s position are illustrative. Do not use these images as drilling templates.')}</p>
+	<p class="meta mt-3">{t('Circuit issu de KiCad, platine issue d’OpenSCAD, bassin relevé sur photos, calé sur le LiDAR HD de l’IGN et contrôlé par un scan 3D. Le béton et le fond viennent des photos, le sol vient du scan. Tuyaux, clôture et chêne sont modélisés à leur place mesurée. Coffrets, fixations, câbles raccourcis et implantation de la station sont indicatifs. Ne perce pas à partir de ces images.', 'PCB from KiCad, mounting plate from OpenSCAD, pond measured from photos, scaled against IGN LiDAR HD data and checked with a 3D scan. Concrete and bottom come from the photos, the ground from the scan. Pipes, fence and oak are modelled at their measured position. Enclosures, fasteners, shortened cables and the station’s position are illustrative. Do not use these images as drilling templates.')}</p>
 	<div class="flex flex-wrap gap-4 mt-5">
 		<a href="#fabrication" class="button primary">{t('Câbler et fabriquer', 'Wiring and fabrication')}</a>
 		<a href="#firmware" class="button">{t('Programmer les cartes', 'Program the boards')}</a>
